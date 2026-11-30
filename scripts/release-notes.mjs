@@ -3,8 +3,9 @@
  *
  *   generateNotes  .changes/<version>.md when it exists (semantic-release asks a second time after the release
  *                  commit), else `changie batch <version> --dry-run`, which prints and deletes nothing
- *   prepare        `changie batch <version>` (consumes the fragments and the lead), then `changie merge`
- *                  (rebuilds CHANGELOG.md); @semantic-release/git commits .changes/ and CHANGELOG.md
+ *   prepare        `changie batch <version>` (consumes the fragments and the lead; skipped when a half-published
+ *                  run already committed the file), then `changie merge` (rebuilds CHANGELOG.md);
+ *                  @semantic-release/git commits .changes/ and CHANGELOG.md
  *
  * It sits before @semantic-release/exec in .releaserc.json: scripts/appcast.sh embeds .changes/<version>.md in
  * the Sparkle item, so the file must exist before `make package`. semantic-release alone computes the version.
@@ -51,6 +52,15 @@ export function generateNotes(_pluginConfig, context) {
 
 export function prepare(_pluginConfig, context) {
   const { cwd, nextRelease } = context
-  changie(cwd, ['batch', nextRelease.version, ...leadArgs(cwd)])
+  const batched = join(CHANGES, `${nextRelease.version}.md`)
+  // A re-run after a half-published release: the release commit is on master with the notes and without the
+  // fragments, so they are published as they are. Fragments added since would be left out of them.
+  if (!existsSync(join(cwd, batched))) {
+    changie(cwd, ['batch', nextRelease.version, ...leadArgs(cwd)])
+  } else if (fragmentCount(cwd) > 0) {
+    throw new Error(
+      `${batched} exists and ${UNRELEASED} has new fragments: remove that file in a commit and restore the fragments the release commit deleted`,
+    )
+  }
   changie(cwd, ['merge'])
 }
