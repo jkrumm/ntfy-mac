@@ -15,7 +15,7 @@ while IFS= read -r path; do
   case "$path" in
     docs/cli.md | docs/settings.md) exit 1 ;;
     docs/*.md | docs/plan.yaml | docs/images/*) ;;
-    AGENTS.md | CHANGELOG.md | REVIEW.md | LICENSE) ;;
+    AGENTS.md | CHANGELOG.md | REVIEW.md | LICENSE | .changes/*) ;;
     *) exit 1 ;;
   esac
 done <<< "$changed"

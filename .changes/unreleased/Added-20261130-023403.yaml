@@ -1,0 +1,3 @@
+kind: Added
+body: An optional notification summarizes what you missed while you were away; it is off by default and uses your own Anthropic-compatible API key.
+time: 2026-11-30T02:34:03.270324+01:00

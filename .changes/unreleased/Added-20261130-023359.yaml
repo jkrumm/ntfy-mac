@@ -1,0 +1,3 @@
+kind: Added
+body: Acknowledge All in the History window acknowledges every waiting message at once, in one topic or across all of them.
+time: 2026-11-30T02:33:59.428717+01:00

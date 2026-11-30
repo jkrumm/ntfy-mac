@@ -1,10 +1,13 @@
+# Changelog
+
+What changed in each ntfy-mac release. This file is rebuilt on release from `.changes/` and never edited by hand.
+
 ## [2.1.1](https://github.com/jkrumm/ntfy-mac/compare/v2.1.0...v2.1.1) (2026-11-24)
 
 
 ### Bug Fixes
 
 * **core:** reconnect and re-alert for a Mac that sleeps in short dark wakes ([4e6c06e](https://github.com/jkrumm/ntfy-mac/commit/4e6c06ee0891ec67596e89551f0ea310c8db1126))
-
 # [2.1.0](https://github.com/jkrumm/ntfy-mac/compare/v2.0.1...v2.1.0) (2026-11-14)
 
 
@@ -22,14 +25,12 @@
 * **app:** run one NtfyMac per user with an instance lock ([1adbd61](https://github.com/jkrumm/ntfy-mac/commit/1adbd61254086f558d47ec93f867bc6ee15d645a))
 * **brew:** ship the Homebrew install as a notarized cask ([5e88210](https://github.com/jkrumm/ntfy-mac/commit/5e8821047edcf2884d3945fa27421fe33111ebba))
 * **signing:** ship the time-sensitive entitlement with a Developer ID profile ([02c8697](https://github.com/jkrumm/ntfy-mac/commit/02c8697747e2b61b956db565df5aace1676b53bb))
-
 ## [2.0.1](https://github.com/jkrumm/ntfy-mac/compare/v2.0.0...v2.0.1) (2026-11-13)
 
 
 ### Bug Fixes
 
 * **install:** restart a running app so an update loads the new version ([c3a0ee9](https://github.com/jkrumm/ntfy-mac/commit/c3a0ee9d4affbdecbfa9ac3c233e3b71070f06fb))
-
 # [2.0.0](https://github.com/jkrumm/ntfy-mac/compare/v1.11.0...v2.0.0) (2026-11-13)
 
 
@@ -119,14 +120,12 @@ launch of 2.0 migrates a 1.x install: it moves the token to the
 Keychain, keeps config.json and state.json, and removes the old
 LaunchAgent, brew service and helper app. Notification permission has to
 be granted once again because the helper's bundle id changes.
-
 # [1.11.0](https://github.com/jkrumm/ntfy-mac/compare/v1.10.1...v1.11.0) (2026-04-01)
 
 
 ### Features
 
 * **notifications:** add permission checking and improved troubleshooting ([576a2c5](https://github.com/jkrumm/ntfy-mac/commit/576a2c551c9bf4042f49bbca151d0130c7a7195c))
-
 ## [1.10.1](https://github.com/jkrumm/ntfy-mac/compare/v1.10.0...v1.10.1) (2026-03-25)
 
 
@@ -134,7 +133,6 @@ be granted once again because the helper's bundle id changes.
 
 * **stability:** address CodeRabbit review feedback on cleanup logic ([6b1a5c4](https://github.com/jkrumm/ntfy-mac/commit/6b1a5c4fae1d0bb2c35621c927b9c2a2d51126f5))
 * **stability:** unified installation cleanup and SSE error logging ([83be0bc](https://github.com/jkrumm/ntfy-mac/commit/83be0bc50b5922e0fe313b3cea3cd681eceae969))
-
 # [1.10.0](https://github.com/jkrumm/ntfy-mac/compare/v1.9.0...v1.10.0) (2026-03-25)
 
 
@@ -146,7 +144,6 @@ be granted once again because the helper's bundle id changes.
 ### Features
 
 * **topics:** add subscribe/unsubscribe CLI commands ([454baca](https://github.com/jkrumm/ntfy-mac/commit/454bacac662a9deb73475852afa8cbb25dffa525))
-
 # [1.9.0](https://github.com/jkrumm/ntfy-mac/compare/v1.8.0...v1.9.0) (2026-03-23)
 
 
@@ -154,21 +151,18 @@ be granted once again because the helper's bundle id changes.
 
 * **notifications:** add default action buttons with daemon-side reminders ([d821836](https://github.com/jkrumm/ntfy-mac/commit/d8218361772375c7bf4edfeb02073aca52a34295))
 * **notifications:** revise default sounds per priority level ([68f2e55](https://github.com/jkrumm/ntfy-mac/commit/68f2e5510ea22be7440789a853f4bbf0f86edc5f))
-
 # [1.8.0](https://github.com/jkrumm/ntfy-mac/compare/v1.7.0...v1.8.0) (2026-03-22)
 
 
 ### Features
 
 * **notifications:** add sound preview command and fix p1 visibility ([b26bf21](https://github.com/jkrumm/ntfy-mac/commit/b26bf2153a12dbab924d78e8902b76b78caf767c))
-
 # [1.7.0](https://github.com/jkrumm/ntfy-mac/compare/v1.6.0...v1.7.0) (2026-03-22)
 
 
 ### Features
 
 * **notifications:** add configurable auto-dismiss timing ([8980325](https://github.com/jkrumm/ntfy-mac/commit/898032547e5f9323d48017fc010fbb28d0321235))
-
 # [1.6.0](https://github.com/jkrumm/ntfy-mac/compare/v1.5.0...v1.6.0) (2026-03-21)
 
 
@@ -181,7 +175,6 @@ be granted once again because the helper's bundle id changes.
 
 * add comprehensive CLI features and diagnostics ([a68a4e3](https://github.com/jkrumm/ntfy-mac/commit/a68a4e37a5f721c0f92ae397edc90fe5383a36fe))
 * **notify:** add local notification command ([f85f7e2](https://github.com/jkrumm/ntfy-mac/commit/f85f7e26b9cc8988626c2691d74f7b33aea8d79c))
-
 # [1.5.0](https://github.com/jkrumm/ntfy-mac/compare/v1.4.0...v1.5.0) (2026-03-20)
 
 
@@ -195,14 +188,12 @@ be granted once again because the helper's bundle id changes.
 * **notify:** map NTFY message fields to macOS notification capabilities ([accef70](https://github.com/jkrumm/ntfy-mac/commit/accef70df609aaaac460be9734bff69846c5e076))
 * **notify:** migrate from osascript to Swift UserNotifications helper ([0f0c649](https://github.com/jkrumm/ntfy-mac/commit/0f0c6494664b28fe101fa01d57842b66d1da9066))
 * **setup:** improve UX and notification permission prompt ([ac7bb91](https://github.com/jkrumm/ntfy-mac/commit/ac7bb91e9d4f501f286d836d6cda90e6203b9770))
-
 # [1.4.0](https://github.com/jkrumm/ntfy-mac/compare/v1.3.1...v1.4.0) (2026-03-20)
 
 
 ### Features
 
 * **notify:** use official gemoji emoji mappings for tags ([313eeb0](https://github.com/jkrumm/ntfy-mac/commit/313eeb05e627e878c37c1a37f73c79426ea36b84))
-
 ## [1.3.1](https://github.com/jkrumm/ntfy-mac/compare/v1.3.0...v1.3.1) (2026-03-20)
 
 
@@ -210,7 +201,6 @@ be granted once again because the helper's bundle id changes.
 
 * **notify:** rate-limit setup notification to once per hour ([67f9b42](https://github.com/jkrumm/ntfy-mac/commit/67f9b4272eb1763bd3413dae0b01aa031d7e0103))
 * **setup:** use brew services restart instead of start ([9adcdec](https://github.com/jkrumm/ntfy-mac/commit/9adcdecf720ae012951f7a252cc0caa812f7e251))
-
 # [1.3.0](https://github.com/jkrumm/ntfy-mac/compare/v1.2.0...v1.3.0) (2026-03-20)
 
 
@@ -224,21 +214,18 @@ be granted once again because the helper's bundle id changes.
 ### Features
 
 * **cli:** add ntfy-mac uninstall command ([b7799e7](https://github.com/jkrumm/ntfy-mac/commit/b7799e7aba66473635324ecbe7cbea4fc974333d))
-
 # [1.2.0](https://github.com/jkrumm/ntfy-mac/compare/v1.1.0...v1.2.0) (2026-03-20)
 
 
 ### Features
 
 * **setup:** auto-start brew service after successful setup ([ad6feb3](https://github.com/jkrumm/ntfy-mac/commit/ad6feb3e43cd154e5f9ad33e85e408eb5bf7c0b4))
-
 # [1.1.0](https://github.com/jkrumm/ntfy-mac/compare/v1.0.0...v1.1.0) (2026-03-20)
 
 
 ### Features
 
 * add curl install script with auto-update support ([f0eac2e](https://github.com/jkrumm/ntfy-mac/commit/f0eac2ef8066610a962c46077c9a68970446791e))
-
 # 1.0.0 (2026-03-19)
 
 

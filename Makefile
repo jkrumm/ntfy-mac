@@ -2,9 +2,9 @@ APP := .build/xcode/Build/Products/Release/NtfyMac.app
 SWIFT_FILES := Sources tests App/Sources Package.swift
 TOOLS := scripts/tools.sh
 
-.PHONY: apple-guard verify-signature check check-fast check-fast-run toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: apple-guard verify-signature check check-fast check-fast-run check-fragment release-dry toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
-check: apple-guard toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` and `snapshots` (and so `check`) are CI's job: an xcodebuild holds the mini's one Apple lock, which iris also
 # waits on. They run when CI=true (GitHub Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the
@@ -26,7 +26,18 @@ check-fast:
 		$(MAKE) check-fast-run; \
 	fi
 
-check-fast-run: toolchain lint-format lint lint-sh build docs-check test
+check-fast-run: check-fragment toolchain lint-format lint lint-sh build docs-check test
+
+# Release-notes gate: a feat or fix commit under the product paths needs a changie fragment (AGENTS.md "Release
+# notes"). It compares with origin/master, so in CI on a push the range is empty and the release backstops it.
+check-fragment:
+	bash scripts/check-fragment.test.sh
+	bash scripts/check-fragment.sh origin/master
+
+# The release notes the Release workflow would publish for HEAD, from a semantic-release dry run against a throwaway
+# local remote: no tag, no push, no GitHub call. Needs npx (Node >= 22.14).
+release-dry:
+	scripts/release-dry.sh
 
 # Runs once, as the first step of `check`. Fails closed: an unparseable version is an error.
 # The other targets skip it: Package.swift's tools version already rejects a Swift older than 6.2.

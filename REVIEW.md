@@ -1,6 +1,6 @@
 ---
 # Read by the router (route.py) and by the reviewer. Globs are repo-relative.
-none:        [docs/waves/**, docs/cli.md, docs/settings.md, llms.txt, CHANGELOG.md, Package.resolved]
+none:        [docs/waves/**, docs/cli.md, docs/settings.md, llms.txt, CHANGELOG.md, Package.resolved, '.changes/[0-9]*.md']
 sensitive:   [Sources/NtfyCore/ConfigTokenMigration.swift, Sources/NtfyCore/LegacyInstall*.swift,
               Sources/NtfyCore/TeamPin.swift, Sources/NtfyCore/UpdateStatus.swift,
               Sources/NtfyClient/URLSession*.swift, Sources/NtfyPlatform/KeychainSecretStore.swift,
@@ -8,7 +8,7 @@ sensitive:   [Sources/NtfyCore/ConfigTokenMigration.swift, Sources/NtfyCore/Lega
               Sources/NtfyPlatform/CodeSigning.swift, Sources/NtfyMacCLI/MigrateCommand.swift,
               Sources/NtfyMacCLI/UpdateCommand.swift, App/Sources/SparkleUpdater.swift,
               Sources/NtfyIPC/**, Sources/NtfyStore/HistorySchema.swift, install.sh, packaging/**,
-              scripts/sign.sh, scripts/package.sh, scripts/stamp-version.sh, scripts/render-cask.sh,
+              scripts/sign.sh, scripts/package.sh, scripts/appcast.sh, scripts/release-notes.mjs, scripts/stamp-version.sh, scripts/render-cask.sh,
               .github/**, .releaserc.json]
 nits: 3
 ---

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pinned dev tools for macOS arm64: download, verify SHA-256, cache in .tools/, print the binary path.
-# Usage: scripts/tools.sh <swiftlint|periphery|xcodegen|sparkle>
+# Usage: scripts/tools.sh <swiftlint|periphery|xcodegen|sparkle|changie>
 #        (sparkle prints bin/generate_appcast; sign_update sits in the same directory)
 #        scripts/tools.sh --self-test   (proves a checksum mismatch is rejected)
 # Bump a tool by changing its version and checksum below (checksum: `gh release view` asset digest).
@@ -31,6 +31,13 @@ SPARKLE_URL="https://github.com/sparkle-project/Sparkle/releases/download/${SPAR
 SPARKLE_SHA256="1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
 SPARKLE_BIN="bin/generate_appcast"
 
+# changie builds the release notes and CHANGELOG.md from the fragments in .changes/ (.changie.yaml).
+# Digest: `gh api repos/miniscruff/changie/releases/tags/v<version>` (assets[].digest).
+CHANGIE_VERSION="1.26.0"
+CHANGIE_URL="https://github.com/miniscruff/changie/releases/download/v${CHANGIE_VERSION}/changie_${CHANGIE_VERSION}_darwin_arm64.tar.gz"
+CHANGIE_SHA256="ba1a14e0eb220fb9c7d4dc90af462e7f7178a313cdb1299a17aafbb37838a458"
+CHANGIE_BIN="changie"
+
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # fetch <url> <sha256> <dest-dir> <relative-binary>: leaves <dest-dir> populated or fails.
@@ -50,6 +57,7 @@ fetch() {
     mkdir -p "$work/out"
     case "$url" in
       *.tar.xz) tar -xJf "$work/archive" -C "$work/out" ;;
+      *.tar.gz) tar -xzf "$work/archive" -C "$work/out" ;;
       *) unzip -q "$work/archive" -d "$work/out" ;;
     esac
     chmod +x "$work/out/$rel"
@@ -77,7 +85,7 @@ self_test() {
   echo "tools.sh self-test ok"
 }
 
-tool="${1:?usage: tools.sh <swiftlint|periphery|xcodegen|sparkle|--self-test>}"
+tool="${1:?usage: tools.sh <swiftlint|periphery|xcodegen|sparkle|changie|--self-test>}"
 
 if [[ "$tool" == "--self-test" ]]; then
   (self_test)
@@ -90,7 +98,7 @@ if [[ "$(uname -s)-$(uname -m)" != "Darwin-arm64" ]]; then
 fi
 
 case "$tool" in
-  swiftlint | periphery | xcodegen | sparkle) ;;
+  swiftlint | periphery | xcodegen | sparkle | changie) ;;
   *)
     echo "unknown tool: $tool" >&2
     exit 1

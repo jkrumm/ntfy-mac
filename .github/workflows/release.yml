@@ -79,8 +79,10 @@ jobs:
           security list-keychains -d user -s "${keychain}" $(security list-keychains -d user | tr -d '"')
           echo "SIGNING_KEYCHAIN_PATH=${keychain}" >> "$GITHUB_ENV"
 
-      # The plugins in .releaserc.json run in order: exec stamps the version and builds, signs and packages
-      # dist/, github creates a draft release, uploads the assets and publishes it, git commits CHANGELOG.md.
+      # The plugins in .releaserc.json run in order: release-notes.mjs turns the changie fragments into
+      # .changes/<version>.md and CHANGELOG.md, exec stamps the version and builds, signs and packages dist/
+      # (the appcast embeds that file), git commits .changes/ and CHANGELOG.md, github creates a draft release,
+      # uploads the assets and publishes it. `make release-dry` previews the notes.
       # No skip_npm_plugin: it replaces the plugin list from .releaserc.json with three plugins.
       # The action has no floating major tag, so pin the full version.
       - name: Release
@@ -89,7 +91,6 @@ jobs:
         with:
           semantic_version: 25.0.9
           extra_plugins: |
-            @semantic-release/changelog@7.0.0
             @semantic-release/exec@7.1.0
             @semantic-release/github@12.0.10
             @semantic-release/git@11.0.1

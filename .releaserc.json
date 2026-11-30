@@ -2,8 +2,7 @@
   "branches": ["master"],
   "plugins": [
     "@semantic-release/commit-analyzer",
-    "@semantic-release/release-notes-generator",
-    ["@semantic-release/changelog", { "changelogFile": "CHANGELOG.md" }],
+    "./scripts/release-notes.mjs",
     [
       "@semantic-release/exec",
       {
@@ -24,8 +23,8 @@
     [
       "@semantic-release/git",
       {
-        "assets": ["CHANGELOG.md"],
-        "message": "chore(release): ${nextRelease.version}"
+        "assets": [".changes", "CHANGELOG.md"],
+        "message": "chore(release): ${nextRelease.version} [skip ci]"
       }
     ]
   ]
