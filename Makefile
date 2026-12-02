@@ -4,7 +4,7 @@ TOOLS := scripts/tools.sh
 
 .PHONY: apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
-check: apple-guard check-fragment toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` and `snapshots` (and so `check`) are CI's job: an xcodebuild holds the mini's one Apple lock, which iris also
 # waits on. They run when CI=true (GitHub Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the
