@@ -2,7 +2,7 @@ APP := .build/xcode/Build/Products/Release/NtfyMac.app
 SWIFT_FILES := Sources tests App/Sources Package.swift
 TOOLS := scripts/tools.sh
 
-.PHONY: apple-guard verify-signature check check-fast check-fast-run check-fragment release-dry toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -26,13 +26,17 @@ check-fast:
 		$(MAKE) check-fast-run; \
 	fi
 
-check-fast-run: check-fragment toolchain lint-format lint lint-sh build docs-check test
+check-fast-run: check-fragment release-notes-test toolchain lint-format lint lint-sh build docs-check test
 
 # Release-notes gate: a feat or fix commit under the product paths needs a changie fragment (AGENTS.md "Release
 # notes"). It compares with origin/master, so in CI on a push the range is empty and the release backstops it.
 check-fragment:
 	bash scripts/check-fragment.test.sh
 	bash scripts/check-fragment.sh origin/master
+
+# scripts/release-notes.mjs and its title handling, against a throwaway checkout and the pinned changie (node:test).
+release-notes-test:
+	node --test scripts/release-notes.test.mjs
 
 # The release notes the Release workflow would publish for HEAD, from a semantic-release dry run against a throwaway
 # local remote: no tag, no push, no GitHub call. Needs npx (Node >= 22.14).

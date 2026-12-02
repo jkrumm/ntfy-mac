@@ -12,6 +12,7 @@
     [
       "@semantic-release/github",
       {
+        "releaseNameTemplate": "<%= nextRelease.notes.split('\\n')[0].replace(/^## (\\S+) - \\S+/, 'v$1') %>",
         "assets": [
           { "path": "dist/ntfy-mac-*-arm64.tar.gz", "label": "ntfy-mac arm64 app (tar.gz)" },
           { "path": "dist/NtfyMac-*.zip", "label": "NtfyMac app (zip, Sparkle update)" },

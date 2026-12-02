@@ -9,7 +9,8 @@
 # The EdDSA key is SPARKLE_ED_PRIVATE_KEY (CI; written to a 0600 temp file) or SPARKLE_KEY_FILE (default
 # ~/.local/state/apple-developer/sparkle-ntfy-mac-ed25519.key on the mini). generate_appcast and sign_update get
 # --ed-key-file: the keychain path hangs headless. The tools are the pinned ones from scripts/tools.sh (SPARKLE_BIN
-# overrides the directory). The item is checked before the script succeeds: version, notes, enclosure URL, edSignature,
+# overrides the directory). A titled release (its notes heading reads `## <version> - <date> — <title>`) gets the item title
+# `v<version> — <title>`; an untitled one keeps the title generate_appcast writes. The item is checked before the script succeeds: version, notes, enclosure URL, edSignature,
 # sign_update --verify against the zip.
 set -euo pipefail
 
@@ -49,6 +50,20 @@ cp "$notes" "$work/feed/${name%.zip}.md" # the archive's name: how generate_appc
   --download-url-prefix "https://github.com/$repo/releases/download/v$version/" "$work/feed" >/dev/null
 feed="$work/feed/appcast.xml"
 [[ -f "$feed" ]] || fail "generate_appcast wrote no appcast.xml"
+
+# The release title is on the notes' version heading, after the date (scripts/release-notes.mjs).
+title="$(sed -n '1s/^## [^ ]* - [^ ]* — //p' "$notes")"
+if [[ -n "$title" ]]; then
+  xml="$(printf '%s' "$title" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
+  item_title="v$version — $xml"
+  # ENVIRON, and no sub(): the title may hold "&", which sub() reads as the matched text
+  ITEM_TITLE="$item_title" awk '
+    /<item>/ { in_item = 1 }
+    in_item && !done && /<title>.*<\/title>/ { print "<title>" ENVIRON["ITEM_TITLE"] "</title>"; done = 1; next }
+    { print }' "$feed" >"$feed.titled"
+  mv "$feed.titled" "$feed"
+  grep -qF -- "<title>$item_title</title>" "$feed" || fail "the appcast item title is not $item_title"
+fi
 
 signature="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' "$feed" | head -n 1)"
 [[ -n "$signature" ]] || fail "the appcast item has no sparkle:edSignature"
