@@ -18,7 +18,9 @@
           { "path": "dist/NtfyMac-*.zip", "label": "NtfyMac app (zip, Sparkle update)" },
           { "path": "dist/appcast.xml", "label": "appcast.xml (Sparkle feed)" },
           { "path": "dist/SHA256SUMS", "label": "SHA256SUMS" }
-        ]
+        ],
+        "successComment": false,
+        "releasedLabels": false
       }
     ],
     [
