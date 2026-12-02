@@ -129,8 +129,8 @@ start_fake_server() {
 }
 
 # Gives the app a server (the fake one), a plaintext token (migrated into the Keychain on launch) and a history:
-# `setup` refuses without notification permission, which a guest cannot grant, so the config is written as a 1.x
-# install would have it.
+# `setup` saves the token straight to the Keychain (ServerSetup.connect), so the plaintext-to-Keychain migration a
+# cell checks would never run; the config is written as a 1.x install would have it.
 seed() {
   local app="$1" cli total=0
   cli="$(cli_of "$app")"
