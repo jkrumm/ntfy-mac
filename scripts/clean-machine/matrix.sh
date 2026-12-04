@@ -147,7 +147,7 @@ build_pristine() {
 }
 
 build_clt() {
-  local os="$1" vm="cm-$1-clt" label
+  local os="$1" vm="cm-$1-clt" label out
   exists "$vm" && return 0
   disk_guard
   limactl clone "cm-$os" "$vm" --tty=false >/dev/null 2>&1 || die "cannot clone cm-$os"
@@ -158,7 +158,8 @@ build_clt() {
     sudo -A touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
     sudo -A softwareupdate -l 2>&1 | sed -n "s/^\* Label: //p" | grep "Command Line Tools" | sort -V | tail -1')"
   [[ -n "$label" ]] || die "$vm: no Command Line Tools label offered"
-  gsh "$vm" "$GUEST_SUDO sudo -A softwareupdate -i \"$label\" >/tmp/clt.log 2>&1; xcode-select -p" | grep -q CommandLineTools || die "$vm: Command Line Tools install failed"
+  out="$(gsh "$vm" "$GUEST_SUDO sudo -A softwareupdate -i \"$label\" >/tmp/clt.log 2>&1; xcode-select -p")"
+  grep -q CommandLineTools <<<"$out" || die "$vm: Command Line Tools install failed"
   stop_vm "$vm"
   PARTIAL_BASE=""
 }

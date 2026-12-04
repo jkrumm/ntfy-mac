@@ -189,7 +189,7 @@ common_install_checks() { # common_install_checks <app> <expected version>
   [[ -d "$app" ]] && ok "installed" "$app" || bad "installed" "$app is missing"
   expect "codesign-valid" "codesign --verify --deep --strict" codesign --verify --deep --strict "$app"
   [[ "$(bundle_version "$app")" == "$version" ]] && ok "version" "$version" || bad "version" "expected $version, got $(bundle_version "$app")"
-  spctl --assess --type execute --verbose=4 "$app" 2>&1 | grep -q 'Notarized Developer ID' && ok "gatekeeper" "accepted, source Notarized Developer ID" || bad "gatekeeper" "$(spctl --assess --type execute --verbose=4 "$app" 2>&1 | tr '\n' ' ')"
+  grep -q 'Notarized Developer ID' < <(spctl --assess --type execute --verbose=4 "$app" 2>&1) && ok "gatekeeper" "accepted, source Notarized Developer ID" || bad "gatekeeper" "$(spctl --assess --type execute --verbose=4 "$app" 2>&1 | tr '\n' ' ')"
 }
 
 doctor_checks() { # doctor_checks <cli> <expect-channel>
@@ -290,7 +290,7 @@ cell_direct_sparkle() {
   cli="$(cli_of "$DIRECT_APP")"
   sleep 5
   echo "update --check: $("$cli" update --check 2>&1 | head -3 | tr '\n' ' ')"
-  "$cli" update --check 2>&1 | grep -q "Update available: $NEW" && ok "update-check" "reports $NEW with no window" || bad "update-check" "did not report $NEW"
+  grep -q "Update available: $NEW" < <("$cli" update --check 2>&1) && ok "update-check" "reports $NEW with no window" || bad "update-check" "did not report $NEW"
   check_no_prompt "update-check"
   local before after
   before="$(windows | grep -c "^ntfy-mac")"

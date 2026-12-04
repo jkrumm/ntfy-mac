@@ -48,7 +48,7 @@ mkdir -p "$dist"
 COPYFILE_DISABLE=1 tar --no-xattrs -czf "$dist/$archive" -C "$stage" NtfyMac.app LICENSE
 ditto -c -k --sequesterRsrc --keepParent "$stage/NtfyMac.app" "$dist/$zip"
 
-if tar -tzf "$dist/$archive" | grep -Eq '(^|/)\._'; then
+if grep -Eq '(^|/)\._' < <(tar -tzf "$dist/$archive"); then
   fail "archive contains AppleDouble files"
 fi
 
