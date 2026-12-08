@@ -1,0 +1,8 @@
+title: Run the clean-machine install matrix for the direct and Homebrew channels
+after:
+  - cask-migration
+facts:
+  why: "The clean-machine item of Wave 7, without the Mac App Store channel (the owner postponed the App Store build and the shared app group on 2026-11-13; they are not part of this Issue): the direct download and the Homebrew cask, each alone and both together, on macOS 15 and 26 with TCC reset, must show no unexpected prompt, open the right copy, hand off, and keep data and permission across an upgrade in each channel."
+  what: A scripted matrix under `scripts/` or `tests/` where a script can prove a cell, `docs/waves/PLAN.md` for the record. Source changes only as separate Issues for defects.
+  change: Decide how to get clean machines first (a macOS VM on the mini is the likely way; verify the tooling with `/research`, and run it inside the Apple slot so it does not compete with builds). The mini is on macOS 26; macOS 15 needs a VM image. Cells a script cannot judge (a permission prompt) are batched into one owner checklist. Record every cell with its evidence.
+  acceptance: "`docs/waves/PLAN.md` holds the filled matrix (channel x macOS x alone/together x install/upgrade) with evidence per cell, every failed cell has its own Issue, and Wave 7 names the postponed App Store and app group items as what is left."

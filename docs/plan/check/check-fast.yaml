@@ -1,0 +1,11 @@
+title: Add a fast check tier so leads stop running xcodebuild on the mini
+kind: chore
+facts:
+  why: "`make check` is the only gate and always ends in a Release `xcodebuild` of the app plus the installer check. Every lead runs it on the one mini, next to Iris and the other repos. Iris solved this with a fast tier for leads and the full gate on hosted CI; this repo is public, so hosted macOS minutes cost nothing."
+  what: '`Makefile`, `project.yaml`, `.github/workflows/ci.yml`, `AGENTS.md` (section "Gate"). No source or test changes.'
+  change: |-
+    1. Add `make check-fast`: `toolchain`, `lint-format`, `lint`, `lint-sh`, `build`, `docs-check`, `test`. No `app`, no `installer-check`, no `snapshots`, nothing that calls `xcodebuild`. `make check` stays the full gate and must still contain every step it has today.
+    2. In `project.yaml` add `checks: { fast: make check-fast, full: make check, ci: true }`. The reference is `../iris/project.yaml` and Iris's AGENTS.md row for `make check-fast`; read how the factory uses the three keys with `factory project --help` before writing them, do not guess a key.
+    3. In `.github/workflows/ci.yml` cache the SwiftPM build and checkouts (`.build`, `.tools` if it holds the pinned tools) with `actions/cache`, keyed on the Xcode version and the hash of `Package.resolved` and `App/project.yml`. Verify the current `actions/cache` major with `/research` before pinning it. The job keeps running `make check` on `macos-26`.
+    4. Update the "Gate" section of `AGENTS.md` in the same commit: which tier a lead runs, which tier CI runs.
+  acceptance: "`make check-fast` passes on the mini and its output contains no `xcodebuild` line; `make check` still runs `app` and `installer-check`; the CI run on the pushed commit is green and a second run reports a cache hit; `factory project show ntfy-mac --format plain` shows the checks tiers."

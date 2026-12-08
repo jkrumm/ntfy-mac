@@ -1,0 +1,10 @@
+title: Upstream ntfy-mac's Developer ID, notarization and Sparkle findings into the Apple signing reference
+kind: docs
+repo: dotfiles
+after:
+  - sparkle-live-proof
+facts:
+  why: "`docs/apple-signing.md` (behind the global `apple-signing` skill) was written from Iris. ntfy-mac is the second Mac app on the same team and learned things the reference does not hold, so the next app would rediscover them. The owner asked for this on 2026-11-13."
+  what: '`docs/apple-signing.md` and `skills/apple-signing/SKILL.md` in dotfiles only. Sources to read, all in `~/SourceRoot/ntfy-mac`: `docs/waves/PLAN.md` (Wave 1 spike results, Wave 6 "Updater", Wave 7 and its records), `AGENTS.md` ("Release process", the signing rows), `scripts/sign.sh`, `scripts/verify-signature.sh`, `scripts/apple-credentials.sh`, `scripts/appcast.sh`, `.github/workflows/release.yml`.'
+  change: "Add what holds for every app and is not there yet; candidates to check against the current text: a release on a hosted GitHub runner instead of the mini (the certificate as a `.p12` secret, a temporary keychain, which secrets, the pre-tag secret check), the appcast as a GitHub release asset, Sparkle has no Team ID pin and how ntfy-mac pins the team instead, a SwiftPM package plus an xcodegen app with a bundled CLI signed inside out, the notification permission is keyed by bundle id and survives a new signature and path, formula versus cask (an ad-hoc build cannot be a cask; `auto_updates true`), the time-sensitive entitlement needs a portal capability and an embedded Developer ID profile, quarantine and Sparkle as proven live on ntfy-mac, the `PEM` normalisation for a 1Password concealed field. Keep per-repo recipes in the repo and link them; no team id, key or host name in the file. Run the result through `/prose`."
+  acceptance: Each candidate above is either in `docs/apple-signing.md` with the repo path that proves it, or listed in the Issue's close note as already covered or not general; the skill's description still matches the reference; dotfiles' own check passes.

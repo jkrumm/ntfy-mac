@@ -1,0 +1,8 @@
+title: Move the Homebrew install from the formula to a notarized cask without breaking a 2.0 formula install
+after:
+  - sparkle-live-proof
+facts:
+  why: The tap ships a formula because an ad-hoc build cannot be a cask (casks must pass Gatekeeper and brew quarantines cask downloads). With a notarized release the cask is possible and is the right shape for a GUI app; `auto_updates true` keeps brew and Sparkle from fighting. Decision and constraints are in `docs/waves/PLAN.md` Wave 7 ("Homebrew").
+  what: "`packaging/`, `scripts/render-formula.sh` or its cask successor, the `tap` job in `.github/workflows/release.yml`, `jkrumm/homebrew-tap` (`Casks/ntfy-mac.rb`, `tap_migrations.json`, removal of the formula), the app's brew guard (a Homebrew-managed copy never self-updates today; with `auto_updates true` that rule changes for the cask), README install section."
+  change: "Research the formula-to-cask token migration with `/research` first (Homebrew docs for `tap_migrations.json` and renames inside one tap; never from memory). Then render a cask (`app` artifact, `binary` stanza for the bundled CLI, `auto_updates true`) from the release job, and test the migration from a real 2.0 formula install: `brew upgrade` must end with the cask installed, the app in place, config, history and the notification permission intact."
+  acceptance: On a machine with the 2.0 formula installed, `brew update && brew upgrade` ends on the cask with data and permission intact; a fresh `brew install --cask jkrumm/tap/ntfy-mac` opens without a Gatekeeper dialog; `brew audit --cask` and `brew style` pass; the result is recorded in `docs/waves/PLAN.md`.

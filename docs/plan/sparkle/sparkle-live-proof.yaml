@@ -1,0 +1,12 @@
+title: Prove a real Sparkle update on the MacBook from one published version to the next
+after:
+  - release-2-0-0
+facts:
+  why: Sparkle is in the app since 2026-11-06 but has never updated from a real appcast. `docs/waves/PLAN.md` lists it as unverified, together with the scheduled-update menu row and `ntfy-mac update --check` against a live feed. Iris found that a quarantined copy runs translocated and never updates silently, so the installed copy must carry no quarantine flag.
+  what: The MacBook install, one further release, `docs/waves/PLAN.md`. Source changes only for a defect the proof finds.
+  change: |-
+    1. Put the published 2.0.0 on the MacBook from the release with `install.sh` (through `ask-human.sh ask --cmd`, as `make install-macbook` does since the earlier row) and confirm `xattr` shows no `com.apple.quarantine`.
+    2. Publish the next version through the Release workflow. It needs a releasable commit (`fix:` or `feat:`); take a real one from master, or a real small fix. Never an empty or fake commit.
+    3. On the MacBook: `ntfy-mac update --check` reports the new version without opening a window; `ntfy-mac update` opens Sparkle's prompt. The prompt and the relaunch need the owner's eyes and click: ask once, name the machine and the three things to confirm (prompt shown, app relaunched, version in the menu). Then read the installed version and signature back through `ask-human.sh`.
+    4. Record the proof, or the defect, in `docs/waves/PLAN.md` Wave 7 and tick what is now verified.
+  acceptance: The MacBook's installed version equals the second published version after the Sparkle update, its signature is still Developer ID with the same team, config and history survived, and `docs/waves/PLAN.md` records the outputs and the owner's three confirmations.

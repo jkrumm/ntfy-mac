@@ -1,0 +1,12 @@
+title: Ship the time-sensitive notification entitlement with a Developer ID profile
+after:
+  - sparkle-live-proof
+facts:
+  why: '`timeSensitive` is downgraded to `active` at runtime because the entitlement is absent, so high-priority ntfy messages do not break through Focus. `docs/waves/PLAN.md` ("Time-sensitive entitlement") holds the earlier decision to skip it and the reason: it is a portal capability the App Store Connect API cannot set, plus a Developer ID provisioning profile embedded in the bundle; an app that claims the entitlement without a profile is killed at launch.'
+  what: "`scripts/sign.sh`, `scripts/verify-signature.sh`, the entitlements file under `App/`, `AGENTS.md`, `docs/waves/PLAN.md`. The profile itself stays out of the repo."
+  change: |-
+    1. Ask the owner once, through the factory's ask, for the portal step: Identifiers > `ntfy-mac` > Time Sensitive Notifications. Name the exact clicks. If the portal does not offer the capability for a macOS Developer ID app, close the Issue as not possible and record that.
+    2. Create the Developer ID provisioning profile for the App ID (the API can create profiles once the capability is on), keep it next to the other credentials outside the repo, and add it to the Release workflow as a secret.
+    3. `sign.sh` embeds the profile and adds the entitlement only when the profile is present; an ad-hoc build stays without both. `verify-signature.sh --release` checks the entitlement and the embedded profile.
+    4. Prove on the MacBook (`make install-macbook` with Developer ID) that the app launches and `doctor` reports time-sensitive as available, before any release carries it.
+  acceptance: A Developer ID build on the MacBook launches, `ntfy-mac doctor` reports the time-sensitive entitlement present, an ad-hoc `make check` build still launches without it, and the outcome is recorded in `docs/waves/PLAN.md`.
