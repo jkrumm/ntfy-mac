@@ -1,6 +1,9 @@
 title: Run the clean-machine install matrix for the direct and Homebrew channels
 after:
   - cask-migration
+issue: 1115
+outcome: done
+closed: 2026-11-14T13:44:40.466Z
 facts:
   why: "The clean-machine item of Wave 7, without the Mac App Store channel (the owner postponed the App Store build and the shared app group on 2026-11-13; they are not part of this Issue): the direct download and the Homebrew cask, each alone and both together, on macOS 15 and 26 with TCC reset, must show no unexpected prompt, open the right copy, hand off, and keep data and permission across an upgrade in each channel."
   what: A scripted matrix under `scripts/` or `tests/` where a script can prove a cell, `docs/waves/PLAN.md` for the record. Source changes only as separate Issues for defects.

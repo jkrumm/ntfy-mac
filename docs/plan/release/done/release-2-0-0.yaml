@@ -1,6 +1,9 @@
 title: Set the release secrets and publish 2.0.0 through the Release workflow
 after:
   - macbook-developer-id
+issue: 1027
+outcome: done
+closed: 2026-11-13T18:47:43.735Z
 facts:
   why: "The Swift rewrite has been finished since Wave 6 and nothing is published: the latest release is v1.11.0 from April. The owner asked for the release on 2026-11-13. The Release workflow (`.github/workflows/release.yml`) was rebuilt for Developer ID, notarization and the Sparkle appcast and has never run in that shape; seven repository secrets it checks before tagging do not exist (`gh secret list` shows only `HOMEBREW_TAP_TOKEN`, `HYPERDX_API_KEY_PROD`, `RELEASE_TOKEN`)."
   what: Repository secrets of `jkrumm/ntfy-mac`, one commit with a `BREAKING CHANGE:` footer, the Release workflow run, `jkrumm/homebrew-tap` `Formula/ntfy-mac.rb` (written by the workflow's `tap` job), `docs/waves/PLAN.md` and `AGENTS.md` "Release process" where the run proves them wrong.

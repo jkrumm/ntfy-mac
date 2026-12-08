@@ -1,5 +1,8 @@
 title: Add a fast check tier so leads stop running xcodebuild on the mini
 kind: chore
+issue: 980
+outcome: done
+closed: 2026-11-13T11:37:11.208Z
 facts:
   why: "`make check` is the only gate and always ends in a Release `xcodebuild` of the app plus the installer check. Every lead runs it on the one mini, next to Iris and the other repos. Iris solved this with a fast tier for leads and the full gate on hosted CI; this repo is public, so hosted macOS minutes cost nothing."
   what: '`Makefile`, `project.yaml`, `.github/workflows/ci.yml`, `AGENTS.md` (section "Gate"). No source or test changes.'

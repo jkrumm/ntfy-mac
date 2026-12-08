@@ -1,6 +1,9 @@
 title: Ship the time-sensitive notification entitlement with a Developer ID profile
 after:
   - sparkle-live-proof
+issue: 1109
+outcome: done
+closed: 2026-11-14T08:32:41.038Z
 facts:
   why: '`timeSensitive` is downgraded to `active` at runtime because the entitlement is absent, so high-priority ntfy messages do not break through Focus. `docs/waves/PLAN.md` ("Time-sensitive entitlement") holds the earlier decision to skip it and the reason: it is a portal capability the App Store Connect API cannot set, plus a Developer ID provisioning profile embedded in the bundle; an app that claims the entitlement without a profile is killed at launch.'
   what: "`scripts/sign.sh`, `scripts/verify-signature.sh`, the entitlements file under `App/`, `AGENTS.md`, `docs/waves/PLAN.md`. The profile itself stays out of the repo."

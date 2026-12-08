@@ -1,6 +1,9 @@
 title: Prove a real Sparkle update on the MacBook from one published version to the next
 after:
   - release-2-0-0
+issue: 1045
+outcome: done
+closed: 2026-11-14T07:40:16.964Z
 facts:
   why: Sparkle is in the app since 2026-11-06 but has never updated from a real appcast. `docs/waves/PLAN.md` lists it as unverified, together with the scheduled-update menu row and `ntfy-mac update --check` against a live feed. Iris found that a quarantined copy runs translocated and never updates silently, so the installed copy must carry no quarantine flag.
   what: The MacBook install, one further release, `docs/waves/PLAN.md`. Source changes only for a defect the proof finds.

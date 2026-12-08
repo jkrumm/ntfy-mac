@@ -1,4 +1,7 @@
 title: Make install-macbook work through the MacBook approval dialog and run the Wave 7 MacBook checklist
+issue: 981
+outcome: done
+closed: 2026-11-13T17:42:33.334Z
 facts:
   why: "The MacBook still runs an ad-hoc 2.0.0 build from 2026-11-03 without Sparkle. `make install-macbook` cannot fix that any more: it pushes with `ssh iumac '<command>'` and `rsync … iumac:`, and the mini's key for `iumac` now runs only a fixed verb list (`dotfiles/scripts/iumac-gate.sh`; rsync pushes and arbitrary commands are refused, by design). The Wave 7 MacBook checklist in `docs/waves/PLAN.md` (\"MacBook checklist\") is blocked on it, and the first release is blocked on the checklist."
   what: '`Makefile` (target `install-macbook`), a new script under `scripts/` if the recipe needs one, `AGENTS.md` ("Gate", the `install-macbook` sentence), `docs/waves/PLAN.md` (Wave 7 record). No app source changes unless the checklist finds a defect; a defect is fixed in this Issue only when it is small, else reported as its own Issue.'

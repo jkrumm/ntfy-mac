@@ -3,6 +3,9 @@ kind: docs
 repo: dotfiles
 after:
   - sparkle-live-proof
+issue: 1111
+outcome: done
+closed: 2026-11-14T10:05:40.109Z
 facts:
   why: "`docs/apple-signing.md` (behind the global `apple-signing` skill) was written from Iris. ntfy-mac is the second Mac app on the same team and learned things the reference does not hold, so the next app would rediscover them. The owner asked for this on 2026-11-13."
   what: '`docs/apple-signing.md` and `skills/apple-signing/SKILL.md` in dotfiles only. Sources to read, all in `~/SourceRoot/ntfy-mac`: `docs/waves/PLAN.md` (Wave 1 spike results, Wave 6 "Updater", Wave 7 and its records), `AGENTS.md` ("Release process", the signing rows), `scripts/sign.sh`, `scripts/verify-signature.sh`, `scripts/apple-credentials.sh`, `scripts/appcast.sh`, `.github/workflows/release.yml`.'
