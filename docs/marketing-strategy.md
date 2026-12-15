@@ -116,7 +116,7 @@ recover messages missed while the Mac was asleep.
 
 So I built ntfy-mac. It's a native menu bar app that:
 
-- Streams over NDJSON from ntfy's /json endpoint — real-time, no polling
+- Streams over NDJSON from ntfy's /json endpoint — real-time, with a one-shot poll to recover missed messages on reconnect
 - Starts at login (SMAppService) — survives reboots, no browser needed
 - Recovers missed messages after reconnect (sleep, network change, etc.)
 - Deduplicates — reconnect doesn't mean seeing everything twice

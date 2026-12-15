@@ -17,7 +17,7 @@ One app holds the connection and the history. The CLI is a second front end over
 The app connects to `/<topics>/json` and reads the NDJSON stream with `URLSession`. A reconnect state machine with an injectable clock drives it:
 
 - **Backoff** doubles from a short first delay up to 5 minutes, scaled by jitter into 50 to 100 percent. It resets only after a connection stayed up for 60 seconds, so a server that accepts and drops does not reset it.
-- **Watchdog.** If nothing arrives (message or keepalive) for twice the observed keepalive gap, at least 90 seconds, the connection counts as stalled and is replaced.
+- **Watchdog.** If nothing arrives (message or keepalive) for twice the observed keepalive gap, bounded to between 90 and 900 seconds, the connection counts as stalled and is replaced.
 - **Terminal answers.** A 401 or 403, or a redirect, stops the stream: the token is never sent to another host. A 429 waits long.
 - **Wake and network changes.** The app reconnects when the Mac wakes, when the displays wake (someone sat down), or when the network path changes, without waiting for the watchdog or a backoff.
 - **Offline and asleep.** While there is no network path, or the Mac is going to sleep, the app waits instead of counting failures. Neither wait depends on one event: after 60 seconds a connection is tried anyway, because the wake event of a Mac that wakes for seconds at a time (lid closed, a USB device or maintenance waking it every minute) can arrive late, out of order or not at all. A failed probe backs off like any other failure, and the network coming back still connects at once.

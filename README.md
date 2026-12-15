@@ -96,7 +96,7 @@ Nothing to reconfigure. Install 2.0 over the old version (any of the methods abo
 
 ## Features
 
-**Reliable real-time delivery** — SSE streaming with automatic reconnect, offline detection, and missed-message recovery. Notifications are paced to ensure every message gets a visible banner, even during bursts. No polling, no missed alerts.
+**Reliable real-time delivery** — an NDJSON stream with automatic reconnect, offline detection, and missed-message recovery. After a reconnect, a one-shot poll fetches what arrived while offline. Notifications are paced to ensure every message gets a visible banner, even during bursts. No missed alerts.
 
 **Full ntfy support** — Priorities, emoji tags, titles, images, click-to-open URLs, and action buttons (view/http) — all mapped to native macOS notification capabilities.
 
