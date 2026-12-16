@@ -2,6 +2,20 @@
 
 What changed in each ntfy-mac release. This file is rebuilt on release from `.changes/` and never edited by hand.
 
+## 2.2.0 - 2026-12-16 — Acknowledge all and quieter topics
+History can now acknowledge every waiting message at once and set up a topic from its right-click menu. A topic can stay out of All messages and the menu bar, and an optional digest sums up what arrived while you were away.
+
+
+### Added
+
+* Acknowledge All in the History window acknowledges every waiting message at once, in one topic or across all of them.
+* Right-clicking a topic in History lets you mute it, set its minimum priority or emoji and open its settings, and the emoji marks its messages in the list.
+* A topic can be hidden from All messages, which also leaves it out of the menu bar unread count and recent messages.
+* An optional notification summarizes what you missed while you were away; it is off by default and uses your own Anthropic-compatible API key.
+
+### Changed
+
+* Copy in History copies the title and the text of a message together.
 ## [2.1.1](https://github.com/jkrumm/ntfy-mac/compare/v2.1.0...v2.1.1) (2026-11-24)
 
 
