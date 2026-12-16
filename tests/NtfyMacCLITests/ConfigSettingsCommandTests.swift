@@ -134,7 +134,9 @@ import Testing
     #expect(
       await rig.config.load().topicSettings["builds"]
         == TopicSettings(mute: true, minPriority: 4, emoji: "🔨"))
-    #expect(result.stdout == "builds: muted, minimum priority 4, emoji 🔨\n")
+    #expect(
+      result.stdout
+        == "builds: muted, minimum priority 4, emoji 🔨, hidden from All messages\n")
     try await expectExtrasKept(rig)
   }
 
@@ -161,7 +163,7 @@ import Testing
         == "updates: notifying, minimum priority none, emoji none, hidden from All messages\n")
     let shown = try await rig.run("config", "topic", "show", "updates", "--json").json()
     #expect(shown["hideFromAll"] as? Bool == true)
-    // Independent of mute.
+    // The stored flag is independent of mute.
     _ = await rig.run("config", "topic", "set", "updates", "--mute")
     #expect(
       await rig.config.load().topicSettings["updates"]
@@ -169,6 +171,16 @@ import Testing
     _ = await rig.run("config", "topic", "set", "updates", "--unmute", "--show-in-all")
     #expect(await rig.config.load().topicSettings["updates"] == nil)
     #expect(await rig.config.load().topicSettings.isEmpty)
+  }
+
+  @Test func aMutedTopicReadsAsHiddenFromAllMessages() async throws {
+    let rig = CLIRig()
+    let muted = await rig.run("config", "topic", "set", "builds", "--mute")
+    #expect(
+      muted.stdout
+        == "builds: muted, minimum priority none, emoji none, hidden from All messages\n")
+    let shown = try await rig.run("config", "topic", "show", "builds", "--json").json()
+    #expect(shown["hideFromAll"] as? Bool == false)
   }
 
   @Test func topicShowListAndResetAndJSON() async throws {

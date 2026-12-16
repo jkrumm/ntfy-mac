@@ -18,13 +18,14 @@ extension HistoryModel {
   }
 
   /// Acknowledges the messages that need it (see `canAcknowledge`) and withdraws their
-  /// notifications: every topic's for nil, else the topic's. The rest stay as they are.
-  public func acknowledgeAll(topic: String?) async {
+  /// notifications: the ones the view lists, so "All messages" leaves the topics hidden from it
+  /// alone and "Unacknowledged" takes every topic's. The rest stay as they are.
+  public func acknowledgeAll(in scope: Scope) async {
     guard let handles else { return }
     do throws(NtfyError) {
       let pending = try await handles.inbox.unacknowledged(
         minPriority: acknowledgePolicy.minPriority
-      ).filter { topic == nil || $0.message.topic == topic }
+      ).filter { covers(scope, topic: $0.message.topic) }
       for entry in pending {
         await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
       }
@@ -36,9 +37,14 @@ extension HistoryModel {
 
   /// How many messages an "Acknowledge All" in this view would settle.
   public func pendingCount(in scope: Scope) -> Int {
+    pendingByTopic.reduce(0) { $0 + (covers(scope, topic: $1.key) ? $1.value : 0) }
+  }
+
+  private func covers(_ scope: Scope, topic: String) -> Bool {
     switch scope {
-    case .all, .needsAcknowledgement: pendingCount
-    case .topic(let topic): pendingByTopic[topic] ?? 0
+    case .all: !hiddenTopics.contains(topic)
+    case .needsAcknowledgement: true
+    case .topic(let name): name == topic
     }
   }
 

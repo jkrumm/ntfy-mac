@@ -231,9 +231,10 @@ extension Config {
     topicSettings[message.topic]?.suppresses(message.priority) ?? false
   }
 
-  /// The topics kept out of "All messages", the unread count and the menu bar (`hideFromAll`).
+  /// The topics kept out of "All messages", the unread count and the menu bar
+  /// (`TopicSettings.isHiddenFromAll`).
   public var hiddenFromAll: Set<String> {
-    Set(topicSettings.filter { $0.value.hideFromAll }.keys)
+    Set(topicSettings.filter { $0.value.isHiddenFromAll }.keys)
   }
 
   /// Changes one topic's settings; a topic left at the defaults has no entry. The one write path

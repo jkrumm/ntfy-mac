@@ -94,7 +94,7 @@ struct HistoryRowView: View {
       }
     }
     .font(.caption)
-    .foregroundStyle(row.isRead ? Color.secondary : Color.accentColor)
+    .foregroundStyle(.secondary)
     .monospacedDigit()
     .lineLimit(1)
     .fixedSize()

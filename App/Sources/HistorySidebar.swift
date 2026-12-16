@@ -96,11 +96,9 @@ struct HistorySidebar: View {
       }
       if unread > 0 {
         Text("\(unread)")
-          .font(.caption2.weight(.semibold))
+          .font(.caption)
           .monospacedDigit()
-          .foregroundStyle(.white)
-          .padding(.horizontal, 5)
-          .background(Color.accentColor, in: Capsule())
+          .foregroundStyle(.secondary)
           .accessibilityLabel("\(unread) \(badge)")
       }
     }
@@ -111,7 +109,7 @@ struct HistorySidebar: View {
   private func menu(_ item: Item, unread: Int) -> some View {
     Group {
       if let topic = name(item) { topicSettingsMenu(topic) }
-      Button("Acknowledge All") { Task { await model.acknowledgeAll(topic: name(item)) } }
+      Button("Acknowledge All") { Task { await model.acknowledgeAll(in: scope(of: item)) } }
         .disabled(model.pendingCount(in: scope(of: item)) == 0)
       if item != .needsAcknowledgement {
         Button("Mark All Read") { Task { await model.markAllRead(topic: name(item)) } }
@@ -133,8 +131,11 @@ struct HistorySidebar: View {
     Toggle(
       "Show in All Messages",
       isOn: Binding(
-        get: { !settings.hideFromAll },
-        set: { value in Task { await model.setHideFromAll(!value, topic: topic) } }))
+        get: { !settings.isHiddenFromAll },
+        set: { value in Task { await model.setHideFromAll(!value, topic: topic) } })
+    )
+    .disabled(settings.mute)
+    .help("Muted topics stay out of All messages.")
     Menu("Minimum Priority") {
       Picker(
         "Minimum Priority",

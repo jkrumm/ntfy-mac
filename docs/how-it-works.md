@@ -80,7 +80,7 @@ Messages that must be acknowledged (priority at or above `reAlertMinPriority`, w
 
 ## Topics
 
-The app asks `/v1/account` for the topics you subscribe to and re-checks every 30 minutes. `NTFY_TOPICS` or `ntfy-mac subscribe` adds local ones. Muted topics are stored and never notify; a per-topic minimum priority holds quieter messages back.
+The app asks `/v1/account` for the topics you subscribe to and re-checks every 30 minutes. `NTFY_TOPICS` or `ntfy-mac subscribe` adds local ones. Muted topics are stored, never notify and stay out of All messages; a per-topic minimum priority holds quieter messages back.
 
 ## Credentials
 

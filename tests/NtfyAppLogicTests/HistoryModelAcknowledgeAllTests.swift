@@ -17,10 +17,10 @@ import Testing
     return rig
   }
 
-  @Test func nilAcknowledgesEveryMessageThatNeedsIt() async {
+  @Test func allMessagesAcknowledgesEveryMessageThatNeedsIt() async {
     let rig = await rig()
     #expect(rig.model.pendingCount == 3)
-    await rig.model.acknowledgeAll(topic: nil)
+    await rig.model.acknowledgeAll(in: .all)
     #expect(rig.model.pendingCount == 0)
     #expect(rig.model.pendingByTopic.isEmpty)
     let all = await rig.pipeline.history.unacknowledged(minPriority: .high)
@@ -37,7 +37,7 @@ import Testing
     await rig.model.refresh()
     #expect(rig.model.rows.count == 3)
     #expect(rig.model.pendingCount(in: .needsAcknowledgement) == 3)
-    await rig.model.acknowledgeAll(topic: nil)
+    await rig.model.acknowledgeAll(in: .needsAcknowledgement)
     #expect(rig.model.rows.isEmpty)
     #expect(rig.model.resultCount == 0)
     #expect(rig.model.pendingCount(in: .needsAcknowledgement) == 0)
@@ -49,7 +49,7 @@ import Testing
     #expect(rig.model.pendingCount(in: .topic("alerts")) == 2)
     #expect(rig.model.pendingCount(in: .topic("home")) == 1)
     #expect(rig.model.pendingCount(in: .topic("ci")) == 0)
-    await rig.model.acknowledgeAll(topic: "alerts")
+    await rig.model.acknowledgeAll(in: .topic("alerts"))
     #expect(rig.model.pendingCount(in: .topic("alerts")) == 0)
     #expect(rig.model.pendingCount(in: .topic("home")) == 1)
     #expect(rig.model.pendingCount == 1)
@@ -60,7 +60,7 @@ import Testing
 
   @Test func nothingPendingChangesNothing() async {
     let rig = await rig()
-    await rig.model.acknowledgeAll(topic: "ci")
+    await rig.model.acknowledgeAll(in: .topic("ci"))
     #expect(rig.model.pendingCount == 3)
     rig.model.stop()
   }

@@ -2,16 +2,20 @@ import Foundation
 
 /// What the user decided for one topic. A topic without settings behaves like the defaults.
 public struct TopicSettings: Sendable, Hashable {
-  /// Stored in the history, never notified.
+  /// Stored in the history, never notified, and kept out of "All messages" (`isHiddenFromAll`).
   public var mute: Bool
   /// Messages below this priority (1...5) are stored but not notified; nil means no filter.
   public var minPriority: Int?
   /// Prefixed to the notification title.
   public var emoji: String?
-  /// Left out of "All messages" in the History window, its unread count and the menu bar's badge
-  /// and recent rows. Still notified (unless muted), still in the topic's own view and in the
-  /// unacknowledged view. Independent of `mute`.
+  /// The stored choice to keep the topic out of "All messages" while it still notifies. Read
+  /// `isHiddenFromAll` for what applies.
   public var hideFromAll: Bool
+
+  /// Left out of "All messages" in the History window, its unread and total counts and the menu
+  /// bar's badge and recent rows: muted or hidden. Still in the topic's own view and in the
+  /// unacknowledged view.
+  public var isHiddenFromAll: Bool { mute || hideFromAll }
 
   public init(
     mute: Bool = false, minPriority: Int? = nil, emoji: String? = nil, hideFromAll: Bool = false

@@ -63,6 +63,34 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func aMutedTopicIsLeftOutWithoutTheHideSetting() async {
+    let rig = await rig(hidden: false)
+    await rig.model.setMute(true, topic: "updates")
+    #expect(rig.model.settings(for: "updates").hideFromAll == false)
+    #expect(rig.ids() == ["a1"])
+    #expect(rig.model.totalUnread == 1)
+    #expect(rig.model.totalMessages == 1)
+    rig.model.show(.topic("updates"))
+    await rig.model.refresh()
+    #expect(rig.ids() == ["u2", "u1"])
+    rig.model.show(.needsAcknowledgement)
+    await rig.model.refresh()
+    #expect(rig.ids() == ["u1"])
+    rig.model.stop()
+  }
+
+  @Test func acknowledgeAllOnAllMessagesLeavesAMutedTopicWaiting() async {
+    let rig = await rig(hidden: false)
+    await rig.model.setMute(true, topic: "updates")
+    #expect(rig.model.pendingCount(in: .all) == 0)
+    #expect(rig.model.pendingCount(in: .needsAcknowledgement) == 1)
+    await rig.model.acknowledgeAll(in: .all)
+    #expect(rig.model.pendingCount == 1)
+    await rig.model.acknowledgeAll(in: .needsAcknowledgement)
+    #expect(rig.model.pendingCount == 0)
+    rig.model.stop()
+  }
+
   @Test func showingTheTopicAgainPutsItBackInAllMessages() async {
     let rig = await rig()
     await rig.model.setHideFromAll(false, topic: "updates")

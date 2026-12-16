@@ -8,6 +8,12 @@ struct TopicSettingsRow: Encodable, Sendable {
   let minPriority: Int?
   let emoji: String?
   let hideFromAll: Bool
+  /// What applies, for the text output; the JSON carries the stored fields.
+  private let isHiddenFromAll: Bool
+
+  private enum CodingKeys: String, CodingKey {
+    case topic, mute, minPriority, emoji, hideFromAll
+  }
 
   init(topic: String, settings: TopicSettings) {
     self.topic = topic
@@ -15,13 +21,14 @@ struct TopicSettingsRow: Encodable, Sendable {
     minPriority = settings.minPriority
     emoji = settings.emoji
     hideFromAll = settings.hideFromAll
+    isHiddenFromAll = settings.isHiddenFromAll
   }
 
   var text: String {
     "\(topic): " + (mute ? "muted" : "notifying")
       + ", minimum priority " + (minPriority.map(String.init) ?? "none")
       + ", emoji " + (emoji ?? "none")
-      + (hideFromAll ? ", hidden from All messages" : "")
+      + (isHiddenFromAll ? ", hidden from All messages" : "")
   }
 }
 
@@ -46,10 +53,10 @@ struct ConfigTopicCommand: CLICommand {
     commandName: "topic", abstract: "Show and change the settings of one topic.",
     discussion: """
       The topic follows the verb: ntfy-mac config topic show|set|reset <topic>. `config topic
-      list` shows every topic with settings of its own. A muted topic is stored in the history and
-      never notified; a minimum priority holds back messages below it; a topic hidden from All
-      messages still notifies and keeps its own view, but its messages stay out of All messages,
-      the unread count and the menu bar.
+      list` shows every topic with settings of its own. A muted topic is stored in the history,
+      never notified and hidden from All messages; a minimum priority holds back messages below
+      it; a topic hidden from All messages still notifies (unless muted). A hidden topic keeps its
+      own view, but its messages stay out of All messages, the unread count and the menu bar.
       """,
     subcommands: [
       ConfigTopicList.self, ConfigTopicShow.self, ConfigTopicSet.self, ConfigTopicReset.self,
@@ -112,7 +119,7 @@ struct ConfigTopicSet: CLICommand {
       At least one option is required. --min-priority takes 1 to 5, or none to remove the filter;
       --emoji takes an emoji for the notification title, or none to remove it. --hide-from-all
       keeps the topic's messages out of All messages, the unread count and the menu bar;
-      --show-in-all undoes it.
+      --show-in-all undoes it. A muted topic is left out the same way until --unmute.
 
         ntfy-mac config topic set builds --mute
         ntfy-mac config topic set builds --min-priority 4 --emoji 🔨
@@ -120,14 +127,16 @@ struct ConfigTopicSet: CLICommand {
       """)
 
   @Argument(help: "The topic.") var topic: String
-  @Flag(name: .long, help: "Store messages without notifying.") var mute = false
+  @Flag(name: .long, help: "Store messages without notifying, out of All messages.") var mute =
+    false
   @Flag(name: .long, help: "Notify again.") var unmute = false
   @Option(name: .long, help: "Hold back messages below this priority (1-5), or none.")
   var minPriority: String?
   @Option(name: .long, help: "Prefix for the notification title, or none.") var emoji: String?
   @Flag(name: .long, help: "Keep the topic's messages out of All messages and the unread count.")
   var hideFromAll = false
-  @Flag(name: .long, help: "Show the topic in All messages again.") var showInAll = false
+  @Flag(name: .long, help: "Undo --hide-from-all; a muted topic stays hidden.") var showInAll =
+    false
   @OptionGroup var output: OutputOptions
 
   func validate() throws {

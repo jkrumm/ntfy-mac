@@ -43,6 +43,12 @@ import Testing
     #expect(config.object["topicSettings"] == nil)
   }
 
+  @Test func aMutedTopicIsHiddenFromAllWithoutStoringTheFlag() throws {
+    let config = try parse(#"{"topicSettings":{"noise":{"mute":true}}}"#)
+    #expect(config.hiddenFromAll == ["noise"])
+    #expect(config.topicSettings["noise"]?.hideFromAll == false)
+  }
+
   @Test func hideFromAllRoundTripsAndIsWrittenOnlyWhenTrue() throws {
     let config = try parse(#"{"topicSettings":{"updates":{"hideFromAll":true,"emoji":"📦"}}}"#)
     #expect(config.topicSettings["updates"] == TopicSettings(emoji: "📦", hideFromAll: true))

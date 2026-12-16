@@ -107,8 +107,10 @@ public final class HistoryModel {
   }
   /// The topics "All messages" lists.
   public var shownInAll: [TopicSummary] { topics.filter { !hiddenTopics.contains($0.topic) } }
-  /// The topics kept out of "All messages" (`TopicSettings.hideFromAll`).
-  public var hiddenTopics: Set<String> { Set(topicSettings.filter { $0.value.hideFromAll }.keys) }
+  /// The topics kept out of "All messages" (`TopicSettings.isHiddenFromAll`).
+  public var hiddenTopics: Set<String> {
+    Set(topicSettings.filter { $0.value.isHiddenFromAll }.keys)
+  }
   /// Any filter narrows the list (a topic counts).
   public var isFiltering: Bool {
     selectedTopic != nil || needsAcknowledgementOnly || !trimmedSearch.isEmpty

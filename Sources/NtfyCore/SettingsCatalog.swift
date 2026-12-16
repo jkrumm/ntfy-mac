@@ -156,7 +156,8 @@ public enum SettingsCatalog {
     SettingEntry(
       .topicMute, .topics, "Mute a topic", key: "topicSettings.<topic>.mute",
       command: "config topic set", example: "ntfy-mac config topic set builds --mute",
-      note: "`--unmute` undoes it; `config topic reset <topic>` clears all topic settings."),
+      note: "A muted topic is also hidden from All messages, its unread count and the menu bar. "
+        + "`--unmute` undoes it; `config topic reset <topic>` clears all topic settings."),
     SettingEntry(
       .topicMinPriority, .topics, "Minimum priority of a topic",
       key: "topicSettings.<topic>.minPriority", command: "config topic set",
@@ -172,7 +173,7 @@ public enum SettingsCatalog {
       example: "ntfy-mac config topic set updates --hide-from-all",
       note: "Its messages still notify (unless muted) and show in the topic's own view and in "
         + "Unacknowledged; they leave All messages, its unread count and the menu bar. "
-        + "`--show-in-all` undoes it."),
+        + "`--show-in-all` undoes it. Muted topics are always hidden."),
     SettingEntry(
       .sounds, .sounds, "Sound per priority", key: "sounds", command: "config sounds set",
       example: "ntfy-mac config sounds set 5 Sosumi",

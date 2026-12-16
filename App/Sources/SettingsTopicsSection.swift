@@ -31,8 +31,8 @@ struct SettingsTopicsSection: View {
       } footer: {
         Text(
           "Topics from your ntfy account are managed in the ntfy web app. "
-            + "Muted topics are still stored in the history. A topic hidden from All messages "
-            + "still notifies and keeps its own view."
+            + "Muted topics are still stored in the history but stay out of All messages. A topic "
+            + "hidden from All messages still notifies and keeps its own view."
         )
       }
     }
@@ -67,10 +67,14 @@ private struct TopicRowView: View {
       Toggle(
         "Hide from All messages",
         isOn: Binding(
-          get: { row.settings.hideFromAll },
+          get: { row.settings.isHiddenFromAll },
           set: { value in Task { await model.setHideFromAll(value, topic: row.name) } })
       )
-      .help(settingCommandHint(.topicHideFromAll))
+      .disabled(row.settings.mute)
+      .help(
+        row.settings.mute
+          ? "Muted topics stay out of All messages."
+          : settingCommandHint(.topicHideFromAll))
       LabeledContent("Minimum priority") {
         Picker("Minimum priority", selection: priority) {
           Text("Any").tag(0)

@@ -29,7 +29,7 @@ struct HistoryFilterBar: View {
         Spacer(minLength: 4)
         if model.needsAcknowledgementOnly {
           Button("Acknowledge All (\(model.pendingCount))") {
-            Task { await model.acknowledgeAll(topic: nil) }
+            Task { await model.acknowledgeAll(in: .needsAcknowledgement) }
           }
           .controlSize(.small)
           .disabled(model.pendingCount == 0)

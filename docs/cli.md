@@ -62,7 +62,7 @@ Everything the History window does to a message has a command. A test fails when
 
 | Action in the window | Command | Example | Notes |
 |-|-|-|-|
-| Acknowledge | `ntfy-mac ack` | `ntfy-mac ack alerts m1` | `--all` acknowledges everything that waits for it (the window's Acknowledge All), `--all --topic <topic>` a whole topic. |
+| Acknowledge | `ntfy-mac ack` | `ntfy-mac ack alerts m1` | `--all` acknowledges everything that waits for it (Acknowledge All in Unacknowledged), `--all --topic <topic>` a whole topic. |
 | Mark read | `ntfy-mac read` | `ntfy-mac read alerts m1 --json` | Reading a message marks it read; `--no-mark` leaves it. Mark unread and mark all read have no command; `ack --all --topic <topic>` also marks a topic read, and acknowledges it. |
 | Remind me | `ntfy-mac remind` | `ntfy-mac remind alerts m1 --in 1h` | The window offers 15 minutes, 1 hour and tomorrow 08:00; `--until` takes any time. |
 | Delete | `ntfy-mac delete` | `ntfy-mac delete alerts m1` | `--topic <topic> --all` deletes every message of a topic. |
@@ -459,7 +459,7 @@ Show and change the settings of one topic.
 ntfy-mac config topic
 ```
 
-The topic follows the verb: ntfy-mac config topic show|set|reset <topic>. `config topic list` shows every topic with settings of its own. A muted topic is stored in the history and never notified; a minimum priority holds back messages below it; a topic hidden from All messages still notifies and keeps its own view, but its messages stay out of All messages, the unread count and the menu bar.
+The topic follows the verb: ntfy-mac config topic show|set|reset <topic>. `config topic list` shows every topic with settings of its own. A muted topic is stored in the history, never notified and hidden from All messages; a minimum priority holds back messages below it; a topic hidden from All messages still notifies (unless muted). A hidden topic keeps its own view, but its messages stay out of All messages, the unread count and the menu bar.
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
@@ -498,7 +498,7 @@ Mute a topic, filter it by priority, give it an emoji, or hide it from All messa
 ntfy-mac config topic set <topic> [--mute] [--unmute] [--min-priority <integer>] [--emoji <string>] [--hide-from-all] [--show-in-all]
 ```
 
-At least one option is required. --min-priority takes 1 to 5, or none to remove the filter; --emoji takes an emoji for the notification title, or none to remove it. --hide-from-all keeps the topic's messages out of All messages, the unread count and the menu bar; --show-in-all undoes it.
+At least one option is required. --min-priority takes 1 to 5, or none to remove the filter; --emoji takes an emoji for the notification title, or none to remove it. --hide-from-all keeps the topic's messages out of All messages, the unread count and the menu bar; --show-in-all undoes it. A muted topic is left out the same way until --unmute.
 
 ```sh
 ntfy-mac config topic set builds --mute
@@ -509,12 +509,12 @@ ntfy-mac config topic set updates --hide-from-all
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
 | `topic` | positional | string |  | yes | The topic. |
-| `--mute` | flag | boolean | `false` | no | Store messages without notifying. |
+| `--mute` | flag | boolean | `false` | no | Store messages without notifying, out of All messages. |
 | `--unmute` | flag | boolean | `false` | no | Notify again. |
 | `--min-priority` | option | integer (1 to 5) |  | no | Hold back messages below this priority (1-5), or none. |
 | `--emoji` | option | string |  | no | Prefix for the notification title, or none. |
 | `--hide-from-all` | flag | boolean | `false` | no | Keep the topic's messages out of All messages and the unread count. |
-| `--show-in-all` | flag | boolean | `false` | no | Show the topic in All messages again. |
+| `--show-in-all` | flag | boolean | `false` | no | Undo --hide-from-all; a muted topic stays hidden. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 #### `ntfy-mac config topic reset`
