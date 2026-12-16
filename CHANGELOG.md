@@ -2,6 +2,17 @@
 
 What changed in each ntfy-mac release. This file is rebuilt on release from `.changes/` and never edited by hand.
 
+## 2.3.0 - 2026-12-16 — Muted means out of sight
+A muted topic now stays out of All messages and the menu bar, and the History window drops its blue times and badges for calmer grey.
+
+
+### Changed
+
+* A muted topic now stays out of All messages, the unread count and the menu bar, and the sidebar counts and message times are grey instead of blue.
+
+### Fixed
+
+* Acknowledge All in All messages leaves alone the topics that view does not list; Acknowledge All in Unacknowledged still takes every topic.
 ## 2.2.0 - 2026-12-16 — Acknowledge all and quieter topics
 History can now acknowledge every waiting message at once and set up a topic from its right-click menu. A topic can stay out of All messages and the menu bar, and an optional digest sums up what arrived while you were away.
 

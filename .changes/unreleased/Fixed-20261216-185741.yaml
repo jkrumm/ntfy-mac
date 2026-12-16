@@ -1,3 +1,0 @@
-kind: Fixed
-body: Acknowledge All in All messages leaves alone the topics that view does not list; Acknowledge All in Unacknowledged still takes every topic.
-time: 2026-12-16T18:57:41.609185+01:00
