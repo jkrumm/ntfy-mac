@@ -1,8 +1,9 @@
 import NtfyAppLogic
 import SwiftUI
 
-/// The middle column: the filters, then the messages as a log grouped by day, or what stands in
-/// for it. Up and down move the selection, Return opens the link, Delete asks to remove it.
+/// The top of the content column: the filters, then the messages as a log grouped by day, or what
+/// stands in for it. Up and down move the selection, Return opens the link, Escape clears the
+/// selection, Delete asks to remove it.
 struct HistoryList: View {
   @Bindable var model: HistoryModel
   @Binding var deleting: MessageKey?
@@ -75,6 +76,11 @@ struct HistoryList: View {
     .onKeyPress(.return) {
       guard model.detail?.clickURL != nil else { return .ignored }
       Task { _ = await model.openClickURL() }
+      return .handled
+    }
+    .onKeyPress(.escape) {
+      guard model.selection != nil else { return .ignored }
+      model.setSelection(nil)
       return .handled
     }
   }

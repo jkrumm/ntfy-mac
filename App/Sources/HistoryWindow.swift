@@ -4,7 +4,7 @@ import NtfyCore
 import SwiftUI
 
 /// The History window, a notification log: topics on the left, the messages of the selected one
-/// in the middle under their filters, the selected message in full on the right. The model is
+/// on the right under their filters, the selected message in full below them. The model is
 /// built by the app delegate; the window runs it while it is open.
 struct HistoryWindow: View {
   @Bindable var model: HistoryModel
@@ -17,11 +17,12 @@ struct HistoryWindow: View {
     NavigationSplitView {
       HistorySidebar(model: model, windows: windows)
         .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 230)
-    } content: {
-      HistoryList(model: model, deleting: $deleting)
-        .navigationSplitViewColumnWidth(min: 300, ideal: 370, max: 440)
     } detail: {
-      detail
+      HistoryPaneSplit(showsBottom: model.selection != nil) {
+        HistoryList(model: model, deleting: $deleting)
+      } bottom: {
+        detail
+      }
     }
     .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search messages")
     .toolbar { HistoryToolbar(model: model, export: export) }
@@ -63,15 +64,12 @@ struct HistoryWindow: View {
     .onChange(of: model.isAvailable) { applyPendingSelection() }
   }
 
+  /// The selected message. Empty while a selection loads: the pane has no placeholder of its own.
   @ViewBuilder private var detail: some View {
     if let shown = model.detail {
       HistoryDetail(
         model: model, detail: shown, quickLook: $quickLook, deleting: $deleting,
         report: { notice = $0 })
-    } else {
-      ContentUnavailableView(
-        "No message selected", systemImage: "tray",
-        description: Text("Pick a message to read it here."))
     }
   }
 

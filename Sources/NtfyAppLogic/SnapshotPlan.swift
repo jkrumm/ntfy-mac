@@ -12,9 +12,9 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
 
 /// The states of the History window that are reviewed.
 public enum HistoryScenario: String, Sendable, CaseIterable {
-  /// The urgent message with an attachment and actions is selected.
+  /// The urgent message with an attachment and actions is selected; its pane sits below the list.
   case selected
-  /// Nothing is selected.
+  /// Nothing is selected: no pane below the list, which fills the column.
   case all
   /// Priority, date and unread filters are on.
   case filtered
