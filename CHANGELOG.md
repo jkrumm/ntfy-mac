@@ -2,6 +2,13 @@
 
 What changed in each ntfy-mac release. This file is rebuilt on release from `.changes/` and never edited by hand.
 
+## 2.4.0 - 2026-12-17 — Read below the list
+The History window opens a message below the list instead of in a column on the right, and shows no empty pane while nothing is selected.
+
+
+### Changed
+
+* History shows the selected message below the message list, and the pane is gone when nothing is selected.
 ## 2.3.0 - 2026-12-16 — Muted means out of sight
 A muted topic now stays out of All messages and the menu bar, and the History window drops its blue times and badges for calmer grey.
 
