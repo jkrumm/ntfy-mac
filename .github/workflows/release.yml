@@ -171,6 +171,9 @@ jobs:
 
       # Taps the local checkout (with the new commit) so brew style and audit apply the tap rules.
       - name: Style and audit
+        env:
+          # The online audit calls the GitHub API; unauthenticated it shares the runner IP's rate limit.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           brew tap jkrumm/tap "${GITHUB_WORKSPACE}/tap"
           brew trust jkrumm/tap # brew refuses to load a cask from an untrusted tap
