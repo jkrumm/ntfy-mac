@@ -10,7 +10,7 @@ sensitive:   [Sources/NtfyCore/ConfigTokenMigration.swift, Sources/NtfyCore/Lega
               Sources/NtfyIPC/**, Sources/NtfyStore/HistorySchema.swift, install.sh, packaging/**,
               scripts/sign.sh, scripts/package.sh, scripts/appcast.sh, scripts/release-notes.mjs, scripts/stamp-version.sh, scripts/render-cask.sh,
               .github/**, .releaserc.json]
-nits: 3
+nits: 1
 ---
 # REVIEW.md — ntfy-mac
 
