@@ -151,14 +151,14 @@ import Testing
       configChanges: { signal.stream() })
     _ = try? await pipeline.history.append(pipeline.message("m1", topic: "updates"))
     model.start()
-    for _ in 0..<200_000 where !model.isAvailable { await Task.yield() }
+    #expect(await eventually { model.isAvailable })
     await model.refresh()
     #expect(model.rows.count == 1)
     await pipeline.config.update {
       $0.topicSettings["updates"] = TopicSettings(hideFromAll: true)
     }
     signal.fire()
-    for _ in 0..<200_000 where !model.rows.isEmpty { await Task.yield() }
+    #expect(await eventually { model.rows.isEmpty })
     #expect(model.rows.isEmpty)
     model.stop()
   }

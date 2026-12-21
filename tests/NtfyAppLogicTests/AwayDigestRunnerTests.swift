@@ -201,15 +201,13 @@ private struct DigestRig {
     await rig.runner.start()
     rig.minutes(1)
     for index in 0..<3 { await rig.arrive("m\(index)") }
+    let reads = rig.clock.nowReads
     rig.events.send(.screenLocked)
-    for _ in 0..<2_000 { await Task.yield() }
+    // The runner stamps the lock with the clock once it takes the event; the absence starts then.
+    #expect(await eventually { rig.clock.nowReads > reads })
     rig.minutes(20)
     rig.events.send(.screenUnlocked)
-    var posted = false
-    for _ in 0..<200_000 where !posted {
-      posted = await rig.poster.digests.count == 1
-      await Task.yield()
-    }
+    let posted = await eventually { await rig.poster.digests.count == 1 }
     await rig.runner.stop()
     #expect(posted)
   }

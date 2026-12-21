@@ -139,6 +139,8 @@ public struct StubHostResolver: HostResolving {
 /// until `release()`, and a cancelled fetch fails.
 public actor StubAttachmentFetcher: AttachmentFetching {
   public private(set) var requested: [MessageAttachment] = []
+  /// Fetches that have returned or thrown.
+  public private(set) var finished = 0
   private var outcome: Result<URL, NtfyError>
   private var isHeld = false
 
@@ -153,6 +155,7 @@ public actor StubAttachmentFetcher: AttachmentFetching {
 
   public func fetch(_ attachment: MessageAttachment) async throws(NtfyError) -> URL {
     requested.append(attachment)
+    defer { finished += 1 }
     while isHeld {
       try? await Task.sleep(for: .milliseconds(1))
       if Task.isCancelled { throw .serverUnreachable }

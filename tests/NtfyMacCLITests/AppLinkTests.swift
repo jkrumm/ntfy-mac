@@ -26,8 +26,8 @@ private actor Answers {
 
 extension FakeClock {
   /// Returns once a task is parked in `sleep`; no wall-clock time involved.
-  fileprivate func untilSleeping() async {
-    while sleeperCount == 0 { await Task.yield() }
+  fileprivate func untilSleeping() async throws {
+    try #require(await eventually { sleeperCount > 0 })
   }
 }
 
@@ -101,9 +101,9 @@ extension FakeClock {
       launchTimeout: .milliseconds(1500), clock: clock)
     let pending = Task { try await link.send(ping) }
     // The retry loop parks on the fake clock after every attempt; nothing moves until we say so.
-    await clock.untilSleeping()
+    try await clock.untilSleeping()
     clock.advance(by: .milliseconds(20))
-    await clock.untilSleeping()
+    try await clock.untilSleeping()
     clock.advance(by: .seconds(2))
     let response = try await pending.value
     #expect(response.code == .appUnavailable)

@@ -30,11 +30,7 @@ private actor UnwritableConfigStore: ConfigStore {
     }
 
     func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
-      for _ in 0..<200_000 {
-        if condition() { return true }
-        await Task.yield()
-      }
-      return false
+      await NtfyTesting.eventually { condition() }
     }
   }
 
@@ -74,7 +70,8 @@ private actor UnwritableConfigStore: ConfigStore {
     let stored = await rig.pipeline.config.load().meeting.presentingUntil
     #expect(stored == rig.pipeline.clock.now().addingTimeInterval(600))
     #expect(rig.model.isPresentingOverride)
-    for _ in 0..<3000 { await Task.yield() }
+    // The expiry parks on the fake clock; nothing moves until it has.
+    #expect(await eventually { rig.pipeline.clock.sleeperCount >= 1 })
     rig.pipeline.clock.advance(by: .seconds(601))
     #expect(await rig.eventually { !rig.model.isPresentingOverride })
     rig.model.stop()
@@ -132,14 +129,12 @@ private actor UnwritableConfigStore: ConfigStore {
     let message = fixture.message("m1")
     _ = try await fixture.history.append(message)
     await fixture.delivery.deliver(message)
-    for _ in 0..<3000 { await Task.yield() }
+    // Three sleepers once the message is held: the reminder poll, the model's presenting expiry
+    // and the delivery's resume for the end of the override.
+    #expect(await eventually { fixture.clock.sleeperCount >= 3 })
     #expect(await fixture.poster.attempts == 0)
     await rig.model.setPresenting(false)
-    var summaries = 0
-    for _ in 0..<200_000 where summaries == 0 {
-      summaries = await fixture.poster.summaries.count
-      await Task.yield()
-    }
+    #expect(await eventually { await fixture.poster.summaries.count >= 1 })
     #expect(await fixture.poster.summaries.first?.cause == .meeting)
     rig.model.stop()
     await fixture.delivery.shutdown()

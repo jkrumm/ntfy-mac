@@ -12,6 +12,7 @@ public final class FakeClock: NtfyCore.Clock {
 
   fileprivate struct State {
     var now: Date
+    var nowReads = 0
     var sleepers: [Sleeper] = []
   }
 
@@ -24,7 +25,15 @@ public final class FakeClock: NtfyCore.Clock {
   /// Number of tasks currently suspended in `sleep`.
   public var sleeperCount: Int { state.withLock { $0.sleepers.count } }
 
-  public func now() -> Date { state.withLock { $0.now } }
+  /// How often `now()` was called; a test waits on it for the moment a task has taken its timestamp.
+  public var nowReads: Int { state.withLock { $0.nowReads } }
+
+  public func now() -> Date {
+    state.withLock {
+      $0.nowReads += 1
+      return $0.now
+    }
+  }
 
   public func advance(by duration: Duration) {
     let due = state.withLock { state -> [Sleeper] in

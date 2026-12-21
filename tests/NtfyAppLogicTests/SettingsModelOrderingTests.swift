@@ -56,7 +56,7 @@ private actor StepwiseConfigStore: ConfigStore {
     let store = GatedConfigStore()
     let rig = SettingsRig(store: store)
     let slowLoad = Task { await rig.model.reload() }
-    while !(await store.isBlocked) { await Task.yield() }
+    #expect(await eventually { await store.isBlocked })
     let write = Task { await rig.model.setAllowInsecure(true) }
     #expect(await rig.eventually { rig.model.config.allowInsecure })
     await store.release()
@@ -81,12 +81,12 @@ private actor StepwiseConfigStore: ConfigStore {
     let store = StepwiseConfigStore()
     let rig = SettingsRig(store: store)
     let first = Task { await rig.model.setAllowInsecure(true) }
-    while await store.waitingCount < 1 { await Task.yield() }
+    #expect(await eventually { await store.waitingCount >= 1 })
     let second = Task { await rig.model.setAllowPrivateNetworkActions(true) }
     #expect(await rig.eventually { rig.model.config.allowPrivateNetworkActions })
     // The first write finishes and reloads; the second one has not reached the file yet.
     await store.releaseNext()
-    while await store.waitingCount < 1 { await Task.yield() }
+    #expect(await eventually { await store.waitingCount >= 1 })
     #expect(rig.model.config.allowInsecure)
     #expect(rig.model.config.allowPrivateNetworkActions, "the first reload must not revert it")
     await store.releaseNext()

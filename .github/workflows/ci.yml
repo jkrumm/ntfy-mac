@@ -9,6 +9,7 @@ on:
 jobs:
   check:
     runs-on: macos-26 # pinned image; macos-latest drifts
+    timeout-minutes: 12 # green runs take 3-6 minutes; a hang is cancelled, not waited out
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
     steps:
@@ -39,6 +40,7 @@ jobs:
   # CI=true (set by GitHub Actions) lets apple-guard pass.
   app:
     runs-on: macos-26 # pinned image; macos-latest drifts
+    timeout-minutes: 10 # green runs take 2.5-5 minutes
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
     steps:

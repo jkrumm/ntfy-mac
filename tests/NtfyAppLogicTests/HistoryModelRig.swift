@@ -26,13 +26,9 @@ struct HistoryModelRig {
       pageSize: pageSize, searchDebounce: .milliseconds(300))
   }
 
-  /// Polls `condition` between yields, up to a hard cap.
+  /// Polls `condition` between yields, up to a wall-clock deadline.
   func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<200_000 {
-      if condition() { return true }
-      await Task.yield()
-    }
-    return false
+    await NtfyTesting.eventually { condition() }
   }
 
   /// Stores a message `age` seconds before the clock.

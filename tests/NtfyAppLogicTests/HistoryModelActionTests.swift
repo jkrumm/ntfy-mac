@@ -275,7 +275,8 @@ extension MessageKey {
     rig.model.cancelAttachment(for: key)
     #expect(rig.model.attachmentState(for: key) == .idle)
     await rig.pipeline.attachments.release()
-    for _ in 0..<2000 { await Task.yield() }
+    // The abandoned fetch ends; its result must not bring the state back.
+    #expect(await eventually { await rig.pipeline.attachments.finished == 1 })
     #expect(rig.model.attachmentState(for: key) == .idle)
     rig.model.stop()
   }
