@@ -1,0 +1,23 @@
+name: security
+
+# A weekly dependency scan: OSV-Scanner reads the lockfile and reports the known vulnerabilities in it. A finding fails
+# the run and is listed in the Security tab. No push or pull request triggers it: it runs on the schedule and on dispatch.
+# The third-party reusable workflow is pinned by commit sha, so a moved tag cannot change what runs.
+
+on:
+  schedule:
+    - cron: '29 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+    with:
+      fail-on-vuln: true

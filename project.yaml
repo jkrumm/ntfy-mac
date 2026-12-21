@@ -17,3 +17,20 @@ hygiene:
   check: false
   reason: "make check runs xcodebuild, which apple-guard refuses outside CI; CI runs it after every push to master and on every pull request to master"
   probes: [{ name: check-fast, target: check-fast }]
+# The public record of the project (factory project schema, `about`): what the owner's About line and the product page show.
+about:
+  title: "ntfy-mac"
+  line: "Native macOS notifications for your ntfy server."
+  text: "A menu bar app that keeps the stream open, recovers messages missed offline and drops duplicates. A full CLI for scripts and agents."
+  state: live
+  group: product
+  packages:
+    - { registry: brew, name: jkrumm/tap/ntfy-mac }
+  topics: [ntfy, macos, notifications, swift, menu-bar, cli, push-notifications, ai-agents]
+  uses: []
+  facts:
+    - "A Swift app for Apple Silicon Macs on macOS 15 or later."
+    - "Replaces ntfy's browser-tab route, which stops on quit and misses messages when tabs are suspended."
+    - "Every command takes --json, and exit codes and error codes are stable."
+    - "Notarized, updates itself with Sparkle and installs as a Homebrew cask."
+  show: true
