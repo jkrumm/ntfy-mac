@@ -1,5 +1,11 @@
 # Usage
 
+## Setup and settings
+
+The first launch of the app opens a short welcome: test the server, allow notifications, and choose whether to start at login. You can run it again from **Settings → General → Set up again**.
+
+Open **Settings** from the menu bar, or launch the app a second time. Changes apply as you make them and are written to the same `config.json` the CLI edits, so the window and the terminal never disagree. The one exception is the server: the URL and token are tested first, and saved only if the server accepts them. The token goes to the Keychain and is never shown again. Every setting in the window has a command; [docs/settings.md](settings.md) is the table.
+
 ## Notification sounds
 
 Default sounds per priority:
