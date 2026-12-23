@@ -25,9 +25,10 @@ private actor Answers {
 }
 
 extension FakeClock {
-  /// Returns once a task is parked in `sleep`; no wall-clock time involved.
+  /// Returns once a task is parked in `sleep`. The wall-clock bound only catches a test that never parks;
+  /// it is generous because a loaded runner can take tens of seconds to schedule the parked task.
   fileprivate func untilSleeping() async throws {
-    try #require(await eventually { sleeperCount > 0 })
+    try #require(await eventually(timeout: .seconds(120)) { sleeperCount > 0 })
   }
 }
 
