@@ -17,6 +17,7 @@ hygiene:
   check: false
   reason: "make check runs xcodebuild, which apple-guard refuses outside CI; CI runs it after every push to master and on every pull request to master"
   probes: [{ name: check-fast, target: check-fast }]
+  readme: sells
 # The public record of the project (factory project schema, `about`): what the owner's About line and the product page show.
 about:
   title: "ntfy-mac"
