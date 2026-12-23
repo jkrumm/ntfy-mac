@@ -1,0 +1,88 @@
+# Usage
+
+## Notification sounds
+
+Default sounds per priority:
+
+| Priority    | Sound | Focus mode     | Auto-dismiss |
+| ----------- | ----- | -------------- | ------------ |
+| 5 (urgent)  | Ping  | time-sensitive | stays        |
+| 4 (high)    | Ping  | time-sensitive | stays        |
+| 3 (default) | Pop   | normal         | 8 s          |
+| 2 (low)     | Tink  | normal         | 5 s          |
+| 1 (min)     | Tink  | normal         | 4 s          |
+
+Override any of these:
+
+```bash
+ntfy-mac config sounds set 5 Sosumi    # Change urgent sound
+ntfy-mac config sounds set 2 silent    # Make low-priority silent
+ntfy-mac config dismiss set 3 15       # Default priority stays 15 s
+ntfy-mac config dismiss set 5 never    # Urgent never auto-dismisses
+ntfy-mac sounds                        # Preview all available sounds
+```
+
+Custom sounds can be added to `~/Library/Sounds/` (AIFF/WAV/CAF format).
+
+The running app watches the config file, so changes apply without a restart.
+
+Everything else the Settings window offers has a command too:
+
+```bash
+ntfy-mac config set reAlertIntervalSeconds 600           # re-alert every 10 min
+ntfy-mac config set reAlert off                          # stop repeating urgent alerts
+ntfy-mac config topic set builds --mute                  # store, never notify, hide from All messages
+ntfy-mac config topic set builds --min-priority 4        # hold back anything below high
+ntfy-mac config topic set updates --hide-from-all        # notify, but keep out of All messages
+ntfy-mac config quiet-hours set --start 22:00 --end 07:00  # on, with urgent bypass and a digest
+ntfy-mac config quiet-hours off                          # off, times kept
+ntfy-mac config                                          # show it all
+```
+
+[docs/settings.md](settings.md) lists every setting, where it lives and the command that sets it.
+
+## Local notifications
+
+Post a notification from the command line — no ntfy server involved. The app shows it, and `notify` starts the app if it is down. Without notification permission it exits 4. Useful for shell scripts, cron jobs, CI pipelines, or AI coding agent hooks.
+
+```bash
+ntfy-mac notify -m "Deploy complete"
+ntfy-mac notify -t "Alert" -m "Disk usage above 90%" -p 5
+ntfy-mac notify -m "Build passed" --tag white_check_mark
+ntfy-mac notify -m "Click me" --url https://example.com
+ntfy-mac notify -m "Temporary" -d 10                        # dismiss after 10s
+echo '{"title":"T","body":"B"}' | ntfy-mac notify --json    # full payload via stdin
+```
+
+## Use from agents and scripts
+
+`ntfy-mac` is built to be driven by a program: every command takes `--json`, exit codes are stable, and prompts appear only on a terminal.
+
+```bash
+ntfy-mac status --json                        # configured? app running? paused? counts
+ntfy-mac publish builds -m "Deploy v2?" -p 4  # send to your ntfy server
+ntfy-mac wait --topic builds --match '/^(yes|no)/i' --timeout 600 --json
+ntfy-mac tail --topic alerts --follow         # NDJSON, one message per line
+ntfy-mac ack --all --topic alerts             # clear what you have handled
+```
+
+**JSON mode.** With `--json`, stdout carries JSON and nothing else: one document per command, one per line for `tail`. Diagnostics, progress and prompts go to stderr in both modes. A failure prints `{"error":{"code":"not-found","exitCode":1,"message":"..."}}` on stdout and `Error: ...` on stderr, so branch on `error.code`.
+
+**Exit codes.**
+
+| Code | Meaning                                            |
+| ---- | -------------------------------------------------- |
+| 0    | Done                                               |
+| 1    | Runtime failure; the error code says which         |
+| 2    | Invalid flags or values; nothing was done          |
+| 3    | The server rejected the token                      |
+| 4    | The app is not running, or a permission is missing |
+| 7    | The ntfy server is unreachable                     |
+
+**Wait for a human.** `wait` blocks until a message on the topic matches a substring or a `/regex/`, then prints it and exits 0. No match within `--timeout` seconds exits 1 with the error code `timeout`. Only messages that arrive after `wait` started count, so pick a pattern your own published message does not match. `--ack` acknowledges the match through the app.
+
+**Read the history.** `ls`, `search`, `read` and `tail` read the history database directly, so they work while the app is down; they just see nothing new. `tail` always prints NDJSON, oldest first. `read` marks a message read unless you pass `--no-mark`.
+
+**Check before you act.** `status` reports `configured`, `running`, `paused` and the permission state without changing anything. `doctor` is the full read-only check and exits non-zero when one fails.
+
+**Discover the CLI.** `ntfy-mac schema --json` prints the command tree on one line: arguments with type, default, range and repeatability, what each command needs from the app and the server, and its error codes. The same data, rendered, lives in [docs/cli.md](cli.md), [docs/settings.md](settings.md) (every setting and its command) and [llms.txt](../llms.txt). Both are generated and checked in CI; do not edit them by hand.

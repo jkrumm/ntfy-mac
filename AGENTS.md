@@ -63,7 +63,7 @@ Every setting the UI exposes is a row in `SettingsCatalog` (`Sources/NtfyCore/Se
 - Config `~/.config/ntfy-mac/config.json` (`url`, `token`, `sounds`, `dismiss`, `extraTopics`); env `NTFY_URL`, `NTFY_TOKEN`, `NTFY_TOPICS`, `NTFY_DEBUG`.
 - State `~/.local/share/ntfy-mac/state.json` (`lastMessageId` cursor carries over).
 - Every 1.x command and flag: `setup [--url --token]`, `doctor [--json]`, `subscribe [topic|reset]`, `unsubscribe`, `config [sounds|dismiss] [show|list|set|reset]`, `notify (-m -t -p --tag --url -d | --json)`, `sounds [filter]`, `logs [--error]`, `update`, `uninstall`, `version`, `start`.
-- Token `jkrumm/tap/ntfy-mac` (a cask now; the 2.0 formula migrates to it through `tap_migrations.json`); the priority mapping table in the README.
+- Token `jkrumm/tap/ntfy-mac` (a cask now; the 2.0 formula migrates to it through `tap_migrations.json`); the priority mapping table in `docs/usage.md` (sounds) and `docs/how-it-works.md`.
 - Old artifacts removed on migration: `com.jkrumm.ntfy-mac` LaunchAgent, the brew service (`homebrew.mxcl.ntfy-mac`, `sh.brew.ntfy-mac` on Homebrew 7, or any other `~/Library/LaunchAgents` plist whose Label contains `ntfy-mac` and whose program is outside an `.app`; booted out by the plist's own Label), the brew service logs (`<prefix>/var/log/ntfy-mac*.log`), `ntfy-notify.app` and its Launch Services entries.
 
 ## Dev server
