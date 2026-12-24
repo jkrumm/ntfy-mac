@@ -6,8 +6,8 @@ TOOLS := scripts/tools.sh
 
 check: apple-guard check-fragment apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
-# `app` and `snapshots` (and so `check`) are CI's job: an xcodebuild holds the mini's one Apple lock, which iris also
-# waits on. They run when CI=true (GitHub Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the
+# `app` and `snapshots` (and so `check`) are CI's job: an xcodebuild holds the mini's one Apple slot (the factory's apple
+# class), which iris waits on too. They run when CI=true (GitHub Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the
 # `app` they need. `check` lists the guard first, so a refusal costs nothing instead of coming after the whole gate.
 apple-guard:
 	@[ "$(CI)" = true ] || [ "$(FORCE)" = 1 ] || { \
