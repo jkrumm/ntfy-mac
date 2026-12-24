@@ -1,0 +1,18 @@
+title: "The away digest waits for the messages it is about"
+kind: bug
+prio: 15
+seat: {tier: opus, effort: medium, why: "Seat: opus because two independent event consumers race and a display sleep brings no reconnect"}
+facts:
+  why: |-
+    The digest is collected the moment the screen wakes, before the catch-up has stored anything. Messages from the gap are left out, and the window then moves past them, so no later digest has them.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. Away digest is collected at the instant of return, before a pending catch-up has stored or posted anything (ReturnPolicy.swift:29, AwayDigestRunner.swift:65, AwayDigestRunner.swift:94).
+  change: |-
+    1. On a return, collect after the pending catch-up has landed, with a bounded fallback (a display-only sleep may never produce a new .connected), and count rows still queued for posting. Runner test with messages arriving after the return event.
+  acceptance: |-
+    Runner tests: messages stored after the return event are in the digest; a display sleep without a reconnect still gives a digest after the bound; a message still queued for posting is counted once. make check-fast passes.
+  decided: |-
+    The wait has an upper bound measured on the injected clock: the sweep's.
+  not: |-
+    The digest never holds back or changes a delivery. The minimum number of messages and the hold rules stay.

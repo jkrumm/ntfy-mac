@@ -1,0 +1,18 @@
+title: "Agents no longer start with the 100 KB log of finished waves"
+kind: docs
+prio: 5
+after: [sw-ntfy-release-tools]
+facts:
+  why: |-
+    AGENTS.md calls docs/waves/PLAN.md the source of truth and says to read it first. It is 102 KB of finished work, and part of it describes a packaging and an updater that were replaced.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. AGENTS.md sends every agent into the 102 KB finished wave log (AGENTS.md:3, AGENTS.md:81, PLAN.md:215-216).
+  change: |-
+    1. Move the file to docs/waves/archive/PLAN.md and correct AGENTS.md:3 and :81, docs/layout.md and docs/clean-machine.md. Keep the open items of :319 and the end of the file in a short list in docs/. Move decisions that still bind, such as :113 and :125, as one line each to where the code is described.
+  acceptance: |-
+    git grep "waves/PLAN.md" finds only docs/plan and the archive. No link in docs/ is dead. AGENTS.md is under its size limit.
+  decided: |-
+    Moved, not deleted, as iris did: the sweep's.
+  not: |-
+    The text of the log stays unchanged. Pointers in another repo are named in the ship text, not edited.

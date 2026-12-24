@@ -1,0 +1,28 @@
+title: "Six commands report what really happened"
+kind: bug
+prio: 12
+after: [sw-ntfy-cli-config-truth]
+facts:
+  why: |-
+    uninstall leaves the API key of the summary service in the Keychain although it says it removes everything. doctor calls a held test posted, tail --follow prints old rows as new, and a slow app is reported as not running.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. uninstall leaves the summary API key in the Keychain (UninstallCommand.swift:18, UninstallCommand.swift:25, Uninstaller.swift:54).
+    2. CLI reports a slow or broken app exchange as 'app is not running' (AppLink.swift:24, AppLink.swift:81-91, SparkleUpdater.swift:16).
+    3. doctor --send-test reports 'Test notification posted' while notifications are paused (DoctorChecks.swift:217-223, IPCRequestHandler.swift:114-124, NotifyCommand.swift:65).
+    4. doctor treats an unreadable team-pin file as 'not recorded yet' and passes (DoctorUpdateCheck.swift:8, FileTeamPinStore.swift:19-24).
+    5. tail --follow prints older rows from the last 60 s as new (TailCommand.swift:24-35, HistoryFollower.swift:81-100, WaitCommand.swift:49-50).
+    6. summary-key status reports a stored key when only the env override is set (SummaryCommand.swift:129, SummaryCommand.swift:177, AppPipeline.swift:77).
+  change: |-
+    1. Pass environment.summaryKeys to Uninstaller (EnvironmentSecretStore.deleteToken already deletes the Keychain item, no special store needed), delete it, report it, name it in the confirmation and the command abstract; regenerate docs/cli.md and adjust docs/install.md:61; one test in UninstallCommandTests.
+    2. Give the update check a response timeout above 20 s and name the real cause for timedOut, with a test. Keep the app-unavailable code, exit 4, launch-and-retry and the wire protocol.
+    3. Read response.result?.notify?.posted; when false return a warn check saying the test is held back by a pause. Keep the check name, exit codes and the passing case.
+    4. Catch the error and return a warn check for 'update' with the error detail. A missing pin file stays as it is.
+    5. Mark the rows already in the window as seen before following, without swallowing rows that arrive between the initial fetch and priming. Add a command test (3 recent rows, --limit 1 --follow).
+    6. In the status command read the base Keychain store (or say the key comes from NTFY_SUMMARY_KEY); one test.
+  acceptance: |-
+    One test per point; the uninstall test finds both Keychain items gone and an absent key no failure. status, start and doctor treat a hung app as today. docs/cli.md is regenerated. make check-fast passes.
+  decided: |-
+    Only the message of a timeout changes, not its error code: the sweep's.
+  not: |-
+    Exit codes, error codes and JSON keys stay. The key from NTFY_SUMMARY_KEY is never written or printed.

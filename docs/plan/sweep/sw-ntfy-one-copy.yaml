@@ -1,0 +1,30 @@
+title: "One message format and one topic rule serve the app and the command line"
+kind: chore
+prio: 0
+after: [sw-ntfy-formula-gone]
+facts:
+  why: |-
+    The JSON export of the app and ls --json write the same fields from two hand-written types that no test compares. The rule for a topic name and its message are copied over the commands.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. JSON export re-implements the CLI's MessageView (HistoryExporter.swift:84-131, MessageView.swift:4-75, HistoryExporter.swift:10).
+    2. Topic-name and URL-origin rules are each written twice (StreamEndpoint.swift:6-15, TopicResolver.swift:44-53, NtfyAccountClient.swift:64-73).
+    3. Topic-name validation and its message copied across the CLI (MessageActionCommands.swift:6, ConfigTopicCommand.swift:73, ReadCommand.swift:21).
+    4. Same argument validations and messages copied across commands (HistoryFilterOptions.swift:24, MessageActionCommands.swift:6-10, PublishCommand.swift:29-42).
+    5. --unacked pages the history by hand although the store already filters unacknowledged rows (HistoryFilterOptions.swift:45-61, History.swift:30-32, HistorySQL.swift:83-86).
+    6. DuplicateInstall has its own channel enum and Cellar detection beside InstallChannel (DuplicateInstall.swift:6-9, DuplicateInstall.swift:46, InstallChannel.swift:11-15).
+    7. Priority.name in the app repeats Priority.label from the core (PriorityStyle.swift:17-25, PriorityStyle.swift:44-45, HistoryNewMessage.swift:64).
+  change: |-
+    1. Move MessageView and MessageAttachmentView (not MessageText, which stays in the CLI) to NtfyCore as public with a public init, encode them from HistoryExporter, delete ExportedMessage, ExportedAttachment and mimeType with its two assertions. Update the module map in docs/layout.md.
+    2. Delete both private copies and call TopicResolver.isValid and ServerResponse.sameOrigin.
+    3. Keep exit code 2: one internal validateTopic, called from each validate().
+    4. Add one helper each for priority and click address and use them in the commands.
+    5. In query() set unacknowledgedFrom: unacked ? Priority.min : nil and make fetch a single inbox.entries call. Order, --limit and the filter set unchanged.
+    6. Use InstallChannel for the check and keep a Cellar path as its own answer in DuplicateInstall, with the printed labels Homebrew and direct. The formula row may have removed the homebrew case: then keep one Cellar test in DuplicateInstall and drop only the second channel enum.
+    7. Replace the body with label.capitalized, keeping the property so the four call sites stay. Visible strings unchanged.
+  acceptance: |-
+    The key tests of both outputs stay and read one type. Every error text and exit code is as before. make check-fast passes.
+  decided: |-
+    Shared types go to NtfyCore, which gains no dependency: the sweep's.
+  not: |-
+    JSON keys, null handling, date format, compact and pretty output stay. CSV is untouched.

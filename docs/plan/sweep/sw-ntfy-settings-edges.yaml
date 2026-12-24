@@ -1,0 +1,23 @@
+title: "Settings show the stored value and test the endpoint that was typed"
+kind: bug
+prio: 10
+facts:
+  why: |-
+    The presenting switch stays on after its hour. An emoji set from the command line is written over by an open window. Turning "keep" off stores 8 s instead of the default. A test of the away digest can succeed against the old address while a refused one is in the field.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. Presenting toggle in Settings stays on after the hour ends (SettingsMeetingsSection.swift:37-43, SettingsModel+Meetings.swift:22, AppModel.swift:246-266).
+    2. Topic emoji field ignores later config changes and can write back the old value (SettingsTopicsSection.swift:49-57, SettingsTopicsSection.swift:89-97, SettingsTopicsSection.swift:134-137).
+    3. Turning 'Keep until I act' off sets 8 s, not the priority's default (SettingsSoundsSection.swift:65, SettingsSoundsSection.swift:130-136, PriorityProfile.swift:25-41).
+    4. Away digest Test/Save drops the refusal of a typed endpoint and uses the previously saved one (SettingsModel+Summary.swift:30-37, SettingsModel+Summary.swift:92-97, SettingsModel.swift:251).
+  change: |-
+    1. In the toggle's get, read model.app.presentingUntil only as an observation dependency (`_ = model.app.presentingUntil`) and still return model.isPresenting. Do not AND the two: the app model learns of a write later, through the config watcher. Keep the model's getter and setter.
+    2. Add onChange(of: row.settings.emoji) that sets the field to the new value. Keep commit on submit and focus loss. An external change while the user is typing replaces the typed text, which is acceptable.
+    3. In SettingsModel, on Keep off clear the dismiss override when the built-in default is timed; store 8 only for priorities that keep by default (4, 5). Keep the stored config format. Add one test.
+    4. commitSummaryEndpoint returns a @discardableResult Bool; testSummary sets .failed with the refusal and stops. For Save, commit the endpoint last (model, key, endpoint) or skip the rest on refusal; committing last keeps the typed model and key saved. Add one test: saved endpoint, type http://, Test.
+  acceptance: |-
+    Model tests for the keep default of priorities 1 to 5 and for a refused endpoint: Test fails with the refusal and calls nobody. The two view changes are named in the ship text. make check-fast passes.
+  decided: |-
+    An outside change replaces text that is being typed in the emoji field: the sweep's.
+  not: |-
+    Validation texts, layout and the stored format stay.

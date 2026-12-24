@@ -1,0 +1,34 @@
+title: "App and command tests can fail for the reason they name"
+kind: chore
+prio: 5
+after: [sw-ntfy-window-and-launch, sw-ntfy-one-copy]
+facts:
+  why: |-
+    These tests pass when the behaviour in their name is broken: they check before the work has run, accept both outcomes, or hang instead of failing.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. aPauseThatEndedReadsAsNotPaused can pass before the pause is read (AppModelPauseTests.swift:45-51).
+    2. Test name claims the next write clears presentingError, never exercised (AppModelMeetingTests.swift:90-101, AppModel+Meeting.swift:14).
+    3. Export paging tests copy the page size 500 and would pass vacuously if it grows (HistoryModelActionTests.swift:9-10, HistoryModelActionTests.swift:166-210, HistoryModel+Actions.swift:149).
+    4. Two negative assertions rest on a fixed number of yields and can pass when the behaviour is broken (HistoryModelTests.swift:104-106, HistoryModelTests.swift:221-229).
+    5. IPC delete test claims notification removal but never checks it (IPCRequestHandlerTests.swift:77-92).
+    6. Spring-forward gap test accepts results its name excludes (QuietHoursTests.swift:111-117, QuietHours.swift:75-82).
+    7. runAdvancing hangs instead of failing when its cap is hit (CLIRig.swift:293).
+    8. Doctor verdict test accepts either outcome (DoctorCommandTests.swift:148).
+    9. no CLI test checks what publish sends (PublishCommandTests.swift:8, PublishCommandTests.swift:26, PublishCommandTests.swift:80).
+  change: |-
+    1. Add `await rig.model.refresh()` before the assertion.
+    2. A store that fails only the first update; write twice and expect nil.
+    3. Use @testable import NtfyAppLogic and HistoryModel.exportPageSize in place of the literal. Keep both tests and the production value. Do not describe them as covering the `until` bound.
+    4. In the debounce test add #expect(rig.pipeline.clock.sleeperCount == 1) after the second 200 ms advance. For stop, wait on a second following model receiving the message before asserting the stopped one is unchanged. Production code unchanged.
+    5. Add #expect(await rig.poster.removed == ["local/\(first.id)"]) after the first delete.
+    6. Assert end == 2024-03-31T01:00:00Z. If CI shows another value, fix the doc comment on nextEnd; production logic unchanged.
+    7. At the cap with the task unfinished, Issue.record with the arguments and task.cancel() before awaiting. Keep the advance logic. Do not lower the cap: each round is at least 1 ms (about 20 s minimum), and a loaded runner can delay a command by seconds.
+    8. Assert 'All good, 1 suggestion(s).' for the default rig. ' would fail. Alternative: write data/history.sqlite through a real SQLiteHistoryStore first and then assert 'Everything looks good.'. Do not change doctor output text.
+    9. Let CLIRig hold one readable publisher, assert the whole PublishRequest in the flags test, and delete ProbePublisher and the hand-wired stdin test. No production change.
+  acceptance: |-
+    For each point the lead breaks the named behaviour once, sees the test red, and puts it back; the ship text lists that. make check-fast passes.
+  decided: |-
+    Strengthened, not deleted, where no other test holds the behaviour: the sweep's.
+  not: |-
+    No product code changes. A test that turns out red on master is reported as a bug, not bent.

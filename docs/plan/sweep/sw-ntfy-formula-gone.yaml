@@ -1,0 +1,20 @@
+title: "The update path of the old Homebrew formula goes"
+kind: chore
+prio: 0
+after: [sw-ntfy-cli-truth, sw-ntfy-release-tools]
+facts:
+  why: |-
+    No formula has been published since 2.1.0; a copy from it runs its own old program. The branch that updates such a copy, with its lookup on GitHub, can never run in a build of this tree.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. The whole Homebrew-formula branch of `update` is unreachable, GitHub release lookup included (UpdateCommand.swift:36, UpdateCommand.swift:44, Releases.swift:1).
+    2. Remove the rest of the formula install channel after the update branch (InstallChannel.swift:4, UpdateStatus.swift:68, DoctorUpdateCheck.swift:23).
+  change: |-
+    1. Delete checkHomebrew, upgradeHomebrew, the channel branch, Releases.swift, the releases environment field, FakeReleases and the formula and version tests; fix the command discussion and regenerate docs/cli.md. A Cellar-path copy would then take updateDirect, where the app already answers reason 'homebrew' (UpdateStatus.swift:68).
+    2. Delete the homebrew case in InstallChannel and in the reason of UpdateStatus, and its texts in doctor, menu and update. Correct the note at CommandSpec.swift:140 and the updating row in docs/layout.md, run make docs and adjust UpdateEligibilityTests, UpdateMenuModelTests and DoctorCommandTests. The Cellar check of DuplicateInstall stays.
+  acceptance: |-
+    git grep -E "checkHomebrew|upgradeHomebrew|FakeReleases" finds nothing. update --check --json has the same keys and prints direct. The refusal of install.sh over a formula copy and the duplicate check of doctor stay tested. docs/cli.md is regenerated. make check-fast passes.
+  decided: |-
+    An unknown reason from an old running app keeps a readable answer instead of "up to date": the sweep's.
+  not: |-
+    The cleanup of 1.x installs, tap_migrations and the removal step in release.yml stay.

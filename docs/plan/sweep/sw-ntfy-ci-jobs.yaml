@@ -1,0 +1,21 @@
+title: "CI starts a Mac only for a push that a Mac can judge"
+kind: chore
+prio: 30
+facts:
+  why: |-
+    22 of the last 33 pushes changed nothing the app build reads, and 9 changed only prose. Each of them asked for two hosted Macs, and four runs went red only because no Mac was free. The snapshot code is compiled by no job, although the Makefile says so.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. ntfy-mac CI: both macOS jobs are requested on pushes with nothing for them to verify (ci.yml:3-8,10-63, Makefile:20-29, docs-only.sh:9-21).
+    2. Snapshot harness is compiled by no CI job, and the Makefile says it is (Makefile:9-11, Makefile:14, ci.yml:37).
+    3. CI workflow declares no token permissions; third-party commitlint action is tag-pinned (ci.yml:1-8, ci.yml:65-74, security.yml:12-21).
+  change: |-
+    1. Add a job on ubuntu that compares event.before, or the base of a pull request, with the head and sets the outputs check and app. The two Mac jobs use them in a job-level if. An unknown, zero or foreign base, and a failure of that job itself, start both (if: !cancelled() && ...). Correct AGENTS.md:23 and the head of scripts/docs-only.sh.
+    2. Compile the snapshot code in the app job by its build flag, or correct the Makefile comment when that costs a second full build. The released app never contains it.
+    3. Top-level permissions contents: read and pull-requests: read, and the commitlint action pinned to a commit with its version as a comment.
+  acceptance: |-
+    A script test feeds the selection file lists: only docs/plan gives none, README.md none, Sources gives both, tests/ gives check, a zero base gives both. A push of a plan row ends green without a Mac job. actionlint is clean.
+  decided: |-
+    Job-level if, not paths-ignore, because the factory waits for a run with a conclusion: the sweep's.
+  not: |-
+    release.yml belongs to sw-sec-ntfy-release. The local skip of docs-only.sh stays as it is. No job moves to a paid runner.

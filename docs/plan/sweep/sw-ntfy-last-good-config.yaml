@@ -1,0 +1,17 @@
+title: "A broken config file keeps the last good rules instead of dropping pause and mutes"
+kind: bug
+prio: 20
+facts:
+  why: |-
+    When config.json is broken by a hand edit, the delivery side reads it as empty. Pause, mutes and quiet hours vanish without a word, and everything that was held is announced at once.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. A malformed config.json silently drops pause, mutes and quiet hours and releases held notifications (DeliveryService.swift:288, FileConfigStore.swift:25, DeliveryService+Pause.swift:96).
+  change: |-
+    1. currentConfig() uses loadChecked() and on error returns the last successfully loaded Config (defaults only if none yet). One delivery test with a store whose loadChecked throws (the InMemoryConfigStore default forwards to load). A blank or missing file stays an empty Config.
+  acceptance: |-
+    A test pauses, then lets the store fail to read, then rechecks the hold: nothing is posted. A blank or missing file still counts as an empty config. make check-fast passes.
+  decided: |-
+    A launch with an already broken file has no last good value and keeps the defaults of today; the ship text says so: the sweep's.
+  not: |-
+    load(), the file format and the refusal to overwrite a broken file stay.

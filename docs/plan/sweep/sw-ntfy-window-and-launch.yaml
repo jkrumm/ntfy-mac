@@ -1,0 +1,21 @@
+title: "A locked Keychain at launch heals itself, and the History window keeps the click"
+kind: bug
+prio: 10
+facts:
+  why: |-
+    When the token cannot be read at launch the app stays without a connection until someone edits the config. A reload of the History window can throw away a message selected in the meantime, and a failed topic setting there says nothing.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. A failed settings read at launch leaves the app without a stream until config.json changes (AppController.swift:136, AppController.swift:59, AppController.swift:191).
+    2. History reload can apply a stale selection result to a newer selection (HistoryModel.swift:242-246, HistoryModel.swift:255-258, HistoryModel.swift:323-326).
+    3. Sidebar topic setting failures are only logged (HistoryModel+Topics.swift:35-44, HistoryWindow.swift:14, HistoryWindow.swift:48-55).
+  change: |-
+    1. While nothing but the local pipeline runs after a .failed outcome, retry reload with bounded backoff on the clock, or on unlock.
+    2. Keep the key that was read; assign detail or clear only when selection still equals it. The queued reload handles the new key.
+    3. Let updateTopic report the failure (return value or observable property) and show it in the existing "Something went wrong" alert. No new surface, write path unchanged.
+  acceptance: |-
+    A test selects a second message while a reload waits on the first: the second stays selected. A failed topic write reaches the existing alert. The retry starts only after a failed read, backs off on the injected clock and ends with stop(). make check-fast passes.
+  decided: |-
+    Retry with backoff plus one try at unlock: the sweep's.
+  not: |-
+    A failed read never takes down a running connection. No new window or banner.

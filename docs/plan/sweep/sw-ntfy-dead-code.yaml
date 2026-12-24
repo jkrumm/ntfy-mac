@@ -1,0 +1,40 @@
+title: "Code that only its own tests call goes"
+kind: chore
+prio: 0
+after: [sw-ntfy-cli-truth, sw-ntfy-delivery-edges, sw-ntfy-settings-edges, sw-ntfy-window-and-launch]
+facts:
+  why: |-
+    Members, ports and fakes that no product code reaches, some kept alive by one round-trip test. They make the core look larger than it is.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. Public members only tests use (HistoryModel.swift:105, HistoryModel.swift:115, SettingsModel.swift:140).
+    2. HistoryStore.recent and the two-argument postMissedSummary are test-only; stale cursor comment (Ports.swift:88-93, Ports.swift:103-106, SQLiteHistoryStore.swift:59-63).
+    3. Meeting exclusion list never changes a verdict; own-PID check is unreachable in production (MeetingAppCatalog.swift:57-60, MeetingAppCatalog.swift:66-68, MeetingClassifier.swift:37-40).
+    4. NotificationPermission's Codable conformance exists only for its round-trip test (NotificationPermission.swift:2,3,7,11,69, NotificationPermission.swift:18,20, NotificationPermissionTests.swif).
+    5. Notification dismiss path can never fire (NotificationResponder.swift:39, UserNotificationMapper.swift:110-113, ResponseHandler.swift:12,76,84-85).
+    6. Unused production surface: spec(from: category) and HistoryStore.recent (UserNotificationMapper.swift:116-120, UserNotificationMapperTests.swift:89, Ports.swift:104).
+    7. SettingKind.uiOnly has no entry (SettingsCatalog.swift:91, SettingsCatalog.swift:101-108, SettingSchema.swift:17).
+    8. AppLink duplicates the socket path resolution in an unused default (AppLink.swift:22, AppLink.swift:35-41, CLIPaths.swift:58).
+    9. ErrorCode hand-writes the Codable the standard library already provides (Protocol.swift:89-96).
+    10. Delete the unused ScriptedMessageStream fake and ScriptedServerTester.setResult (ScriptedMessageStream.swift:1-66, ScriptedServerTester.swift:24-26, FakesTests.swift:122-157).
+    11. DeliveryQueue.payloads is dead; token migration writes the same scrub closure twice (DeliveryQueue.swift:58, ConfigTokenMigration.swift:36, ConfigTokenMigration.swift:48).
+    12. Migration-parity and version-literal tests keep test-only API alive (TagEmojiTests.swift:26, TagEmoji.swift:25, VersionTests.swift:6).
+  change: |-
+    1. Delete totalMessages, isFiltering, hasUnsavedServerChanges, resetTopic and MessageDetail.tags with their assertions; use isNarrowing where an assertion matters.
+    2. Delete postMissedSummary without a cause and HistoryStore.recent in the port and both stores; tests get a helper over entries(HistoryQuery(limit:)). Correct the comment at Ports.swift:105.
+    3. Delete excluded and isExcluded with the assertion at MeetingClassifierTests:129. ownPID and line 128 stay.
+    4. Drop Codable from NotificationPermission and its parts and delete the round-trip test. The requested options stay.
+    5. Remove Kind.dismissed with its branches and tests; the responder returns nil for the dismiss identifier.
+    6. Delete spec(from:) and assert the category fields directly.
+    7. Delete the case uiOnly, its set, its switch arm and the filter in SettingSchema.
+    8. Delete the default and make socket required.
+    9. Delete the two hand-written methods; ProtocolTests stays green.
+    10. Delete the file with its two tests, and setResult.
+    11. Delete payloads and merge the two updates of the migration into one.
+    12. Delete tableMatchesTheGemojiAliasCountOf1x with TagEmoji.count, and VersionTests with the name parameter. scripts/stamp-version.sh still finds "static let current".
+  acceptance: |-
+    git grep finds none of the removed names. HistoryContractTests still checks order, dedupe and limit for both stores through a helper. make check-fast passes.
+  decided: |-
+    The filter for the app's own process stays, the exclusion list goes: the sweep's.
+  not: |-
+    The settings catalogue, schema --json and the 1.x commands are public and stay. The dismiss answer of a summary is still not a click.

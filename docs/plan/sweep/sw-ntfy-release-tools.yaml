@@ -1,0 +1,30 @@
+title: "Release and check scripts tell what they did and delete only their own files"
+kind: chore
+prio: 8
+after: [sw-ntfy-ci-jobs]
+facts:
+  why: |-
+    A run stopped while it waits for the notary never prints the id needed to resume. make snapshots removes whatever folder it is given. The install log prints the team id it means to mask. The slot script keeps a second log of waits the factory already records.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. Print the notary submission id before waiting: walkingpad-mac has this, ntfy-mac and iris do not (sign.sh:113-122, mac-release.sh:207-219, sign.sh:65-75).
+    2. Drop the hand-rolled Apple slot wait log in ntfy-mac and iris; the factory already records slot waits (apple-slot.sh:10-11, apple-slot.sh:21-27, apple-slot.test.sh:1-58).
+    3. Snapshot runner recursively deletes whatever SNAP_DIR names (SnapshotRunner.swift:47, Makefile:118-126).
+    4. install-macbook never masks the team id in the Authority line (install-macbook.sh:29).
+    5. commit-msg hook checks the verbose diff below the scissors line (check-commit-msg.sh:15-25).
+    6. Clean-machine matrix defaults pin releases 2.0.0/2.0.1 while newer releases exist (matrix.sh:26-27, guest.sh:19-20, guest.sh:293).
+    7. An unknown cell name fails only after the VM bases are built (matrix.sh:238-240).
+  change: |-
+    1. In scripts/sign.sh submit without --wait, print the id and the resume command, then wait for that id with the timeout. Fail when no id comes back. The way walkingpad-mac/scripts/sign.sh:65-75 does it.
+    2. scripts/apple-slot.sh ends in exec factory slot run --name "${APPLE_SLOT_NAME:-ntfy-mac-apple}" -- "$@". Delete scripts/apple-slot.test.sh with its target and the sentence in the docs.
+    3. Never remove the folder. Delete only files named <surface>-<state>-<light|dark>-<WxH>.png, and none when SNAP_ONLY is set. The default folder still holds no old image after a full run.
+    4. Write two backslashes in the source so sed receives `\(` and `\)`; check against a sample Authority line.
+    5. Before the # skip, break at a line matching the scissors pattern (^# -+ >8 -+). Header and length rules unchanged.
+    6. Require CM_OLD and CM_NEW with a clear message; correct line 19 of matrix.sh and the expected text at guest.sh:293.
+    7. Validate all cells before render_cask and the OS loop.
+  acceptance: |-
+    make snapshots SNAP_DIR=docs/images leaves the files there. A sample Authority line loses its team id. A verbose commit message with a long diff line passes the hook. The matrix refuses a wrong cell name before it builds. The notary path is proven only by the next release, and the ship says so. make check-fast passes.
+  decided: |-
+    The matrix requires CM_OLD and CM_NEW instead of guessing versions: the sweep's.
+  not: |-
+    A resumed submission never signs or builds again. No release and no notary call as a proof.

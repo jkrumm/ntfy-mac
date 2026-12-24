@@ -1,0 +1,24 @@
+title: "A bad click link no longer costs the message, and a cached file opens offline"
+kind: bug
+prio: 12
+after: [dotfiles-private:sw-sec-ntfy-quarantine]
+facts:
+  why: |-
+    One unreadable click link in an event drops the whole message. A file that is already on disk is refused without a network. A full disk is reported as a server that cannot be reached.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. An unparseable click URL drops the whole message (EventDecoder.swift:14, EventDecoder.swift:65, URLSessionMessageStream.swift:82-89).
+    2. A cached third-party attachment fails offline with a 'private network' error (URLSessionAttachmentFetcher.swift:78-87).
+    3. Disk errors on an attachment read as 'server could not be reached' (URLSessionAttachmentFetcher.swift:94-99, URLSessionAttachmentFetcher.swift:161-193, ServerResponse.swift:33-35).
+    4. ChunkedDownload's followRedirect option has no caller (ChunkedDownload.swift:26, ChunkedDownload.swift:32-47, ChunkedDownload.swift:104-114).
+  change: |-
+    1. Declare click as Lenient<URL>?, pass event.click?.value, add #""click":""# to malformedOptionalSubObjectsAreDroppedNotTheMessage and assert message.click == nil there. id, time, event, topic stay strict.
+    2. Return the cached file after isAllowed, the size check and prune, before FetchRules.isReachable; the check still precedes every request.
+    3. In the fetcher's catch map errors that are not NtfyError, URLError or CancellationError to .storage; leave ServerResponse.error alone.
+    4. Delete property, init and run parameter and the doc line 40; the willPerformHTTPRedirection delegate method stays and always calls completionHandler(nil).
+  acceptance: |-
+    Tests: an event with an empty click keeps its message; a cached file of another host is returned while the resolver fails, and no request is made; a failing disk write gives the storage error. make check-fast passes.
+  decided: |-
+    The cache answers after the origin and size check and before the address lookup: the sweep's.
+  not: |-
+    No request leaves without the check for a public address. Redirects stay refused. id, time, event and topic stay required.

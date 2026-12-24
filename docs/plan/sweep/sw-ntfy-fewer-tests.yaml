@@ -1,0 +1,46 @@
+title: "Tests of the fakes and repeated tests go, and one helper waits"
+kind: chore
+prio: 0
+after: [sw-ntfy-gap-withdraws, sw-ntfy-honest-tests-logic, sw-ntfy-honest-tests-delivery]
+facts:
+  why: |-
+    About 400 lines test the in-memory fakes, constants or a case that another test holds. The rigs wait by a count of turns, which gives up early on a loaded runner, although a helper with a real deadline exists.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24, each point judged by a second reader. Open each line again and leave out what no longer holds.
+    1. Delete tests that only test the in-memory fakes (FakesTests.swift:16, InMemoryInstanceLockTests.swift:6, InMemoryLoginItemTests.swift:5).
+    2. DisplaySharingLinkTests only pins a constant (AppModelMeetingTests.swift:143-154, SettingsPorts.swift:42).
+    3. HistoryModelTopicTests repeats HistoryModel tests from the list, paging, selection and acknowledge suites (HistoryModelTopicTests.swift:8, HistoryModelTopicTests.swift:34, HistoryModelTopicTests.swift:69).
+    4. writesRunOneAfterTheOtherAndBothStick cannot fail on the ordering it names (SettingsModelOrderingTests.swift:70).
+    5. everyResultHasAnActionableExplanation asserts only that literal strings are non-empty (SettingsModelServerTests.swift:103-109).
+    6. ServerConnectionTests and SettingsModelServerTests repeat two server-test cases (ServerConnectionTests.swift:101, ServerConnectionTests.swift:112, SettingsModelServerTests.swift:37).
+    7. Four tests restate a constant or repeat another test (URLSessionAttachmentFetcherTests.swift:201-203, ImageFormatTests.swift:20-24, NtfyPollerTests.swift:52-61).
+    8. Delete tests that repeat another test or cannot fail (NDJSONTests.swift:7, NDJSONTests.swift:13, NDJSONTests.swift:25).
+    9. README contract test no longer reads or mirrors the README (Readme1xContractTests.swift:7, Readme1xContractTests.swift:19, Readme1xContractTests.swift:96).
+    10. exit-code assertions repeated across suites (OutputContractTests.swift:87, NotifyCommandTests.swift:105, OutputContractTests.swift:75-77).
+    11. Redundant lock-sidecar existence test (FileLockTests.swift:44).
+    12. two SystemEventMonitor tests assert nothing (SystemEventMonitorTests.swift:15-29).
+    13. Three catch-up tests vary message age that ingest and supervisor never read (StreamSupervisorFlowTests.swift:23, StreamSupervisorFlowTests.swift:33, MessageIngestTests.swift:91).
+    14. SummarizerProvider tests depend on an unstructured Task running within 50 yields (DigestBuilderTests.swift:125, DigestBuilderTests.swift:130, DigestBuilderTests.swift:169).
+    15. Test rigs keep a yield-count wait instead of the shared wall-clock eventually (SupervisorRig.swift:60, DeliveryRig.swift:62, MeetingMonitorTests.swift:20).
+  change: |-
+    1. Delete FakesTests, InMemoryInstanceLockTests and InMemoryLoginItemTests. The fakes stay.
+    2. Delete DisplaySharingLinkTests.
+    3. Delete the tests at :8, :34, :69, :95 and :107; move the case of a topic with no unread message into theSidebarListsTopicsNewestFirstWithUnreadCounts.
+    4. Delete it; the two tests with the gated store stay.
+    5. Delete it.
+    6. Delete aFailedServerTestSavesNothing in ServerConnectionTests and anEmptyTokenFieldTestsWithTheStoredToken in SettingsModelServerTests.
+    7. Delete the four and inline reopenDestination into reopen.
+    8. Delete the four in NDJSONTests and the key test; move the ping of the first server into stopReleasesTheLock and delete aLiveServerIsNotReplaced.
+    9. Delete theTableCoversEveryDocumentedCommand, match help by its command line, keep invocationRuns and the file name.
+    10. Delete anUnavailableAppExitsFour and the raw value line.
+    11. Delete saveTakesTheLockToo.
+    12. Delete both; theFirstEventIsTheCurrentNetworkState stays.
+    13. Delete the three and the constant hour.
+    14. Record in a lock box; delete the Made actor and settle().
+    15. The rig helpers call NtfyTesting.eventually and keep their names. Fixed turns before a negative check stay.
+  acceptance: |-
+    The ship text names for each deleted test the one that still holds its case. No rig waits for a positive result by a count of turns. make check-fast passes.
+  decided: |-
+    Only tests that cannot fail or repeat a named one are deleted: the sweep's.
+  not: |-
+    The contract tests that run against both stores stay. Fixed turns before a negative check stay.
