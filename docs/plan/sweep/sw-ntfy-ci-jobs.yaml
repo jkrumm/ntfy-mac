@@ -14,8 +14,8 @@ facts:
     2. Compile the snapshot code in the app job by its build flag, or correct the Makefile comment when that costs a second full build. The released app never contains it.
     3. Top-level permissions contents: read and pull-requests: read, and the commitlint action pinned to a commit with its version as a comment.
   acceptance: |-
-    A script test feeds the selection file lists: only docs/plan gives none, README.md none, Sources gives both, tests/ gives check, a zero base gives both. A push of a plan row ends green without a Mac job. actionlint is clean.
+    A script test feeds the selection file lists: only docs/plan gives none, README.md none, Sources gives both, tests/ gives check, an unlisted path gives both, a zero base gives both. Either the app job compiles App/Sources/Snapshots, or the Makefile no longer says that CI does. A push of a plan row ends green without a Mac job. actionlint is clean.
   decided: |-
     Job-level if, not paths-ignore, because the factory waits for a run with a conclusion: the sweep's.
   not: |-
-    release.yml belongs to sw-sec-ntfy-release. The local skip of docs-only.sh stays as it is. No job moves to a paid runner.
+    release.yml belongs to sw-sec-ntfy-release. The local skip of docs-only.sh stays as it is. No job moves to a paid runner. A red run, or one without a Mac, is run again; a later prose push that ends green does not stand in for it, and AGENTS.md says so.

@@ -1,0 +1,18 @@
+title: "The command line sees the messages the app stores before a server is set up"
+kind: bug
+prio: 10
+after: [sw-ntfy-cli-config-truth, sw-ntfy-digest-window]
+facts:
+  why: |-
+    notify works without a server and the app lists the message, but ls prints an empty list, status counts 0 and wait can only time out.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24 on a walk along the whole path and checked in the code by a second reader; not reproduced on a device. Open each line again.
+    App/Sources/AppPipeline.swift:23-30 and :48-50 store under the origin "local"; Sources/NtfyMacCLI/HistoryAccess.swift:35-49 gives no history without an address.
+  change: |-
+    The name of the local origin moves to NtfyCore, and historyServer() falls back to it when the config is readable and has no address.
+  acceptance: |-
+    A CLI test without an address: a message stored as local appears in ls --json and status counts it while configured stays false. With an address nothing changes. make check-fast passes.
+  decided: |-
+    Only reading is fixed. Moving the old rows to the new server at setup is a data migration and waits for the owner.
+  not: |-
+    No row is rewritten. A broken config file is the matter of sw-ntfy-cli-config-truth.

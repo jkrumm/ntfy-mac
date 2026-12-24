@@ -15,12 +15,12 @@ facts:
   change: |-
     1. The config read commands and present show use loadChecked().
     2. Without NTFY_URL the history commands use loadChecked() and fail with the storage code. With NTFY_URL they work as today. The history check of doctor names the config, not the database.
-    3. On a file it cannot read, status prints a note with the path and ntfy-mac doctor, goes on with an empty config and exits 0.
+    3. On a file it cannot read, status prints a note with the path and ntfy-mac doctor, goes on with an empty config and exits 0. It also calls historyServer() and openHistory() (StatusCommand.swift:25, 57), which throw after point 2: they must not end the command.
     4. setup takes allowInsecure from the config it has just read and passes it to the test.
-    5. setup reads the config with loadChecked() before the network test, writes the file first and restores it when the Keychain write fails, the order ServerConnection.swift:72-99 already has. The wizard ends on a storage error without a retry.
+    5. setup reads the config with loadChecked() and the stored token before the network test. The Keychain is still written before the file, because the running app reloads on the file only and reads the token then; when the file cannot be written, the old token is put back, or the new one deleted if there was none. The wizard ends on a storage error without a retry.
     6. Add the missing codes to the specs of config, setup, subscribe, unsubscribe and the app commands, and run make docs.
   acceptance: |-
-    Tests with a broken file: config get, ls and read exit with the storage code; status exits 0, keeps its JSON keys and names the file; setup changes neither file nor Keychain. setup against http works with allowInsecure and is refused without. docs/cli.md is regenerated. make check-fast passes.
+    Tests with a broken file: config get, ls and read exit with the storage code; status exits 0, keeps its JSON keys and names the file; setup changes neither file nor Keychain; a file that fails at the write leaves the old token in the Keychain, and the token is stored before the file changes. setup against http works with allowInsecure and is refused without. docs/cli.md is regenerated. make check-fast passes.
   decided: |-
     status stays usable as a diagnosis; the other read commands fail: the sweep's.
   not: |-

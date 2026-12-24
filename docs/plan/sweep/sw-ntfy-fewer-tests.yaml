@@ -37,7 +37,7 @@ facts:
     12. Delete both; theFirstEventIsTheCurrentNetworkState stays.
     13. Delete the three and the constant hour.
     14. Record in a lock box; delete the Made actor and settle().
-    15. The rig helpers call NtfyTesting.eventually and keep their names. Fixed turns before a negative check stay.
+    15. First let NtfyTesting.eventually sleep a few ms between two looks instead of spinning for up to 30 s. Then the rig helpers and the loops in HistoryFollowerTests, UserNotificationPosterTests, ConfigWatcherTests and OnboardingModelTests:169 call it and keep their names. Fixed turns before a negative check stay.
   acceptance: |-
     The ship text names for each deleted test the one that still holds its case. No rig waits for a positive result by a count of turns. make check-fast passes.
   decided: |-

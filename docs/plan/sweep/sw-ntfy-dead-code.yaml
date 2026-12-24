@@ -1,7 +1,7 @@
 title: "Code that only its own tests call goes"
 kind: chore
 prio: 0
-after: [sw-ntfy-cli-truth, sw-ntfy-delivery-edges, sw-ntfy-settings-edges, sw-ntfy-window-and-launch]
+after: [sw-ntfy-restart-gap, sw-ntfy-delivery-edges, sw-ntfy-gap-withdraws, sw-ntfy-acked-stays-quiet, sw-ntfy-settings-edges, sw-ntfy-window-and-launch]
 facts:
   why: |-
     Members, ports and fakes that no product code reaches, some kept alive by one round-trip test. They make the core look larger than it is.
@@ -26,14 +26,14 @@ facts:
     4. Drop Codable from NotificationPermission and its parts and delete the round-trip test. The requested options stay.
     5. Remove Kind.dismissed with its branches and tests; the responder returns nil for the dismiss identifier.
     6. Delete spec(from:) and assert the category fields directly.
-    7. Delete the case uiOnly, its set, its switch arm and the filter in SettingSchema.
+    7. Delete the case uiOnly, and in SettingsParityTests its set (:13), the filter (:56), the switch arm (:70-73) and the last #expect (:81). Keep the rest of that test, which guards the read-only list, under a new name. Correct the comments in SettingsCatalog.swift:101-107 and SettingSchema.swift:11 and 17.
     8. Delete the default and make socket required.
     9. Delete the two hand-written methods; ProtocolTests stays green.
     10. Delete the file with its two tests, and setResult.
     11. Delete payloads and merge the two updates of the migration into one.
     12. Delete tableMatchesTheGemojiAliasCountOf1x with TagEmoji.count, and VersionTests with the name parameter. scripts/stamp-version.sh still finds "static let current".
   acceptance: |-
-    git grep finds none of the removed names. HistoryContractTests still checks order, dedupe and limit for both stores through a helper. make check-fast passes.
+    git grep -nE "totalMessages|isFiltering|hasUnsavedServerChanges|resetTopic|isExcluded|defaultSocket|uiOnly|ScriptedMessageStream|setResult|tableMatchesTheGemojiAliasCountOf1x|recent\(limit" -- Sources App tests finds nothing. The members with everyday names (MessageDetail.tags, MeetingAppCatalog.excluded, Kind.dismissed, DeliveryQueue.payloads, TagEmoji.count) are gone at their declarations. HistoryContractTests still checks order, dedupe and limit for both stores through a helper. make check-fast passes.
   decided: |-
     The filter for the app's own process stays, the exclusion list goes: the sweep's.
   not: |-

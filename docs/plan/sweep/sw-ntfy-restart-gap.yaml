@@ -1,0 +1,18 @@
+title: "A command waits out the short restart of the app instead of failing with \"not running\""
+kind: bug
+prio: 12
+after: [sw-ntfy-cli-truth]
+facts:
+  why: |-
+    After a config change or an update the app rebuilds its connection and answers "restarting; try again in a moment". The command line gives up at once with exit 4, so subscribe followed by notify can fail and nothing is posted.
+  what: |-
+    Read at 100d569 by the sweep of 2026-12-24 on a walk along the whole path and checked in the code by a second reader; not reproduced on a device. Open each line again.
+    Sources/NtfyMacCLI/AppLink.swift:46-55 returns the answer, only :57-79 retries it after a launch; App/Sources/AppController.swift:130-132 and :181-187 open the gap; Sources/NtfyAppLogic/IPCRequestHandler.swift:113, 129, 164, 212-216 give the answer; tests/NtfyMacCLITests/AppLinkTests.swift:115-130 pins one call.
+  change: |-
+    send retries an app-unavailable answer for the same bounded time whenever launch is true, without a second launch. The answer that no server is connected must still fail at once, so tell the two apart by a field or by the command. Change the pinned test on purpose and keep it for that second case.
+  acceptance: |-
+    Tests: two restarting answers then success gives exit 0 and one post; a restart that never ends gives exit 4 after the limit; reconnect without a server makes one call. make check-fast passes.
+  decided: |-
+    A retry is safe because the answer means that nothing was carried out: the sweep's.
+  not: |-
+    Exit codes, error codes and the protocol version stay; a new field is optional for old copies.
