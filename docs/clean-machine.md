@@ -16,7 +16,7 @@ Only the mini runs it (Apple Silicon, Lima 2.3 or later, macOS 26 host). Results
 - **VMs.** Lima's macOS guests (Apple Virtualization.framework) from Apple's own IPSW, pinned and digest-checked by Lima's image template. `macos-15.yaml` and `macos-26.yaml` mount nothing from the host. The mini has no VM tool of its own besides Lima; Tart was not installed.
 - **Bases.** Per macOS: `cm-<os>` (pristine, auto-login to the GUI session), `cm-<os>-clt` (plus the Command Line Tools), `cm-<os>-brew` (plus Homebrew). Each cell runs in a fresh APFS clone of its base, deleted when the cell ends, so every cell starts clean and the clone costs no disk until written. `run` builds the bases of one macOS, runs its cells and deletes its VMs before the next macOS starts (`CM_KEEP_BASES=1` keeps them for repeated runs).
 - **Disk.** The mini panicked at 94% full on 2026-11-13. The driver refuses to start a VM below `CM_MIN_FREE_GIB` (40) free on the Data volume and drops the IPSW cache once a base exists. A macOS guest is about 20 GB written.
-- **Slot.** Each unit that boots a VM (a base, a cell) runs inside `scripts/apple-slot.sh`, the same lock as every `xcodebuild`, so it waits for builds and builds wait for it for the length of one unit only.
+- **Slot.** Each unit that boots a VM (a base, a cell) runs inside `scripts/apple-slot.sh`, the same Apple slot as every `xcodebuild`, so it waits for builds and builds wait for it for the length of one unit only.
 - **GUI session.** Without a logged-in user there is no notification, Gatekeeper or login-item behaviour. Lima's guests start at the login window; the driver writes `/etc/kcpassword` and the auto-login preference (`sysadminctl -autologin` fails headless) and reboots once.
 
 ## What a script can and cannot judge

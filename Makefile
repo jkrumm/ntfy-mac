@@ -34,7 +34,7 @@ check-fragment:
 	bash scripts/check-fragment.test.sh
 	bash scripts/check-fragment.sh origin/master
 
-# scripts/apple-slot.sh's lock-wait log, against a stand-in factory and a temp lock (plain bash).
+# scripts/apple-slot.sh's slot-wait log and step names, against a stand-in factory (plain bash).
 apple-slot-test:
 	bash scripts/apple-slot.test.sh
 
@@ -105,7 +105,7 @@ docs-check: build
 
 app: apple-guard
 	cd App && "$$(../$(TOOLS) xcodegen)" generate
-	APPLE_SLOT_NAME=ntfy-mac-app scripts/apple-slot.sh scripts/build-app.sh .build/xcode
+	APPLE_SLOT_NAME=ntfy-mac-app-apple scripts/apple-slot.sh scripts/build-app.sh .build/xcode
 	scripts/sign.sh $(APP)
 	test -x $(APP)/Contents/MacOS/ntfy-mac
 	$(APP)/Contents/MacOS/ntfy-mac version
@@ -119,7 +119,7 @@ SNAP_DIR ?= .build/snapshots
 
 snapshots: apple-guard
 	cd App && "$$(../$(TOOLS) xcodegen)" generate
-	APPLE_SLOT_NAME=ntfy-mac-snapshots scripts/apple-slot.sh scripts/build-app.sh .build/xcode-snap \
+	APPLE_SLOT_NAME=ntfy-mac-snapshots-apple scripts/apple-slot.sh scripts/build-app.sh .build/xcode-snap \
 		SWIFT_ACTIVE_COMPILATION_CONDITIONS='$$(inherited) SNAPSHOT_HARNESS'
 	scripts/sign.sh $(SNAP_APP)
 	home=$$(mktemp -d) && trap 'rm -r "$$home"' EXIT && \
