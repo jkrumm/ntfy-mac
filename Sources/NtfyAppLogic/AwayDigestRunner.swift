@@ -77,9 +77,12 @@ public actor AwayDigestRunner {
     pending = nil
   }
 
-  /// The History window or the menu bar was opened.
+  /// The History window or the menu bar was opened. Without a connection the missed messages may
+  /// not be stored yet, so the look does not count and the window stays.
   public func windowOpened() async {
     let settings = await currentConfig().summary
+    let connection = await currentStatus()
+    if let connection, connection != .connected { return }
     guard !building, let since = policy.windowOpened(now: clock.now(), settings: settings)
     else { return }
     building = true

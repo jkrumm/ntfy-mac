@@ -1,0 +1,3 @@
+kind: Fixed
+body: A message held by a pause that ends inside quiet hours or a meeting is now announced when they end.
+time: 2026-12-25T12:16:19.15341+01:00

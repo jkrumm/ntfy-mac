@@ -110,6 +110,9 @@ extension DeliveryService {
     let until = holdEnd(config, quietEnd: quietEnd, now: now)
     if until != nil || reading.holds(config.meeting, at: now) {
       if pauseHeldBack, pauseEnd(config, now: now) == nil {
+        // What the pause held was never tried against these, so they hold it from here on.
+        if quietEnd != nil { quietHeld = true }
+        if reading.holds(config.meeting, at: now) { meetingHeldBack = true }
         await releaseAfterPause(config, reading: reading, now: now)
       }
       guard heldBack else { return }

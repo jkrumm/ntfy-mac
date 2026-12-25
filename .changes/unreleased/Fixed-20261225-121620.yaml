@@ -1,0 +1,3 @@
+kind: Fixed
+body: Opening History or the menu bar while disconnected no longer drops the missed messages from the next away digest.
+time: 2026-12-25T12:16:20.29208+01:00

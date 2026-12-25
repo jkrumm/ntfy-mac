@@ -110,6 +110,73 @@ import Testing
     await rig.service.shutdown()
   }
 
+  /// From the rig's 22:13 to 15:00 the next day, where a paused message meets no other hold, and
+  /// on to 23:00, inside quiet hours, where the pause is cleared.
+  private func holdByDayAndResumeAtNight(_ rig: DeliveryRig) async throws {
+    await rig.advance(16 * 3600 + 47 * 60)
+    try await rig.receive("a")
+    await rig.settle()
+    await rig.advance(8 * 3600)
+    await clearPause(rig)
+    await rig.service.recheckHold()
+    await drain(rig)
+    #expect(await rig.poster.attempts == 0)
+  }
+
+  @Test func whatThePauseHeldIsSummarisedWhenQuietHoursEnd() async throws {
+    let rig = rig()
+    try await holdByDayAndResumeAtNight(rig)
+    await rig.advance(rig.untilMorning + 1)
+    await drain(rig)
+    #expect(await rig.poster.summaries == [.init(count: 1, oldestTopic: "t")])
+    #expect(await rig.poster.posted.isEmpty)
+    await rig.service.shutdown()
+  }
+
+  @Test func whatThePauseHeldIsShownWhenQuietHoursEndWithoutTheDigest() async throws {
+    let rig = rig()
+    await rig.config.update { $0.quietHours.digest = false }
+    try await holdByDayAndResumeAtNight(rig)
+    await rig.advance(rig.untilMorning + 1)
+    await drain(rig)
+    #expect(await rig.poster.postedIDs == ["a"])
+    #expect(await rig.poster.summaries.isEmpty)
+    await rig.service.shutdown()
+  }
+
+  @Test func aMeetingThatBeginsAfterThePauseHeldAMessageSummarisesIt() async throws {
+    let meeting = ManualMeetingState()
+    let rig = rig(quiet: false, meeting: meeting)
+    try await rig.receive("a")
+    await rig.settle()
+    meeting.set(zoom)
+    await clearPause(rig)
+    await rig.service.recheckHold()
+    await drain(rig)
+    #expect(await rig.poster.attempts == 0)
+
+    meeting.set(.inactive)
+    await rig.service.recheckHold()
+    await drain(rig)
+    #expect(await rig.poster.summaries == [.init(count: 1, oldestTopic: "t", cause: .meeting)])
+    #expect(await rig.poster.posted.isEmpty)
+    await rig.service.shutdown()
+  }
+
+  @Test func aPauseThatOutlastsTheWindowIsAnnouncedByAge() async throws {
+    let rig = rig()
+    await rig.advance(16 * 3600 + 47 * 60)
+    try await rig.receive("a")
+    await rig.settle()
+    await rig.advance(17 * 3600)
+    await clearPause(rig)
+    await rig.service.recheckHold()
+    await drain(rig)
+    #expect(await rig.poster.attempts == 0)
+    #expect(await rig.history.unnotified(limit: 10, offset: 0).isEmpty)
+    await rig.service.shutdown()
+  }
+
   @Test func outsideAnyOtherHoldEverythingIsShownOnce() async throws {
     let rig = rig(quiet: false)
     try await rig.receive("a")

@@ -81,6 +81,8 @@ private final class ManualStatus: Sendable {
     reachLimit()
     await settle()
     #expect(await titles.isEmpty)
+    await rig.runner.windowOpened()
+    #expect(await titles.isEmpty)
 
     await rig.arrive("late1")
     await rig.arrive("late2")
@@ -90,6 +92,14 @@ private final class ManualStatus: Sendable {
     #expect(await waits())
     status.set(.connected)
     #expect(await eventually { await titles == ["While you were away · 5 messages"] })
+  }
+
+  @Test func aLookWhileConnectedCounts() async {
+    rig.minutes(1)
+    for index in 0..<3 { await rig.arrive("m\(index)") }
+    rig.minutes(20)
+    await rig.runner.windowOpened()
+    #expect(await titles == ["While you were away · 3 messages"])
   }
 
   @Test func aMessageStillQueuedIsCountedOnce() async {
