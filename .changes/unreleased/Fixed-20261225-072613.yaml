@@ -1,0 +1,3 @@
+kind: Fixed
+body: 'A broken config file keeps the last read pause, mutes and quiet hours, unless the app is launched with it already broken.'
+time: 2026-12-25T07:26:13.041442+01:00

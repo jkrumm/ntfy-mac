@@ -83,8 +83,10 @@ extension DeliveryService {
   }
 
   /// Looks again whether the hold is over, after the config changed under the service (the
-  /// meeting mode, the override). Cheap when nothing was held.
+  /// meeting mode, the override). Reads the config even when nothing was held, so a rule saved
+  /// since the last delivery is the one kept if the file breaks next.
   public func recheckHold() async {
+    _ = await currentConfig()
     await resumeIfPauseOver()
   }
 

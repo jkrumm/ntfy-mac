@@ -119,6 +119,8 @@ public actor DeliveryService: Delivering {
   /// Notification identifiers that need an acknowledgement and were posted, or came due for a
   /// re-alert, while nobody was there.
   var owedWhileAway: Set<String> = []
+  /// The last config that loaded; it stands in while the file is broken.
+  private var lastGoodConfig: Config?
 
   public init(
     poster: any NotificationPoster, history: any HistoryStore, inbox: any HistoryInbox,
@@ -287,10 +289,12 @@ public actor DeliveryService: Delivering {
 
   func currentConfig() async -> Config {
     do throws(NtfyError) {
-      return try await configStore.load()
+      let config = try await configStore.loadChecked()
+      lastGoodConfig = config
+      return config
     } catch {
-      log("config not loaded, using defaults: \(error)")
-      return Config()
+      log("config not loaded, using the last good one or defaults: \(error)")
+      return lastGoodConfig ?? Config()
     }
   }
 
