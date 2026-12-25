@@ -1,7 +1,9 @@
 title: "A message acknowledged during a pause stays quiet when the pause ends"
 kind: bug
 prio: 20
-after: [sw-ntfy-last-good-config]
+after: [ sw-ntfy-last-good-config ]
+issue: 11064
+outcome: done
 facts:
   why: |-
     Acknowledging a held message, or clearing it on another device, records it as read and acknowledged but not as announced. When the pause, the quiet hours or the meeting end, it is announced again, and an urgent one repeats up to 12 times.
