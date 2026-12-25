@@ -8,7 +8,7 @@ facts:
     Read at 100d569 by the sweep of 2026-12-24 on a walk along the whole path and checked in the code by a second reader; not reproduced on a device. Open each line again.
     App/Sources/SparkleUpdater.swift:29-46: a failed pins.recorded() is only logged, recorded stays nil, and pins.record(team) runs. The same path names NTFY_MAC_NO_SELF_UPDATE as the reason when the write fails, although it is not set.
   change: |-
-    A failed read records nothing and turns updating off for that run, as a failed write already does. The decision sits in NtfyCore with a test. The text for both failures says that the recorded team could not be read or saved.
+    A failed read records nothing and turns updating off for that run, as a failed write already does. The decision sits in NtfyCore with a test. On the socket and in `update --json` both failures are the reason `disabled`, which the write path sends today, and only where updating would otherwise be possible. UpdateEligibility also keeps that the pin failed, so the menu row reads "Updates are off: the recorded team could not be read or saved" instead of naming the variable. The command line cannot tell the two apart: for a `disabled` that the app reports, `ntfy-mac update` says that NTFY_MAC_NO_SELF_UPDATE=1 is set for the app or the recorded team could not be read or saved (UpdateCommandTests expects the variable name there); the text for its own environment switch stays.
   acceptance: |-
     Tests: a read error gives no record and updates off; a missing file still records the first team; another team still refuses. make check-fast passes.
   decided: |-
