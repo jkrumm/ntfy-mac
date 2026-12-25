@@ -1,7 +1,9 @@
 title: "A command waits out the short restart of the app instead of failing with \"not running\""
 kind: bug
 prio: 12
-after: [sw-ntfy-cli-truth]
+after: [ sw-ntfy-cli-truth ]
+issue: 11242
+outcome: done
 facts:
   why: |-
     After a config change or an update the app rebuilds its connection and answers "restarting; try again in a moment". The command line gives up at once with exit 4, so subscribe followed by notify can fail and nothing is posted.
