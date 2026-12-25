@@ -14,6 +14,7 @@ facts:
     5. commit-msg hook checks the verbose diff below the scissors line (check-commit-msg.sh:15-25).
     6. Clean-machine matrix defaults pin releases 2.0.0/2.0.1 while newer releases exist (matrix.sh:26-27, guest.sh:19-20, guest.sh:293).
     7. An unknown cell name fails only after the VM bases are built (matrix.sh:238-240).
+    8. The fragment gate reads a deleted fragment beside a similar new one as a rename and turns red (scripts/check-fragment.sh:43). The five other repos with this script pass --no-renames.
   change: |-
     1. In scripts/sign.sh submit without --wait, print the id and the resume command, then wait for that id with the timeout. Fail when no id comes back. The way walkingpad-mac/scripts/sign.sh:65-75 does it.
     2. scripts/apple-slot.sh ends in exec factory slot run --name "${APPLE_SLOT_NAME:-ntfy-mac-apple}" -- "$@". Delete scripts/apple-slot.test.sh with its target and the sentence in the docs.
@@ -22,6 +23,7 @@ facts:
     5. Before the # skip, break at a line matching the scissors pattern (^# -+ >8 -+). Header and length rules unchanged.
     6. Require CM_OLD and CM_NEW with a clear message; correct line 19 of matrix.sh and the expected text at guest.sh:293.
     7. Validate all cells before render_cask and the OS loop.
+    8. Add --no-renames to that git diff, with a case in scripts/check-fragment.test.sh.
   acceptance: |-
     make snapshots SNAP_DIR=docs/images leaves the files there. A sample Authority line loses its team id. A verbose commit message with a long diff line passes the hook. The matrix refuses a wrong cell name before it builds. The notary path is proven only by the next release, and the ship says so. make check-fast passes.
   decided: |-
