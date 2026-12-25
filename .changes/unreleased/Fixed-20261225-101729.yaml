@@ -1,0 +1,3 @@
+kind: Fixed
+body: The away digest now includes the messages that arrive while the app catches up after you return, so it can appear up to 30 seconds later.
+time: 2026-12-25T10:17:29.257196+01:00

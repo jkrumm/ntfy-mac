@@ -4,7 +4,7 @@ import NtfyCore
 import NtfyTesting
 import Testing
 
-private struct DigestRig {
+struct DigestRig {
   let clock = FakeClock()
   let history: InMemoryHistoryStore
   let config: InMemoryConfigStore
@@ -17,7 +17,8 @@ private struct DigestRig {
   init(
     summary: SummarySettings = SummarySettings(
       enabled: true, endpoint: "https://gw.example.com/anthropic"),
-    key: String? = "door", outcome: Result<String, NtfyError> = .success("Two alerts, one urgent.")
+    key: String? = "door", outcome: Result<String, NtfyError> = .success("Two alerts, one urgent."),
+    status: AwayDigestRunner.StatusSource? = nil
   ) {
     history = InMemoryHistoryStore(clock: clock)
     config = InMemoryConfigStore(Config(summary: summary))
@@ -29,15 +30,20 @@ private struct DigestRig {
       events: events, config: config, inbox: history,
       summarizers: SummarizerProvider(
         keys: InMemorySecretStore(token: key), make: { _, _, _, _ in summarizer }),
-      poster: poster, clock: clock, meeting: meeting, calendar: utc)
+      poster: poster, status: status, clock: clock, meeting: meeting, calendar: utc)
   }
 
-  /// A message that arrived and was shown now.
-  func arrive(_ id: String, topic: String = "ci", priority: Int = 3) async {
+  /// A message that was stored and still waits to be shown.
+  func queue(_ id: String, topic: String = "ci", priority: Int = 3) async {
     let message = NtfyMessage(
       id: id, topic: topic, time: clock.now(), title: "T\(id)", body: "body",
       priority: Priority(clamping: priority))
     _ = try? await history.append(message)
+  }
+
+  /// A message that arrived and was shown now.
+  func arrive(_ id: String, topic: String = "ci", priority: Int = 3) async {
+    await queue(id, topic: topic, priority: priority)
     await history.markNotified(topic: topic, id: id, at: clock.now())
   }
 

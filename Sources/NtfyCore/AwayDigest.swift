@@ -36,9 +36,17 @@ public struct DigestBuilder: Sendable {
 
   /// The messages from `since` on that were shown as notifications: notified, and not kept back by
   /// their topic's settings (mute, minimum priority). Newest first.
-  public func collect(since: Date, config: Config) async throws(NtfyError) -> [StoredMessage] {
+  ///
+  /// `includingQueued` also takes the messages still waiting to be shown; one acknowledged before
+  /// it was shown never will be, so it stays out.
+  public func collect(
+    since: Date, config: Config, includingQueued: Bool = false
+  ) async throws(NtfyError) -> [StoredMessage] {
     let rows = try await inbox.entries(HistoryQuery(since: since, limit: Self.readLimit))
-    return rows.filter { $0.notifiedAt != nil && !config.suppresses($0.message) }
+    return rows.filter { row in
+      let counts = row.notifiedAt != nil || (includingQueued && !row.isAcknowledged)
+      return counts && !config.suppresses(row.message)
+    }
   }
 
   /// The digest of `messages`. With a summarizer the model writes the text; without one, or when

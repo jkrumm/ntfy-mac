@@ -39,6 +39,20 @@ private let now = Date(timeIntervalSince1970: 1_700_000_000)
     #expect(found.map(\.message.id) == ["shown"])
   }
 
+  @Test func queuedMessagesCountOnlyWhenAskedForAndNotAcknowledged() async throws {
+    let history = store()
+    await add(history, id: "shown", ageMinutes: 6)
+    await add(history, id: "queued", notified: false)
+    await add(history, id: "acked", notified: false)
+    await history.acknowledge(topic: "ci", id: "acked")
+    await add(history, topic: "muted", id: "muted", notified: false)
+    var config = Config()
+    config.updateTopic("muted") { $0.mute = true }
+    let found = try await DigestBuilder(inbox: history).collect(
+      since: now.addingTimeInterval(-3600), config: config, includingQueued: true)
+    #expect(found.map(\.message.id) == ["queued", "shown"])
+  }
+
   @Test func aTopicHiddenFromAllStillCounts() async throws {
     let history = store()
     await add(history, topic: "noise", id: "n1")
