@@ -69,9 +69,7 @@ extension FakeClock {
   }
 }
 
-/// One at a time: each socket server keeps a dispatch thread polling, and too many of them at once
-/// stall the whole test process on a three-core runner.
-@Suite(.serialized) struct AppLinkTests {
+@Suite struct AppLinkTests {
   private let socket = URL(
     fileURLWithPath: "/tmp/ntfylink-\(UUID().uuidString.prefix(8))/app.sock")
   private let app = URL(fileURLWithPath: "/tmp/NtfyMac.app")
