@@ -1,7 +1,9 @@
 title: "Six commands report what really happened"
 kind: bug
 prio: 12
-after: [sw-ntfy-cli-config-truth]
+after: [ sw-ntfy-cli-config-truth ]
+issue: 11199
+outcome: done
 facts:
   why: |-
     uninstall leaves the API key of the summary service in the Keychain although it says it removes everything. doctor calls a held test posted, tail --follow prints old rows as new, and a slow app is reported as not running.
