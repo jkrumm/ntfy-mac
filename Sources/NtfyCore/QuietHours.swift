@@ -47,7 +47,7 @@ public struct QuietHours: Sendable, Hashable {
   /// Messages at priority 5 ignore the window.
   public var urgentBypass: Bool
   /// What was held shows as one summary notification when the window ends, instead of going out
-  /// one by one.
+  /// one by one. Recent messages that need an acknowledgement are shown on their own either way.
   public var digest: Bool
 
   public init(

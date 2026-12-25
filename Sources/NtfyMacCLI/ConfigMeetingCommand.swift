@@ -40,8 +40,9 @@ struct ConfigMeetingCommand: CLICommand {
       With the mode on, the app watches which apps use the microphone and whether a camera is
       running (Zoom, Teams, Webex, FaceTime, a Slack huddle, a browser call with the camera on)
       and holds banners and sounds back while a meeting is going on. Messages are stored and
-      shown as one summary when it ends. Nothing is recorded and no macOS permission is needed:
-      the app only learns that audio or a camera is in use, never what is said or shown. It
+      shown as one summary when it ends; recent ones that need an acknowledgement are shown on
+      their own. Nothing is recorded and no macOS permission is needed: the app only learns that
+      audio or a camera is in use, never what is said or shown. It
       cannot see a screen share by itself; `ntfy-mac present on` says so by hand. A call muted
       for more than 45 seconds is no longer detected; `present on` covers that.
       """,

@@ -5,7 +5,7 @@ public enum MeetingMode: String, Sendable, CaseIterable, Hashable {
   /// Nothing is detected and nothing is held back. The default.
   case off
   /// Banners and sounds are held back while a meeting is detected; the messages are stored and
-  /// shown afterwards as one summary.
+  /// shown afterwards as one summary; recent ones that need an acknowledgement on their own.
   case pause
 }
 

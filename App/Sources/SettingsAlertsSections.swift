@@ -116,8 +116,11 @@ struct SettingsQuietHoursSection: View {
             set: { value in Task { await model.setDigest(value) } })
         )
         .help(settingCommandHint(.quietHoursDigest))
-        Text("When the window ends, what was held shows as one summary instead of one by one.")
-          .font(.callout).foregroundStyle(.secondary)
+        Text(
+          "When the window ends, what was held shows as one summary instead of one by one. "
+            + "Recent messages that need an acknowledgement still show on their own."
+        )
+        .font(.callout).foregroundStyle(.secondary)
       }
     }
     .formStyle(.grouped)

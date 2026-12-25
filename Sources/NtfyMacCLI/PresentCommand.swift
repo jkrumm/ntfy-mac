@@ -16,7 +16,8 @@ struct PresentCommand: CLICommand {
       unless the urgent bypass is off, see `config meeting`), whatever the meeting mode is.
       Without --for it lasts one hour, so it cannot be forgotten; --indefinitely keeps it until
       `ntfy-mac present off`. Held messages are stored and shown
-      as one summary afterwards. Writes meeting.presentingUntil to the config file; the running
+      as one summary afterwards; recent ones that need an acknowledgement are shown on their
+      own. Writes meeting.presentingUntil to the config file; the running
       app picks it up through its config watcher, so it need not be reachable. Durations use
       s, m, h and d, alone or combined: 30m, 2h, 1h30m.
 

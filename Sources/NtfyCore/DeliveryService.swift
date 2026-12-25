@@ -4,9 +4,10 @@ import Foundation
 enum Announcement {
   /// By the age of the oldest (`MissedMessagePolicy`).
   case byAge
-  /// As one summary, whatever the age (the end of quiet hours with `digest`).
+  /// As one summary, whatever the age (the end of quiet hours with `digest`); recent messages
+  /// that need an acknowledgement still go one by one.
   case summary
-  /// As one summary that says the messages came in during a meeting.
+  /// Like `summary`, and it says the messages came in during a meeting.
   case meetingSummary
   /// Each one through the queue, whatever the age (the end of quiet hours without `digest`).
   case each
@@ -37,6 +38,8 @@ enum InFlightFate {
 ///   urgent bypass is on. When the window ends, `reconcile` shows what was held: as one summary
 ///   with `digest`, else individually. A manual pause that outlasts the window wins; one
 ///   reconcile covers both.
+/// - A summary at the end of a hold never counts a message that needs an acknowledgement and is
+///   younger than `reAlertResumeLimit`: it is shown on its own, with its re-alerts.
 /// - While a meeting is going on (`Config.meeting`: detected with `mode` `pause`, or the manual
 ///   override) messages are held back like quiet hours, priority 5 excepted with the urgent
 ///   bypass. The end of the meeting is not a time: the meeting source's change signal, the

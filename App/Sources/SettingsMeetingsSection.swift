@@ -29,7 +29,8 @@ struct SettingsMeetingsSection: View {
       } footer: {
         Text(
           "While a meeting is going on, banners and sounds are held back. Messages are stored, "
-            + "and when the meeting ends they show as one summary. With the switch above on, "
+            + "and when the meeting ends they show as one summary; recent ones that need an "
+            + "acknowledgement show on their own. With the switch above on, "
             + "urgent (priority 5) messages notify even during a meeting."
         )
       }
