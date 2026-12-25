@@ -1,0 +1,19 @@
+title: "A message with an unusual line character is not cut in two"
+kind: bug
+prio: 10
+paths:
+  - "Sources/NtfyClient/URLSessionMessageStream.swift"
+  - "Sources/NtfyClient/NtfyPoller.swift"
+facts:
+  why: |-
+    Both readers split the server's answer with bytes.lines, which also ends a line at U+0085, U+2028 and U+2029. ntfy sends one JSON object a line, and Go's encoder escapes the last two but not U+0085. A message that holds that character would arrive as two halves that do not decode, and be skipped on the stream and on the replay alike. Plausible, from reading: no lost message is known.
+  what: |-
+    Sources/NtfyClient/URLSessionMessageStream.swift:82, Sources/NtfyClient/NtfyPoller.swift:49, one shared helper, tests/NtfyClientTests. Read at 8894d40.
+  change: |-
+    First a test: a message with U+0085 in its text through both readers. When it is green today, close this Issue with that test as the change. When it is red, split on the byte 0x0A only, in one helper both use, with today's limit on the length of a line.
+  acceptance: |-
+    The test for both readers; an empty keep-alive line and a carriage return before the line end read as today. make check-fast passes.
+  decided: |-
+    Test first, because the claim rests on Foundation's behaviour: the sweep's.
+  not: |-
+    A shared Swift package with iris, whose reader splits on bytes already.
