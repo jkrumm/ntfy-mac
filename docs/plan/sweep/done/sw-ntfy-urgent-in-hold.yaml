@@ -1,7 +1,9 @@
 title: "An urgent message is shown on its own after a pause that contained quiet hours"
 kind: bug
 prio: 20
-after: [sw-ntfy-last-good-config]
+after: [ sw-ntfy-last-good-config ]
+issue: 11065
+outcome: done
 facts:
   why: |-
     When quiet hours or a meeting fall into a manual pause, one ordinary message makes the end of the hold a single summary. An urgent message is then only a number in it: no banner, no acknowledge button, no repeat. docs/how-it-works.md promises that such messages are always shown one by one.
