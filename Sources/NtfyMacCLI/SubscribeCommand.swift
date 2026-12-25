@@ -38,7 +38,7 @@ struct SubscribeCommand: CLICommand {
   }
 
   private func add(_ name: String, _ environment: CLIEnvironment, _ out: Output) async throws {
-    let existing = try await environment.config.load().extraTopics
+    let existing = try await environment.config.loadChecked().extraTopics
     guard !existing.contains(name) else {
       out.result(Added(topic: name, added: false), text: "Topic \"\(name)\" is already subscribed.")
       return
@@ -63,7 +63,7 @@ struct UnsubscribeCommand: CLICommand {
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let existing = try await environment.config.load().extraTopics
+    let existing = try await environment.config.loadChecked().extraTopics
     guard existing.contains(topic) else {
       throw CLIFailure.runtime(
         "topic-not-local",

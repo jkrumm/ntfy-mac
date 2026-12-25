@@ -14,19 +14,41 @@ struct ServerSetup {
     let appRunning: Bool
   }
 
-  /// - Throws: the server's `NtfyError` (unauthorized, unreachable, ...) before anything is saved.
+  /// - Throws: the server's `NtfyError` (unauthorized, unreachable, ...) or a `storage` one for a
+  ///   config that cannot be read, both before anything is saved. When the config cannot be
+  ///   written, the Keychain gets its previous token back.
   func connect(url: URL, token: String) async throws -> Report {
     let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+    let stored = try await environment.config.loadChecked()
+    let previous = try await environment.secrets.token()
     out.note("Testing connection...")
-    let source = environment.topicSource(url, token, false)
+    let source = environment.topicSource(url, token, stored.allowInsecure)
     let topics = try await source.subscribedTopics()
+    // Keychain first: the running app reloads on the file and reads the token then.
     try await environment.secrets.setToken(token)
     let address = url.absoluteString
-    try await environment.config.update { config in
-      config.url = address
-      config.token = nil
+    do {
+      try await environment.config.update { config in
+        config.url = address
+        config.token = nil
+      }
+    } catch {
+      await restore(previous)
+      throw error
     }
     return Report(url: address, topics: topics, appRunning: await startApp())
+  }
+
+  private func restore(_ previous: String?) async {
+    do throws(NtfyError) {
+      if let previous {
+        try await environment.secrets.setToken(previous)
+      } else {
+        try await environment.secrets.deleteToken()
+      }
+    } catch {
+      out.note("Could not restore the previous token in the Keychain: \(error.cliMessage)")
+    }
   }
 
   /// The app watches the config, so a running one picks the change up; a stopped one is started.
@@ -70,6 +92,8 @@ struct SetupWizard {
       do {
         return try await setup.connect(url: url, token: token)
       } catch let error as NtfyError {
+        // Local state is broken; asking the server again would not help.
+        if case .storage = error { throw error }
         out.note("Connection failed: \(error.cliMessage)\n")
         let retry = prompter.ask("Retry? (y/n)", default: "y")?.lowercased()
         guard retry == "y" || retry == "yes" else { throw error }

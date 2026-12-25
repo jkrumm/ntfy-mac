@@ -30,11 +30,22 @@ struct SQLiteHistoryOpener: HistoryOpening {
 }
 
 extension CLIEnvironment {
+  /// `NTFY_URL`, nil when unset or empty.
+  var serverVariable: String? {
+    variables["NTFY_URL"].flatMap { $0.isEmpty ? nil : $0 }
+  }
+
+  /// The config as the history commands read it. Without `NTFY_URL` the file alone names the
+  /// server, so one that cannot be read is an error rather than an empty history.
+  func historyConfig() async throws(NtfyError) -> Config {
+    serverVariable == nil ? try await config.loadChecked() : try await config.load()
+  }
+
   /// The key the history rows are stored under: the origin of the configured server (file, then
   /// `NTFY_URL`, as the app resolves it). Nil when no usable URL is configured.
   func historyServer() async throws(NtfyError) -> String? {
-    let stored = try await config.load().url
-    let raw = [stored, variables["NTFY_URL"]].compactMap { $0 }.first { !$0.isEmpty }
+    let stored = try await historyConfig().url
+    let raw = [stored, serverVariable].compactMap { $0 }.first { !$0.isEmpty }
     guard let raw else { return nil }
     var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     if text.hasSuffix("/") { text.removeLast() }

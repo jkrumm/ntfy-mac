@@ -167,7 +167,7 @@ struct ConfigGet: CLICommand {
   @OptionGroup var output: OutputOptions
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let config = try await environment.config.load()
+    let config = try await environment.config.loadChecked()
     let setting = ScalarSetting(key, value: key.value(in: config))
     out.result(setting, text: setting.text)
   }
@@ -196,7 +196,7 @@ struct ConfigSet: CLICommand {
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let parsed = try key.parse(value)
     if key == .summaryEndpoint, case .string(let endpoint) = parsed, !endpoint.isEmpty {
-      let allowInsecure = try await environment.config.load().allowInsecure
+      let allowInsecure = try await environment.config.loadChecked().allowInsecure
       guard SummaryEndpoint.isSecure(endpoint, allowInsecure: allowInsecure) else {
         throw CLIFailure.runtime(
           "insecure-server",

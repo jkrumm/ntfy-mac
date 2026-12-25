@@ -210,6 +210,8 @@ struct CLIRig {
   var signing = SigningInfo.unsigned
   /// The Team ID the app recorded, if any.
   var recordedTeam: String?
+  /// Replaces adapters of the built environment (a real config file, a failing store).
+  var adjust: (@Sendable (inout CLIEnvironment) -> Void)?
 
   init(
     configured: Bool = true, topics: [String] = ["alerts"], topicFailure: NtfyError? = nil,
@@ -243,7 +245,7 @@ struct CLIRig {
     let source = topics
     let input = stdin
     let publisher = StubPublisher(failure: publishFailure, time: clock.now())
-    return CLIEnvironment(
+    var environment = CLIEnvironment(
       paths: paths, variables: variables, terminal: terminal, executablePath: executablePath,
       config: config, secrets: secrets, summaryKeys: summaryKeys,
       summarizerMake: { [summarizer] _, _, _, _ in summarizer }, app: app,
@@ -259,6 +261,8 @@ struct CLIRig {
         runningExecutable: nil, processID: 1234),
       appCandidates: appCandidates,
       prompter: prompter, readStandardInput: { input })
+    adjust?(&environment)
+    return environment
   }
 
   /// Adds a message to the history `age` seconds before the rig's clock.

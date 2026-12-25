@@ -66,7 +66,7 @@ struct ConfigMeetingShow: CLICommand {
   }
 
   static func show(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let meeting = try await environment.config.load().meeting
+    let meeting = try await environment.config.loadChecked().meeting
     let report = MeetingReport(meeting, now: environment.clock.now())
     out.result(report, text: report.text)
   }

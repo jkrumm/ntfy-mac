@@ -125,6 +125,8 @@ struct StatusReport: Encodable {
   var permission: PermissionSummary?
   var meeting: MeetingStatus
   var history: HistoryStats
+  /// For the text only: no server because the config file cannot be read.
+  var configUnreadable = false
 
   private enum CodingKeys: String, CodingKey {
     case running, version, appVersion, connection, configured, server, topics, paused
@@ -154,7 +156,11 @@ struct StatusReport: Encodable {
     } else {
       lines.append("  App:         not running (start it with: ntfy-mac start)")
     }
-    lines.append("  Server:      \(server ?? "not configured (run: ntfy-mac setup)")")
+    let missing =
+      configUnreadable
+      ? "unknown (config unreadable; run: ntfy-mac doctor)"
+      : "not configured (run: ntfy-mac setup)"
+    lines.append("  Server:      \(server ?? missing)")
     lines.append("  Paused:      \(pauseText)")
     lines.append("  Meeting:     \(meeting.text)")
     lines.append("  Permissions: \(permissionText)")

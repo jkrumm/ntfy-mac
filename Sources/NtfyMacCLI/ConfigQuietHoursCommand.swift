@@ -55,7 +55,7 @@ struct ConfigQuietHoursShow: CLICommand {
   }
 
   static func show(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let report = QuietHoursReport(try await environment.config.load().quietHours)
+    let report = QuietHoursReport(try await environment.config.loadChecked().quietHours)
     out.result(report, text: report.text)
   }
 }
@@ -107,7 +107,7 @@ struct ConfigQuietHoursSet: CLICommand {
     let end = try parsed(end, "--end")
     let bypass: Choice? = urgentBypass ? .enabled : noUrgentBypass ? .disabled : nil
     let digest: Choice? = digest ? .enabled : noDigest ? .disabled : nil
-    let current = try await environment.config.load().quietHours
+    let current = try await environment.config.loadChecked().quietHours
     guard (start ?? current.start) != (end ?? current.end) else {
       throw CLIFailure.usage("The window must have different start and end times.")
     }

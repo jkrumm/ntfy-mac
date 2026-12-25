@@ -126,7 +126,7 @@ Without options, an interactive wizard asks for the URL and token (terminal only
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `setup-cancelled`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `setup-cancelled`, `storage`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -187,7 +187,7 @@ subscribe <topic> adds a topic; subscribe reset clears the local additions.
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -215,7 +215,7 @@ ntfy-mac unsubscribe <topic>
 - Does not use the app.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `topic-not-local`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `storage`, `topic-not-local`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -240,7 +240,7 @@ ntfy-mac config
 - Does not use the app.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `insecure-server`, `storage`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -726,7 +726,7 @@ echo '{"title":"T","body":"B"}' | ntfy-mac notify --json
 
 - Starts the app when it is down.
 
-**Error codes:** `usage`, `app-unavailable`, `permission-denied`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`, `permission-denied`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -813,7 +813,7 @@ A copy of the old Homebrew formula runs brew update, which moves it to the cask.
 - Starts the app when it is down.
 - An old Homebrew formula copy runs brew update instead.
 
-**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `internal`, `server-unreachable`, `update-failed`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `internal`, `invalid-response`, `server-unreachable`, `update-failed`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -892,7 +892,7 @@ ntfy-mac start
 
 - Starts the app when it is down.
 
-**Error codes:** `usage`, `app-unavailable`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-unavailable`, `invalid-response`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1051,7 +1051,7 @@ Goes through the app (started if needed): it withdraws the notification and stop
 
 - Starts the app when it is down.
 
-**Error codes:** `usage`, `app-unavailable`, `internal`, `not-found`, `permission-denied`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`, `not-found`, `permission-denied`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1082,7 +1082,7 @@ Goes through the app (started if needed): the message is shown again as a notifi
 
 - Starts the app when it is down.
 
-**Error codes:** `usage`, `app-unavailable`, `internal`, `not-found`, `permission-denied`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`, `not-found`, `permission-denied`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1113,7 +1113,7 @@ Goes through the app (started if needed): the message leaves the history, its no
 
 - Starts the app when it is down.
 
-**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `internal`, `not-found`, `permission-denied`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `internal`, `invalid-response`, `not-found`, `permission-denied`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1182,7 +1182,7 @@ For scripts and agents waiting on a human. Only messages that arrive after the c
 - Reads or writes the local config or history files.
 - Starts the app only with --ack.
 
-**Error codes:** `usage`, `app-unavailable`, `internal`, `not-found`, `permission-denied`, `storage`, `timeout`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`, `not-found`, `permission-denied`, `storage`, `timeout`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1221,7 +1221,7 @@ echo "build done" | ntfy-mac publish builds -m - -t CI -p 4 --tag white_check_ma
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `invalid-topic`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `invalid-topic`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1342,7 +1342,7 @@ The app owns its login item, so this asks the app (started if needed). States: e
 
 - Starts the app when it is down.
 
-**Error codes:** `usage`, `app-unavailable`, `internal`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`. See [Error codes](#error-codes).
 
 **Examples**
 

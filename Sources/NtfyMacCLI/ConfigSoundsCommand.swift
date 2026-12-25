@@ -29,7 +29,7 @@ struct ConfigSoundsShow: CLICommand {
   }
 
   static func show(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let table = PriorityTable(config: try await environment.config.load())
+    let table = PriorityTable(config: try await environment.config.loadChecked())
     out.result(table, text: table.soundsText())
   }
 }

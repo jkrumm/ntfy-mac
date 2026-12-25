@@ -67,7 +67,9 @@ struct CommandSpec: Sendable {
 
 extension CommandSpec {
   private static let history = ["storage"]
-  private static let appErrors = ["app-unavailable", "permission-denied", "not-found", "internal"]
+  private static let appErrors = [
+    "app-unavailable", "permission-denied", "not-found", "internal", "invalid-response",
+  ]
   private static let serverErrors = [
     "not-configured", "config-invalid", "unauthorized", "server-unreachable", "rate-limited",
     "redirected", "insecure-server", "invalid-response",
@@ -79,20 +81,20 @@ extension CommandSpec {
   /// Every registered top-level command has exactly one entry.
   static let all: [CommandSpec] = [
     CommandSpec(
-      "setup", server: true, files: true, errors: serverErrors + ["setup-cancelled"],
+      "setup", server: true, files: true, errors: serverErrors + ["setup-cancelled", "storage"],
       domains: ["--url": .url],
       examples: ["ntfy-mac setup", "ntfy-mac setup --url https://ntfy.example.com --token tk_..."]),
     CommandSpec(
       "doctor", app: .optional, server: true, files: true, errors: serverErrors,
       examples: ["ntfy-mac doctor", "ntfy-mac doctor --json", "ntfy-mac doctor --send-test"]),
     CommandSpec(
-      "subscribe", server: true, files: true, errors: serverErrors,
+      "subscribe", server: true, files: true, errors: serverErrors + ["storage"],
       examples: ["ntfy-mac subscribe", "ntfy-mac subscribe builds", "ntfy-mac subscribe reset"]),
     CommandSpec(
-      "unsubscribe", files: true, errors: ["topic-not-local"],
+      "unsubscribe", files: true, errors: ["topic-not-local", "storage"],
       examples: ["ntfy-mac unsubscribe builds"]),
     CommandSpec(
-      "config", files: true,
+      "config", files: true, errors: ["storage", "insecure-server"],
       domains: [
         "priority": .priority, "--min-priority": .priority, "--start": .time, "--end": .time,
       ],
@@ -123,7 +125,8 @@ extension CommandSpec {
       domains: ["--since": .durationOrTimestamp],
       examples: ["ntfy-mac summary --since 1h", "ntfy-mac summary --test --json"]),
     CommandSpec(
-      "notify", app: .launches, errors: ["app-unavailable", "permission-denied"],
+      "notify", app: .launches,
+      errors: ["app-unavailable", "permission-denied", "internal", "invalid-response"],
       domains: ["--priority": .priority, "--dismiss-after": .seconds, "--url": .url],
       examples: [
         "ntfy-mac notify -m \"Deploy complete\"",
@@ -139,7 +142,8 @@ extension CommandSpec {
     CommandSpec(
       "update", app: .launches, note: "An old Homebrew formula copy runs brew update instead.",
       errors: [
-        "app-unavailable", "app-outdated", "internal", "update-failed", "server-unreachable",
+        "app-unavailable", "app-outdated", "internal", "invalid-response", "update-failed",
+        "server-unreachable",
       ],
       examples: ["ntfy-mac update --check", "ntfy-mac update", "ntfy-mac update --check --json"]),
     CommandSpec(
@@ -150,7 +154,8 @@ extension CommandSpec {
       examples: ["ntfy-mac migrate --dry-run", "ntfy-mac migrate", "ntfy-mac migrate --json"]),
     CommandSpec("version", examples: ["ntfy-mac version", "ntfy-mac version --json"]),
     CommandSpec(
-      "start", app: .launches, errors: ["app-unavailable"], examples: ["ntfy-mac start"]),
+      "start", app: .launches, errors: ["app-unavailable", "invalid-response"],
+      examples: ["ntfy-mac start"]),
     CommandSpec(
       "status", app: .optional, files: true, errors: history,
       examples: ["ntfy-mac status --json", "ntfy-mac status --require-running"]),
@@ -195,7 +200,7 @@ extension CommandSpec {
       ]),
     CommandSpec(
       "publish", server: true, files: true,
-      errors: serverErrors + ["invalid-topic"],
+      errors: serverErrors + ["invalid-topic", "storage"],
       domains: ["--priority": .priority, "--click": .url],
       examples: [
         "ntfy-mac publish builds -m \"Deploy complete\" -t CI -p 4",
@@ -215,7 +220,7 @@ extension CommandSpec {
         "ntfy-mac present off",
       ]),
     CommandSpec(
-      "login-item", app: .launches, errors: ["app-unavailable", "internal"],
+      "login-item", app: .launches, errors: ["app-unavailable", "internal", "invalid-response"],
       examples: ["ntfy-mac login-item status", "ntfy-mac login-item on"]),
     CommandSpec("schema", examples: ["ntfy-mac schema --json"]),
   ]

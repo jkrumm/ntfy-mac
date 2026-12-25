@@ -55,11 +55,11 @@ struct SummaryCommand: CLICommand {
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let config = try await environment.config.load()
     if test {
-      try await runTest(config, environment, out)
+      try await runTest(try await environment.config.loadChecked(), environment, out)
       return
     }
+    let config = try await environment.historyConfig()
     let now = environment.clock.now()
     guard let start = TimePoint.parse(since, now: now) else { return }
     guard let inbox = try await environment.openHistory() else {

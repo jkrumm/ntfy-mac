@@ -31,7 +31,7 @@ struct ConfigShowCommand: CLICommand {
   }
 
   static func show(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let overview = ConfigOverview(config: try await environment.config.load())
+    let overview = ConfigOverview(config: try await environment.config.loadChecked())
     out.result(overview, text: overview.text)
   }
 }

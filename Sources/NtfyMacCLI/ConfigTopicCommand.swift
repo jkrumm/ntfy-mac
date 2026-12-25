@@ -88,7 +88,7 @@ struct ConfigTopicList: CLICommand {
   }
 
   static func list(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let list = TopicList(try await environment.config.load())
+    let list = TopicList(try await environment.config.loadChecked())
     out.result(list, text: list.text)
   }
 }
@@ -103,7 +103,7 @@ struct ConfigTopicShow: CLICommand {
   func validate() throws { try validateTopic(topic) }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let config = try await environment.config.load()
+    let config = try await environment.config.loadChecked()
     let row = TopicSettingsRow(
       topic: topic, settings: config.topicSettings[topic] ?? TopicSettings())
     out.result(row, text: row.text)

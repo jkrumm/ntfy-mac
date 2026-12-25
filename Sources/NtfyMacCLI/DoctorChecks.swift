@@ -2,7 +2,6 @@ import Foundation
 import NtfyCore
 import NtfyIPC
 import NtfyPlatform
-import NtfyStore
 
 /// The health checks, in the order they are reported. Everything here only reads; the one write
 /// is the opt-in test notification.
@@ -227,25 +226,6 @@ struct DoctorChecks {
   }
 
   // MARK: History and settings
-
-  private func historyCheck() async -> DoctorCheck {
-    let database = environment.paths.databaseURL
-    guard FileManager.default.fileExists(atPath: database.path) else {
-      return DoctorCheck("history", .warn, "No history database yet (created by the app)")
-    }
-    do throws(NtfyError) {
-      guard let server = try await environment.historyServer() else {
-        return DoctorCheck("history", .warn, "No server configured, history not checked")
-      }
-      let store = try SQLiteHistoryStore.openReadOnly(
-        at: database, server: server, clock: SystemClock())
-      defer { try? store.close() }
-      let last = try await store.lastMessageID()
-      return DoctorCheck("history", .passed, "Readable, last message: \(last ?? "(none)")")
-    } catch {
-      return .failure("history", error, "History database unreadable")
-    }
-  }
 
   /// Read-only and quick: no Launch Services scan. `ntfy-mac migrate --dry-run` does the full one.
   private func legacyCheck() async -> DoctorCheck {

@@ -1,0 +1,3 @@
+kind: Fixed
+body: The command line now reports a broken config.json instead of showing defaults or an empty history, and setup honours allowInsecure and keeps the old token when it cannot save.
+time: 2026-12-25T10:18:59.52895+01:00
