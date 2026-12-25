@@ -1,0 +1,24 @@
+title: "With a broken config file the menu and status still show the pause that holds messages"
+kind: bug
+prio: 35
+after: [sw-ntfy-settings-edges, sw-ntfy-delivery-edges, sw-ntfy-restart-gap]
+paths:
+  - Sources/NtfyAppLogic/AppModel.swift
+  - Sources/NtfyAppLogic/IPCRequestHandler.swift
+  - Sources/NtfyCore/DeliveryService.swift
+facts:
+  why: |-
+    Since 330c6ed58 (row sw-ntfy-last-good-config) delivery keeps the pause and the presenting override of the last good config when config.json is broken. The menu and the status answer still read load(), which gives an empty config: messages are held while the app says it is not paused and offers no Resume, and notify answers posted: true for a held message. Before the change all three agreed. A second reader confirmed it by walking the code. Re-check each line before acting.
+  what: |-
+    Sources/NtfyAppLogic/AppModel.swift:220-228 (activePause, readMeeting), Sources/NtfyAppLogic/IPCRequestHandler.swift:70-87, Sources/NtfyCore/DeliveryService.swift:290-299 (currentConfig).
+  change: |-
+    1. AppModel reads with loadChecked(). On an error it keeps the last value only while that value has not ended by the clock, else a timed pause stays shown and its timer fires without end. The same for the presenting time.
+    2. The status answer, notify and the meeting summary take the config from the running pipeline's delivery service; load() only when no pipeline runs.
+  acceptance: |-
+    - New tests, red before, with a store that breaks while paused: the model still says paused, status reports the pause, notify answers posted: false.
+    - New test: a timed pause that ends while the file is broken clears once, without a refresh loop.
+    - The repo's check passes.
+  decided: |-
+    The sweep's: the smallest change that closes the fault.
+  not: |-
+    load() itself. The command line without a running app.
