@@ -1,7 +1,9 @@
 title: "Agents no longer start with the 100 KB log of finished waves"
 kind: docs
 prio: 5
-after: [sw-ntfy-release-tools]
+after: [ sw-ntfy-release-tools ]
+issue: 11401
+outcome: done
 facts:
   why: |-
     AGENTS.md calls docs/waves/PLAN.md the source of truth and says to read it first. It is 102 KB of finished work, and part of it describes a packaging and an updater that were replaced.
