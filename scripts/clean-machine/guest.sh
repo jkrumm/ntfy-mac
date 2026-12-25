@@ -16,8 +16,8 @@ set -uo pipefail
 
 CELL="${1:?usage: guest.sh <cell>}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OLD="${CM_OLD:-2.0.0}"
-NEW="${CM_NEW:-2.0.1}"
+OLD="${CM_OLD:?matrix.sh passes it}"
+NEW="${CM_NEW:?matrix.sh passes it}"
 BUNDLE="com.jkrumm.ntfy-mac"
 DIRECT_APP="$HOME/Applications/NtfyMac.app"
 CASK_APP="/Applications/NtfyMac.app"

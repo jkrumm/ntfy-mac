@@ -8,11 +8,14 @@ file="${1:?usage: check-commit-msg.sh <commit-message-file>}"
 types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
 header_re="^($types)(\\([a-z0-9._/-]+\\))?!?: (.+)$"
 max=100
+scissors_re='^# -+ >8 -+'
 
 problems=()
 header=""
 line_no=0
 while IFS= read -r line || [[ -n "$line" ]]; do
+  # `git commit -v` puts the diff below the scissors line; git drops it from the message.
+  [[ "$line" =~ $scissors_re ]] && break
   [[ "$line" == "#"* ]] && continue
   line_no=$((line_no + 1))
   if [[ -z "$header" ]]; then

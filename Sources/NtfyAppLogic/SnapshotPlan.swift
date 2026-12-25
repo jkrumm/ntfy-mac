@@ -99,6 +99,13 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
   }
 }
 
+extension SnapshotSpec {
+  /// Whether a file name is one `fileName` writes; the harness deletes no other file.
+  public static func isImageName(_ name: String) -> Bool {
+    name.wholeMatch(of: /[A-Za-z]+-[A-Za-z]+-(light|dark)-\d+x\d+\.png/) != nil
+  }
+}
+
 /// Every image of the UI snapshot set. Adding a surface or a state is one line here.
 public enum SnapshotPlan {
   public static let popoverWidth = 340

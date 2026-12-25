@@ -16,15 +16,16 @@
 # Each VM unit (a base, a cell) runs inside the shared Apple slot (apple-slot.sh), so it does not compete with builds.
 # Disk: the mini panicked at 94% full (2026-11-13). The driver refuses to start a VM below CM_MIN_FREE_GIB (40) free on
 # the Data volume, keeps one macOS at a time and deletes the IPSW cache once a base exists.
-# Env: CM_OLD / CM_NEW = the two published releases to install and upgrade between (default 2.0.0 and 2.0.1).
+# Env: CM_OLD / CM_NEW = the two published releases to install and upgrade between; `run` requires both. CM_NEW must be
+# the latest published release, because Sparkle offers only that one.
 # The guest commands are single-quoted on purpose: they expand inside the guest.
 # shellcheck disable=SC2016
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HERE="$ROOT/scripts/clean-machine"
-OLD="${CM_OLD:-2.0.0}"
-NEW="${CM_NEW:-2.0.1}"
+OLD="${CM_OLD:-}"
+NEW="${CM_NEW:-}"
 OUT="${CM_OUT:-$ROOT/.build/clean-machine/$(date +%Y%m%d-%H%M%S)}"
 GUEST_DIR="/tmp/cm"
 
@@ -225,19 +226,23 @@ run_cell() {
 }
 
 cmd_run() {
-  mkdir -p "$OUT"
-  CLEAN_RUNS=1
   local target="${1:-}" os cell failed=0
   shift || true
   local cells=("$@")
   [[ ${#cells[@]} -gt 0 ]] || cells=("${CELLS[@]}")
+  # Checked before anything is built, and before CLEAN_RUNS: a rejected call must not delete another run's clones.
+  [[ -n "$OLD" && -n "$NEW" ]] || die "run needs CM_OLD and CM_NEW: two published releases, CM_NEW the latest one"
+  for cell in "${cells[@]}"; do
+    base_of "$cell" >/dev/null || die "unknown cell: $cell (matrix.sh cells)"
+  done
+  mkdir -p "$OUT"
+  CLEAN_RUNS=1
   render_cask "$OLD" >"$OUT/ntfy-mac-$OLD.rb"
   render_cask "$NEW" >"$OUT/ntfy-mac-$NEW.rb"
   for os in $(oses "$target"); do
     # One macOS at a time: its bases are built, used and deleted before the next macOS starts.
     cmd_bases "$os"
     for cell in "${cells[@]}"; do
-      base_of "$cell" >/dev/null || die "unknown cell: $cell (matrix.sh cells)"
       slot _cell "$os" "$cell" || failed=$((failed + 1))
     done
     [[ -n "${CM_KEEP_BASES:-}" ]] || cmd_clean "$os"

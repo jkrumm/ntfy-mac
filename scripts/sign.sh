@@ -5,10 +5,10 @@
 #   SIGN_IDENTITY=developer-id  the team's "Developer ID Application" certificate from the keychain search list,
 #                               Hardened Runtime and a secure timestamp. Sparkle's helpers ship ad-hoc signed and
 #                               notarization refuses them, so everything is re-signed inside out, never with --deep.
-#   NOTARIZE=1                  (developer-id only) submit to Apple, wait, staple. NOTARY_TIMEOUT bounds the wait
-#                               (default 40m). When it runs out or Apple answers Invalid, the script prints the
-#                               submission id; RESUME_NOTARY_ID=<id> waits on that submission without re-signing or
-#                               re-submitting (a changed byte would void it), then staples.
+#   NOTARIZE=1                  (developer-id only) submit to Apple, wait, staple. The submission id is printed before
+#                               the wait, which NOTARY_TIMEOUT bounds (default 40m). RESUME_NOTARY_ID=<id> waits on
+#                               that submission without re-signing or re-submitting (a changed byte would void it),
+#                               then staples.
 #
 # The team id and the App Store Connect key come from APPLE_TEAM_ID, ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID or, on the
 # mini, secrets-run (scripts/apple-credentials.sh). The app is not sandboxed. The one entitlement it claims,
@@ -111,20 +111,21 @@ auth=(--key "$ASC_KEY_FILE" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
 timeout="${NOTARY_TIMEOUT:-40m}"
 
 # A wait exits 0 on an Invalid verdict, so the status is read from the JSON.
-if [[ -n "$resume_id" ]]; then
-  result="$("${notary[@]}" wait "$resume_id" "${auth[@]}" --timeout "$timeout" --output-format json || true)"
-else
+# The id is printed before the wait, so a timed-out or killed run still leaves the resume command.
+submission="$resume_id"
+if [[ -z "$submission" ]]; then
   ditto -c -k --sequesterRsrc --keepParent "$app" "$work/notarize.zip"
-  result="$("${notary[@]}" submit "$work/notarize.zip" "${auth[@]}" --wait --timeout "$timeout" --output-format json || true)"
+  submitted="$("${notary[@]}" submit "$work/notarize.zip" "${auth[@]}" --output-format json)" || fail "notarytool submit failed: $submitted"
+  submission="$(jq -r '.id // empty' <<<"$submitted" 2>/dev/null || true)"
+  [[ -n "$submission" ]] || fail "notarytool submit returned no submission id"
+  echo "notarytool: submitted id=$submission; to continue without re-signing: RESUME_NOTARY_ID=$submission SIGN_IDENTITY=developer-id NOTARIZE=1 scripts/sign.sh $app" >&2
 fi
-submission="${resume_id:-$(jq -r '.id // empty' <<<"$result" 2>/dev/null || true)}"
+result="$("${notary[@]}" wait "$submission" "${auth[@]}" --timeout "$timeout" --output-format json || true)"
 status="$(jq -r '.status // empty' <<<"$result" 2>/dev/null || true)"
-echo "notarytool: id=${submission:-unknown} status=${status:-unknown}"
+echo "notarytool: id=$submission status=${status:-unknown}"
 if [[ "$status" != "Accepted" ]]; then
-  if [[ -n "$submission" ]]; then
-    "${notary[@]}" log "$submission" "${auth[@]}" >&2 || true
-    echo "to continue without re-signing: RESUME_NOTARY_ID=$submission SIGN_IDENTITY=developer-id NOTARIZE=1 scripts/sign.sh $app" >&2
-  fi
+  "${notary[@]}" log "$submission" "${auth[@]}" >&2 || true
+  echo "to continue without re-signing: RESUME_NOTARY_ID=$submission SIGN_IDENTITY=developer-id NOTARIZE=1 scripts/sign.sh $app" >&2
   fail "notarization was not accepted (status: ${status:-none})"
 fi
 

@@ -51,8 +51,13 @@ import Testing
     #expect(Set(names).count == names.count)
     #expect(Set(specs.map(\.id)).count == specs.count)
     for name in names {
-      #expect(
-        name.wholeMatch(of: /[A-Za-z]+-[A-Za-z]+-(light|dark)-\d+x\d+\.png/) != nil, "\(name)")
+      #expect(SnapshotSpec.isImageName(name), "\(name)")
+    }
+  }
+
+  @Test func otherFilesAreNotImageNames() {
+    for name in ["history-dark.png", "menu-bar-light.png", "notes.md", "a-b-light-1x1.png.bak"] {
+      #expect(!SnapshotSpec.isImageName(name), "\(name)")
     }
   }
 

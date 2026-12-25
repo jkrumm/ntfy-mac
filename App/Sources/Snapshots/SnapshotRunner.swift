@@ -44,11 +44,13 @@
       let root = fileManager.temporaryDirectory.appending(
         path: "ntfy-mac-snapshots-\(UUID().uuidString)", directoryHint: .isDirectory)
       do {
-        try? fileManager.removeItem(at: output)
         try fileManager.createDirectory(at: output, withIntermediateDirectories: true)
+        // The folder may hold other files (SNAP_DIR=docs/images): only earlier images go, and a
+        // SNAP_ONLY run keeps those too.
+        if Self.only.isEmpty { try removeImages() }
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
       } catch {
-        print("cannot create the output directory: \(error)")
+        print("cannot prepare the output directory: \(error)")
         return 1
       }
       defer { try? fileManager.removeItem(at: root) }
@@ -64,6 +66,14 @@
       }
       print("wrote \(written) images to \(output.path)")
       return failures
+    }
+
+    private func removeImages() throws {
+      let fileManager = FileManager.default
+      for name in try fileManager.contentsOfDirectory(atPath: output.path)
+      where SnapshotSpec.isImageName(name) {
+        try fileManager.removeItem(at: output.appending(path: name))
+      }
     }
 
     /// One world and one window per appearance: a window that switches appearance keeps parts of

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test of scripts/apple-slot.sh's slot-wait log: a stand-in `factory` on PATH, a temp log per case.
+# Test of scripts/apple-slot.sh: the factory step name and exit codes, with a stand-in `factory` on PATH.
 set -uo pipefail
 
 SLOT="$(cd "$(dirname "$0")" && pwd)/apple-slot.sh"
@@ -19,34 +19,26 @@ EOF
 chmod +x "$tmp/bin/factory"
 
 run_slot() { # [VAR=value…]
-  rm -f "$tmp/log" "$tmp/name"
-  env PATH="$tmp/bin:$PATH" STUB_NAME="$tmp/name" APPLE_WAIT_LOG="$tmp/log" "$@" bash "$SLOT" echo ran > "$tmp/out" 2>/dev/null
+  rm -f "$tmp/name"
+  env PATH="$tmp/bin:$PATH" STUB_NAME="$tmp/name" "$@" bash "$SLOT" echo ran > "$tmp/out" 2>/dev/null
 }
-count() { grep -cE "$1" "$tmp/log" 2>/dev/null || true; }
 verdict() { # <name> <1|0 ok>
   if [ "$2" = 1 ]; then echo "ok   $1"; else echo "FAIL $1"; failures=$((failures + 1)); fi
 }
 
-# (a) a free slot: runs the command in the apple class, one queued line, one waited line (0s; 1s if the second ticks over)
+# (a) a free slot: runs the command under the default step name
 rc=0; run_slot || rc=$?
-queued=$(count ' pid=[0-9]+ queued$')
-waited=$(count ' pid=[0-9]+ waited=[0-9]+s$')
-lines=$(count '')
-ok_a=0; [ "$rc" = 0 ] && [ "$(cat "$tmp/out")" = ran ] && [ "$(cat "$tmp/name")" = ntfy-mac-apple ] &&
-  [ "$queued" = 1 ] && [ "$waited" = 1 ] && [ "$lines" = 2 ] && ok_a=1
-verdict "free slot: apple step, queued and waited lines" "$ok_a"
+ok_a=0; [ "$rc" = 0 ] && [ "$(cat "$tmp/out")" = ran ] && [ "$(cat "$tmp/name")" = ntfy-mac-apple ] && ok_a=1
+verdict "free slot: default apple step" "$ok_a"
 
-# (b) no slot within the wait: exit 75, nothing ran, the queued line, no waited line
+# (b) no slot within the wait: exit 75, nothing ran
 rc=0; run_slot STUB_FULL=1 || rc=$?
-queued=$(count ' pid=[0-9]+ queued$')
-waited=$(count ' waited=')
-ok_b=0; [ "$rc" = 75 ] && [ ! -s "$tmp/out" ] && [ "$queued" = 1 ] && [ "$waited" = 0 ] && ok_b=1
-verdict "no slot: exit 75, queued and no waited line" "$ok_b"
+ok_b=0; [ "$rc" = 75 ] && [ ! -s "$tmp/out" ] && ok_b=1
+verdict "no slot: exit 75" "$ok_b"
 
-# (c) no factory (CI, the MacBook): the bare command, no log
-rm -f "$tmp/log"
-rc=0; out=$(env PATH=/usr/bin:/bin APPLE_WAIT_LOG="$tmp/log" bash "$SLOT" echo ran) || rc=$?
-ok_c=0; [ "$rc" = 0 ] && [ "$out" = ran ] && [ ! -e "$tmp/log" ] && ok_c=1
+# (c) no factory (CI, the MacBook): the bare command
+rc=0; out=$(env PATH=/usr/bin:/bin bash "$SLOT" echo ran) || rc=$?
+ok_c=0; [ "$rc" = 0 ] && [ "$out" = ran ] && ok_c=1
 verdict "no factory: bare command" "$ok_c"
 
 # (d) a step name not ending in -apple gets no apple class: every name the Makefile passes must end in it

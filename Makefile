@@ -40,7 +40,7 @@ check-fragment:
 ci-select-test:
 	bash scripts/ci-select.test.sh
 
-# scripts/apple-slot.sh's slot-wait log and step names, against a stand-in factory (plain bash).
+# scripts/apple-slot.sh's step names and exit codes, against a stand-in factory (plain bash).
 apple-slot-test:
 	bash scripts/apple-slot.test.sh
 

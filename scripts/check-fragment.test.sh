@@ -56,4 +56,9 @@ expect 'the Changelog: none trailer passes' pass
 new_repo; commit 'fix!: break x' Sources/NtfyCore/a.swift
 expect 'a breaking fix with no fragment fails' fail
 
+new_repo; git checkout -q master; commit 'docs: old' .changes/unreleased/Fixed-1.yaml; git checkout -q -B topic
+git mv .changes/unreleased/Fixed-1.yaml .changes/unreleased/Fixed-2.yaml; git commit -qm 'docs: rename'
+commit 'fix: handle x' Sources/NtfyCore/a.swift
+expect 'a fragment replacing a similar deleted one passes' pass
+
 exit $((failures > 0))

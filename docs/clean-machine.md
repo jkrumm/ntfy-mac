@@ -4,9 +4,9 @@ Proves the install channels on a Mac that has never seen ntfy-mac: the curl inst
 
 ```sh
 scripts/clean-machine/matrix.sh cells             # the cells and the base each one needs
+export CM_OLD=<previous-release> CM_NEW=<latest-release>   # `run` needs both; Sparkle offers only the latest
 scripts/clean-machine/matrix.sh run all           # both macOS versions, every cell (about an hour)
 scripts/clean-machine/matrix.sh run 26 direct-upgrade cask-upgrade cask-sparkle-then-brew
-CM_OLD=2.0.1 CM_NEW=2.1.0 scripts/clean-machine/matrix.sh run all   # after a new release
 ```
 
 Only the mini runs it (Apple Silicon, Lima 2.3 or later, macOS 26 host). Results land in `.build/clean-machine/<timestamp>/`: one log per cell, `summary.txt`, and `CHECK ok|FAIL|NOTE` lines inside each log.
