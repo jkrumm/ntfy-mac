@@ -1,6 +1,8 @@
 title: "A locked Keychain at launch heals itself, and the History window keeps the click"
 kind: bug
 prio: 10
+issue: 10841
+outcome: done
 facts:
   why: |-
     When the token cannot be read at launch the app stays without a connection until someone edits the config. A reload of the History window can throw away a message selected in the meantime, and a failed topic setting there says nothing.
