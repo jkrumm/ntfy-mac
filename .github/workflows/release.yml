@@ -19,15 +19,18 @@ jobs:
       new_release_version: ${{ steps.release.outputs.new_release_version }}
 
     steps:
-      - uses: actions/checkout@v7
+      # Every action here is pinned to a commit, bumped by hand: a moved tag cannot change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # semantic-release needs full history
-          token: ${{ secrets.RELEASE_TOKEN }} # PAT as jkrumm — bypasses branch protection ruleset
+          token: ${{ secrets.RELEASE_TOKEN }} # PAT as jkrumm
+          # No token left in .git/config for later steps; semantic-release pushes with GITHUB_TOKEN from its own env.
+          persist-credentials: false
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24 # semantic-release 25 needs Node >= 22.14
 
@@ -84,10 +87,9 @@ jobs:
       # (the appcast embeds that file), git commits .changes/ and CHANGELOG.md, github creates a draft release,
       # uploads the assets and publishes it. `make release-dry` previews the notes.
       # No skip_npm_plugin: it replaces the plugin list from .releaserc.json with three plugins.
-      # The action has no floating major tag, so pin the full version.
       - name: Release
         id: release
-        uses: cycjimmy/semantic-release-action@v8.1.4
+        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
         with:
           semantic_version: 25.0.9
           extra_plugins: |
@@ -123,13 +125,13 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jkrumm/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: tap
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: v${{ needs.release.outputs.new_release_version }}
           path: source
