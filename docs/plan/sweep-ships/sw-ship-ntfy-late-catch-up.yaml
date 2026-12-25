@@ -1,0 +1,21 @@
+title: "An away digest waits for the missed messages instead of leaving them out for good"
+kind: bug
+prio: 35
+paths:
+  - Sources/NtfyAppLogic/AwayDigestRunner.swift
+  - Tests
+facts:
+  why: |-
+    e4aab0358 (row sw-ntfy-digest-window) waits up to 30 s for the catch-up after a return. When the limit ends first, with the network not back yet or the lid closed again, the digest is posted all the same and the window moves on. The messages of the gap arrive later with an older send time and appear in no digest: the loss the row was filed for.
+  what: |-
+    Sources/NtfyAppLogic/AwayDigestRunner.swift:105-117 (waitForCatchUp), 143-160 (post, markChecked), Sources/NtfyPlatform/SystemClock.swift:9-11.
+  change: |-
+    waitForCatchUp says whether the catch-up came. When the limit ends first, read the current status: connected, post as today; anything else, drop this digest without markChecked, so that the whole window goes into the next return.
+  acceptance: |-
+    - Red before: the limit ends while connecting: nothing is posted, and the next return's digest holds the early and the late messages; the same after a sleep during the wait.
+    - A display sleep with the connection still up posts after the limit as today.
+    - make check-fast passes, and the app job in CI is green before the ship: check-fast does not compile App/Sources.
+  decided: |-
+    The sweep's: the smallest change that closes the fault. A second reader confirmed it by walking the code. Re-check each line before acting; drop a point that no longer holds and say so.
+  not: |-
+    The limit of 30 s and the least number of messages.
