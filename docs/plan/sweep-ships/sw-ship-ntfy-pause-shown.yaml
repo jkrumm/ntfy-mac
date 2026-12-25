@@ -12,11 +12,11 @@ facts:
   what: |-
     Sources/NtfyAppLogic/AppModel.swift:220-228 (activePause, readMeeting), Sources/NtfyAppLogic/IPCRequestHandler.swift:70-87, Sources/NtfyCore/DeliveryService.swift:290-299 (currentConfig).
   change: |-
-    1. AppModel reads with loadChecked(). On an error it keeps the last value only while that value has not ended by the clock, else a timed pause stays shown and its timer fires without end. The same for the presenting time.
+    1. AppModel reads the config once per reload() with loadChecked() and keeps the last one that loaded (Config() if none yet); on an error reload() uses that one for all it reads. Pause and presenting end by the clock each time, else a timed one stays shown and its timer fires without end. The recent list and the counts still refresh while the file is broken.
     2. The status answer, notify and the meeting summary take the config from the running pipeline's delivery service; load() only when no pipeline runs.
   acceptance: |-
     - New tests, red before, with a store that breaks while paused: the model still says paused, status reports the pause, notify answers posted: false.
-    - New test: a timed pause that ends while the file is broken clears once, without a refresh loop.
+    - New test, red before: with the file broken a timed pause stays shown until its end, then clears once, without a refresh loop. A message that arrives meanwhile is in the recent list (holds today, must stay).
     - The repo's check passes.
   decided: |-
     The sweep's: the smallest change that closes the fault.
