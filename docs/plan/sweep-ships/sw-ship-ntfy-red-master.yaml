@@ -1,0 +1,22 @@
+title: "A prose push never turns a red master green"
+kind: bug
+prio: 35
+paths:
+  - .github/workflows/ci.yml
+  - scripts/ci-select.sh
+  - AGENTS.md
+facts:
+  why: |-
+    Since 1e52404 the job select compares a push with event.before, and a prose push starts no Mac job and ends as success. After a push whose Mac job is red, the next plan or docs push therefore shows a green master. Two readers of the factory take the newest run at its word: factory land refuses to land on a red master only while the newest finished run is red (redRun in its packages/contract/src/landing.ts), and its watch files a red check only from the runs of the branch head. A broken master then stays unseen until the next code push. AGENTS.md asks a person to re-run the red run, which no reader enforces. A second reader walked it, no such case has happened yet; re-check each line before acting.
+  what: |-
+    .github/workflows/ci.yml (job select), scripts/ci-select.sh or a script beside it, its test, AGENTS.md:23.
+  change: |-
+    On a push to master take as base the commit of the newest earlier push run of this workflow on master whose jobs check and app both concluded success, and no longer event.before. Read the last 20 runs and their jobs with gh and the job's own token (permissions of this job: contents: read, actions: read). None found, a failed call, or a commit that is no ancestor of the head: start both Mac jobs. Pull requests stay as they are. Correct the sentence in AGENTS.md: a prose push over a red or missing Mac run starts the Macs again.
+  acceptance: |-
+    - A script test feeds recorded answers of the API: a green code run below two prose runs gives that code run's commit; a red code run below a prose run gives the green one before it, and the selection is then check=true app=true (today false and false); an empty or failed answer gives both.
+    - The first plan push after it ends green without a Mac job, over a master whose last code run was green; quote the run.
+    - actionlint is clean and make check-fast passes.
+  decided: |-
+    The base moves, not the factory's readers: in a repo with a proven-tree job a skipped gate is a good answer, so they cannot treat every skip as unknown. The sweep's.
+  not: |-
+    Which paths need which job; release.yml.
