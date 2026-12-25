@@ -200,6 +200,17 @@ import Testing
     #expect(await rig.summaryKeys.token() == nil)
   }
 
+  @Test func statusDoesNotCountTheEnvironmentKeyAsStored() async throws {
+    var rig = CLIRig()
+    let base = rig.summaryKeys
+    rig.adjust = { $0.summaryKeys = EnvironmentSecretStore(override: "from-env", base: base) }
+    let status = try await rig.run("config", "summary-key", "--json").json()
+    #expect(status["stored"] as? Bool == false)
+    let text = await rig.run("config", "summary-key")
+    #expect(text.stdout.contains("NTFY_SUMMARY_KEY"))
+    #expect(!text.stdout.contains("from-env"))
+  }
+
   @Test func clearRemovesTheKey() async {
     let rig = CLIRig()
     await rig.summaryKeys.setToken("sk")

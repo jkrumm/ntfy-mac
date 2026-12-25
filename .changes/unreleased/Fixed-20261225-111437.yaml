@@ -1,0 +1,3 @@
+kind: Fixed
+body: config summary-key no longer reports a key as stored when it only comes from NTFY_SUMMARY_KEY.
+time: 2026-12-25T11:14:37.58749+01:00

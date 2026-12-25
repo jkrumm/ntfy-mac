@@ -46,6 +46,14 @@ actor HistoryFollower {
     }
   }
 
+  /// Rows already shown; they never count as new.
+  func markSeen(_ entries: [StoredMessage]) {
+    for entry in entries {
+      seen[Key(topic: entry.message.topic, id: entry.message.id)] = entry.message.time
+      watermark = max(watermark, entry.message.time)
+    }
+  }
+
   /// How many ids are remembered; bounded by the window.
   var seenCount: Int { seen.count }
 

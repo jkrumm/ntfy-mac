@@ -32,7 +32,7 @@ enum ProcessExit: Int32, CaseIterable {
     switch error {
     case .unauthorized: self = .auth
     case .serverUnreachable: self = .serverUnreachable
-    case .appUnavailable, .permissionDenied: self = .appUnavailable
+    case .appUnavailable, .appTimedOut, .permissionDenied: self = .appUnavailable
     case .invalidTopic: self = .usage
     case .rateLimited, .redirected, .insecureServer, .invalidResponse, .storage: self = .runtime
     }

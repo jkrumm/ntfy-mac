@@ -39,7 +39,7 @@ public struct NtfyServerTester: ServerTesting {
     case .rateLimited: .invalid(reason: "The server is limiting requests; try again in a minute.")
     case .invalidResponse(let detail):
       .invalid(reason: "This does not look like an ntfy server (\(detail)).")
-    case .invalidTopic, .appUnavailable, .permissionDenied, .storage:
+    case .invalidTopic, .appUnavailable, .appTimedOut, .permissionDenied, .storage:
       .invalid(reason: "The test failed: \(error).")
     }
   }

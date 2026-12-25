@@ -15,6 +15,8 @@ public enum NtfyError: Error, Sendable, Hashable {
   case invalidTopic(String)
   /// The menu bar app is not running or not reachable over its socket.
   case appUnavailable
+  /// The app is listening but did not answer in time.
+  case appTimedOut
   /// A system permission (notifications, Keychain) is missing.
   case permissionDenied
   /// The server or a peer sent something we cannot interpret.

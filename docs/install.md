@@ -58,7 +58,7 @@ Nothing to reconfigure. Install 2.0 over the old version (any of the methods abo
 ```bash
 ntfy-mac update               # the app opens its update prompt (Homebrew cask, curl and manual installs)
 ntfy-mac update --check       # look for a newer release without installing it
-ntfy-mac uninstall            # removes config, history, state and the token
+ntfy-mac uninstall            # removes config, history, state, the token and the summary API key
 ```
 
 `ntfy-mac uninstall` leaves the app itself. Remove it with `brew uninstall --cask ntfy-mac`, or delete `NtfyMac.app` and the `~/.local/bin/ntfy-mac` link for a curl or manual install.

@@ -26,6 +26,7 @@ import Testing
   @Test func yesRemovesEverythingIncludingTheToken() async throws {
     let rig = CLIRig()
     try populate(rig)
+    await rig.summaryKeys.setToken("sk")
     let result = await rig.run("uninstall", "--yes", "--json")
     #expect(result.exit == .success)
     let paths = rig.paths
@@ -34,6 +35,9 @@ import Testing
     }
     #expect(!FileManager.default.fileExists(atPath: paths.configDirectory.path))
     #expect(await rig.secrets.token() == nil)
+    #expect(await rig.summaryKeys.token() == nil)
+    let removed = try #require(try result.json()["removed"] as? [String])
+    #expect(removed.contains("summary API key (Keychain)"))
     let removeApp = try #require(try result.json()["removeApp"] as? [String])
     #expect(removeApp.contains("brew uninstall --cask ntfy-mac"))
   }

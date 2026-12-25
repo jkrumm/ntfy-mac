@@ -20,6 +20,11 @@ struct TailCommand: CLICommand {
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let start = environment.clock.now()
     let feed = environment.historyFeed()
+    // Prime first: what is in the window now is old, shown or not. A row stored between this and
+    // the fetch below is either listed there (and marked seen) or reported by the follower.
+    let follower = HistoryFollower(
+      feed: feed, filter: filter.query(now: start), clock: environment.clock, start: start)
+    if follow { _ = try await follower.poll() }
     let initial: [StoredMessage]
     if let inbox = try await feed.inbox() {
       initial = try await filter.fetch(inbox, now: start)
@@ -28,9 +33,7 @@ struct TailCommand: CLICommand {
     }
     for entry in initial.reversed() { out.record(MessageView(entry)) }
     guard follow else { return }
-    let follower = HistoryFollower(
-      feed: feed, filter: filter.query(now: start), clock: environment.clock, start: start,
-      seed: initial)
+    await follower.markSeen(initial)
     try await environment.runUntilInterrupted {
       try await follower.follow { out.record(MessageView($0)) }
     }

@@ -1,0 +1,3 @@
+kind: Fixed
+body: uninstall now also removes the summary API key from the Keychain.
+time: 2026-12-25T11:20:07.63+01:00

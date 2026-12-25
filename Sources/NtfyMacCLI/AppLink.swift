@@ -6,7 +6,8 @@ import NtfyPlatform
 
 /// The CLI's channel to the running app: sends a request over the socket and, when nobody
 /// listens, launches the enclosing `NtfyMac.app` through LaunchServices and retries for a
-/// bounded time. Every failure to reach the app is `NtfyError.appUnavailable`.
+/// bounded time. Every failure to reach the app is `NtfyError.appUnavailable`, except one that
+/// listens and does not answer in time, which is `NtfyError.appTimedOut` (same code and exit).
 struct AppLink: Sendable {
   /// Opens the app bundle; false when it could not be launched.
   typealias Launcher = @Sendable (URL) async -> Bool
@@ -17,11 +18,14 @@ struct AppLink: Sendable {
   private let launchTimeout: Duration
   private let clock: any NtfyCore.Clock
   private let client: IPCClient
+  /// An update check answers only after the app's own probe (20 s) is done.
+  private let updateCheckClient: IPCClient
 
   init(
     socket: URL = AppLink.defaultSocket, app: URL? = AppBundle.enclosing(),
     launch: @escaping Launcher = AppLink.openWithLaunchServices,
     launchTimeout: Duration = .seconds(10), responseTimeout: Duration = .seconds(10),
+    updateCheckTimeout: Duration = .seconds(30),
     clock: any NtfyCore.Clock = SystemClock()
   ) {
     self.socket = socket
@@ -30,6 +34,7 @@ struct AppLink: Sendable {
     self.launchTimeout = launchTimeout
     self.clock = clock
     client = IPCClient(path: socket, responseTimeout: responseTimeout)
+    updateCheckClient = IPCClient(path: socket, responseTimeout: updateCheckTimeout)
   }
 
   static var defaultSocket: URL {
@@ -45,7 +50,7 @@ struct AppLink: Sendable {
   /// read-only callers like `doctor`.
   func send(_ request: Request, launch: Bool = true) async throws(NtfyError) -> Response {
     do throws(IPCError) {
-      return try await client.send(request)
+      return try await client(for: request).send(request)
     } catch .appNotRunning {
       guard launch else { throw .appUnavailable }
       return try await launchAndRetry(request)
@@ -63,7 +68,7 @@ struct AppLink: Sendable {
     var notReady: Response?
     while clock.now() < deadline {
       do throws(IPCError) {
-        let response = try await client.send(request)
+        let response = try await client(for: request).send(request)
         guard response.code == .appUnavailable else { return response }
         notReady = response
       } catch .appNotRunning {
@@ -78,14 +83,19 @@ struct AppLink: Sendable {
     return notReady
   }
 
+  private func client(for request: Request) -> IPCClient {
+    request.update?.check == true ? updateCheckClient : client
+  }
+
   private static func map(_ error: IPCError) -> NtfyError {
     switch error {
     case .unsupportedProtocolVersion(let version):
       .invalidResponse("the app speaks protocol \(version); update ntfy-mac")
     case .malformedFrame, .frameTooLarge:
       .invalidResponse("the app sent a malformed response")
-    case .pathTooLong, .appNotRunning, .alreadyRunning, .timedOut, .connectionClosed, .cancelled,
-      .system:
+    case .timedOut:
+      .appTimedOut
+    case .pathTooLong, .appNotRunning, .alreadyRunning, .connectionClosed, .cancelled, .system:
       .appUnavailable
     }
   }

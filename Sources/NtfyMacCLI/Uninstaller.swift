@@ -28,6 +28,7 @@ struct Uninstaller {
   let paths: CLIPaths
   let secrets: any SecretStore
   let app: any AppControlling
+  let summaryKeys: any SecretStore
 
   var items: [Item] {
     [
@@ -56,6 +57,12 @@ struct Uninstaller {
       removed.append("access token (Keychain)")
     } catch {
       failed.append("Keychain token: \(error.cliMessage)")
+    }
+    do {
+      try await summaryKeys.deleteToken()
+      removed.append("summary API key (Keychain)")
+    } catch {
+      failed.append("Keychain summary key: \(error.cliMessage)")
     }
     return Report(
       removed: removed, failed: failed,

@@ -64,7 +64,7 @@ extension NtfyError {
     case .redirected: "redirected"
     case .insecureServer: "insecure-server"
     case .invalidTopic: "invalid-topic"
-    case .appUnavailable: "app-unavailable"
+    case .appUnavailable, .appTimedOut: "app-unavailable"
     case .permissionDenied: "permission-denied"
     case .invalidResponse: "invalid-response"
     case .storage: "storage"
@@ -81,6 +81,8 @@ extension NtfyError {
     case .insecureServer: "Refusing to send the token over plain http; use an https server URL."
     case .invalidTopic(let name): "Invalid topic name: \(name)"
     case .appUnavailable: "The ntfy-mac app is not running. Start it with: ntfy-mac start"
+    case .appTimedOut:
+      "The ntfy-mac app did not answer in time. It is busy or hung; try again, or quit and reopen it."
     case .permissionDenied: "A system permission is missing. Run: ntfy-mac doctor"
     case .invalidResponse(let detail): "Unexpected response: \(detail)"
     case .storage(let detail): detail

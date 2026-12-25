@@ -68,7 +68,7 @@ ntfy-mac wait --topic approvals --match '/^(yes|no)/i' --timeout 600 --json
 - [`ntfy-mac sounds [<filter>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-sounds): Preview the notification sounds.
 - [`ntfy-mac logs [--error] [--follow] [--last <duration>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-logs): Show the app's log from the unified log.
 - [`ntfy-mac update [--check]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-update): Update ntfy-mac to the latest release (the app's own updater).
-- [`ntfy-mac uninstall [--yes]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-uninstall): Remove ntfy-mac's config, history, state and token.
+- [`ntfy-mac uninstall [--yes]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-uninstall): Remove ntfy-mac's config, history, state, token and summary key.
 - [`ntfy-mac version`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-version): Print the version.
 - [`ntfy-mac start`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-start): Start the ntfy-mac app if it is not running.
 - [`ntfy-mac status [--require-running]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-status): Show the connection, pause, permissions and history counts.

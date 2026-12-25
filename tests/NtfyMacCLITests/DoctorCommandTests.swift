@@ -5,6 +5,11 @@ import Testing
 
 @testable import NtfyMacCLI
 
+private struct UnreadableTeamPins: TeamPinStoring {
+  func recorded() throws(NtfyError) -> String? { throw .storage("cannot read team-pin") }
+  func record(_ teamID: String) throws(NtfyError) {}
+}
+
 @Suite struct DoctorCommandTests {
   private func checks(_ result: RunResult) throws -> [String: String] {
     let list = try #require(try result.json()["checks"] as? [[String: Any]])
@@ -92,6 +97,24 @@ import Testing
     #expect(result.exit == .success)
     #expect(try checks(result)["test"] == "ok")
     #expect(await rig.app.commands().filter { $0 == .notify }.count == 1)
+  }
+
+  @Test func sendTestSaysWhenAPauseHoldsTheNotificationBack() async throws {
+    let rig = CLIRig()
+    await rig.app.reply(
+      to: .notify,
+      with: .success(id: "1", result: ResultPayload(notify: NotifyResult(posted: false))))
+    let result = await rig.run("doctor", "--send-test", "--json")
+    #expect(result.exit == .success)
+    #expect(try checks(result)["test"] == "warn")
+  }
+
+  @Test func anUnreadableTeamPinWarns() async throws {
+    var rig = CLIRig()
+    rig.adjust = { $0.teamPins = UnreadableTeamPins() }
+    let result = await rig.run("doctor", "--json")
+    #expect(result.exit == .success)
+    #expect(try checks(result)["update"] == "warn")
   }
 
   @Test func anAppThatIsDownFailsWithFourAndIsNeverLaunched() async throws {

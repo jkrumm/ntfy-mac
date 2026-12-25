@@ -152,6 +152,25 @@ extension FakeClock {
     #expect(await launches.count == 0)
   }
 
+  @Test func onlyAnUpdateCheckWaitsLongerAndAHungAppIsNamed() async throws {
+    defer { cleanup() }
+    let server = IPCServer(path: socket) { request in
+      try? await Task.sleep(for: .milliseconds(600))
+      return .success(id: request.id)
+    }
+    try server.start()
+    let link = AppLink(
+      socket: socket, app: app, launch: { _ in true }, responseTimeout: .milliseconds(100),
+      updateCheckTimeout: .seconds(60))
+    let check = Request(id: "2", command: .update, update: UpdatePayload(check: true))
+    #expect(try await link.send(check).status == .success)
+    await #expect(throws: NtfyError.appTimedOut) { try await link.send(ping) }
+    #expect(NtfyError.appTimedOut.cliMessage.contains("did not answer in time"))
+    #expect(NtfyError.appTimedOut.code == NtfyError.appUnavailable.code)
+    #expect(ProcessExit(error: NtfyError.appTimedOut) == .appUnavailable)
+    await server.stop()
+  }
+
   @Test func noEnclosingAppMeansUnavailable() async {
     let link = AppLink(socket: socket, app: nil, launch: { _ in true })
     await #expect(throws: NtfyError.appUnavailable) { try await link.send(ping) }

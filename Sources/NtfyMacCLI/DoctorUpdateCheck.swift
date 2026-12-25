@@ -5,7 +5,13 @@ extension DoctorChecks {
   /// Who updates this copy, and whether the app's updater can: install channel, signature, the
   /// pinned Team ID. Reads only; the app records the pin.
   func updateCheck() -> DoctorCheck {
-    let recorded = try? environment.teamPins.recorded()
+    let recorded: String?
+    do throws(NtfyError) {
+      recorded = try environment.teamPins.recorded()
+    } catch {
+      return DoctorCheck(
+        "update", .warn, "Cannot read the recorded Team ID", detail: error.cliMessage)
+    }
     let eligibility = UpdateEligibility.evaluate(
       channel: InstallChannel.detect(executablePath: environment.executablePath),
       disabled: environment.variables["NTFY_MAC_NO_SELF_UPDATE"] == "1",

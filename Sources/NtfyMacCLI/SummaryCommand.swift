@@ -126,9 +126,13 @@ struct ConfigSummaryKeyCommand: CLICommand {
   @OptionGroup var output: OutputOptions
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
-    let stored = try await environment.summaryKeys.token() != nil
-    out.result(
-      SummaryKeyReport(stored: stored), text: stored ? "A key is stored." : "No key stored.")
+    let override = environment.summaryKeys as? EnvironmentSecretStore
+    let stored = try await (override?.base ?? environment.summaryKeys).token() != nil
+    var text = stored ? "A key is stored." : "No key stored."
+    if override?.override?.isEmpty == false {
+      text += " This run uses the key from NTFY_SUMMARY_KEY."
+    }
+    out.result(SummaryKeyReport(stored: stored), text: text)
   }
 }
 

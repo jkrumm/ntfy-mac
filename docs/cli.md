@@ -83,7 +83,7 @@ Everything the History window does to a message has a command. A test fails when
 | [`ntfy-mac sounds`](#ntfy-mac-sounds) | Preview the notification sounds. |
 | [`ntfy-mac logs`](#ntfy-mac-logs) | Show the app's log from the unified log. |
 | [`ntfy-mac update`](#ntfy-mac-update) | Update ntfy-mac to the latest release (the app's own updater). |
-| [`ntfy-mac uninstall`](#ntfy-mac-uninstall) | Remove ntfy-mac's config, history, state and token. |
+| [`ntfy-mac uninstall`](#ntfy-mac-uninstall) | Remove ntfy-mac's config, history, state, token and summary key. |
 | [`ntfy-mac version`](#ntfy-mac-version) | Print the version. |
 | [`ntfy-mac start`](#ntfy-mac-start) | Start the ntfy-mac app if it is not running. |
 | [`ntfy-mac status`](#ntfy-mac-status) | Show the connection, pause, permissions and history counts. |
@@ -825,7 +825,7 @@ ntfy-mac update --check --json
 
 ## `ntfy-mac uninstall`
 
-Remove ntfy-mac's config, history, state and token.
+Remove ntfy-mac's config, history, state, token and summary key.
 
 ```
 ntfy-mac uninstall [--yes]

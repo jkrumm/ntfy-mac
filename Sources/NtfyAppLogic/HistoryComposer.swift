@@ -61,7 +61,7 @@ public enum ComposerErrorText {
       "The server's answer made no sense. The message may or may not have arrived."
     case .storage(let detail):
       "The settings could not be read: \(detail)"
-    case .appUnavailable, .permissionDenied:
+    case .appUnavailable, .appTimedOut, .permissionDenied:
       "The message could not be sent."
     }
   }

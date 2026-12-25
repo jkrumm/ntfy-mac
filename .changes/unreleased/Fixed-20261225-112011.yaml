@@ -1,0 +1,3 @@
+kind: Fixed
+body: tail --follow no longer prints earlier messages as new ones.
+time: 2026-12-25T11:20:11.000978+01:00

@@ -1,6 +1,7 @@
 import Foundation
 import NtfyCore
 import NtfyIPC
+import NtfyTesting
 import Testing
 
 @testable import NtfyMacCLI
@@ -22,6 +23,28 @@ import Testing
     await rig.add("builds", id: "b1", body: "build passed", priority: 2, age: 100, tags: ["ok"])
     await rig.add("builds", id: "b2", body: "build failed", priority: 4, age: 10)
     return rig
+  }
+
+  // MARK: tail --follow
+
+  @Test func followDoesNotPrintOlderRowsOfTheWindowAsNew() async throws {
+    var rig = CLIRig()
+    for (id, age) in [("r1", 30.0), ("r2", 20.0), ("r3", 10.0)] {
+      await rig.add("alerts", id: id, age: age)
+    }
+    let clock = rig.clock
+    rig.adjust = { environment in
+      environment.runUntilInterrupted = { body in
+        let task = Task { try await body() }
+        // Parked on the clock: the first poll is done.
+        _ = await eventually(timeout: .seconds(120)) { clock.sleeperCount > 0 }
+        task.cancel()
+        _ = try? await task.value
+      }
+    }
+    let result = await rig.run("tail", "--limit", "1", "--follow")
+    #expect(result.stdoutLines.count == 1, "\(result.stdout)")
+    #expect(result.stdout.contains("r3"))
   }
 
   // MARK: ls

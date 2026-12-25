@@ -66,7 +66,8 @@ public enum ConnectionSummary: Sendable, Hashable {
     case .insecureServer: "A token needs an https server"
     case .invalidTopic: "A topic name is not accepted by the server"
     case .permissionDenied: "Permission denied"
-    case .serverUnreachable, .rateLimited, .appUnavailable, .invalidResponse, .storage:
+    case .serverUnreachable, .rateLimited, .appUnavailable, .appTimedOut, .invalidResponse,
+      .storage:
       "The connection stopped"
     }
   }

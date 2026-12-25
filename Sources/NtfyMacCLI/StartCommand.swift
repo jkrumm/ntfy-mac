@@ -19,7 +19,7 @@ struct StartCommand: CLICommand {
     do {
       _ = try await environment.app.send(ping, launch: false)
       out.result(Report(running: true, started: false), text: "ntfy-mac is already running.")
-    } catch .appUnavailable {
+    } catch let error where error == .appUnavailable || error == .appTimedOut {
       out.note("Starting the ntfy-mac app...")
       _ = try await environment.app.send(ping, launch: true)
       out.result(Report(running: true, started: true), text: "ntfy-mac started.")

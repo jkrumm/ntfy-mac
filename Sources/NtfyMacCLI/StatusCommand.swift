@@ -57,7 +57,7 @@ struct StatusCommand: CLICommand {
       let request = Request(id: UUID().uuidString, command: .status)
       let response = try await environment.app.send(request, launch: false)
       return try response.requireSuccess()?.status
-    } catch NtfyError.appUnavailable {
+    } catch NtfyError.appUnavailable, NtfyError.appTimedOut {
       return nil
     } catch {
       out.note("Could not read the app's status: \(ErrorReport(error).message)")

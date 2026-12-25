@@ -125,7 +125,8 @@ extension SettingsModel {
     case .redirected: "The endpoint redirected; the key is never sent to another address."
     case .insecureServer: "A plain http endpoint would send the key unprotected."
     case .invalidResponse(let detail): "Unexpected answer: \(detail)"
-    case .invalidTopic, .appUnavailable, .permissionDenied, .storage: "The test failed: \(error)."
+    case .invalidTopic, .appUnavailable, .appTimedOut, .permissionDenied, .storage:
+      "The test failed: \(error)."
     }
   }
 }

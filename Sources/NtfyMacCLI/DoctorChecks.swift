@@ -219,6 +219,9 @@ struct DoctorChecks {
           "test", .fail, response.message ?? "The app could not post",
           exit: denied ? .appUnavailable : .runtime)
       }
+      guard response.result?.notify?.posted != false else {
+        return DoctorCheck("test", .warn, "Test notification held back: notifications are paused")
+      }
       return DoctorCheck("test", .passed, "Test notification posted")
     } catch {
       return .failure("test", error, "Could not reach the app")
