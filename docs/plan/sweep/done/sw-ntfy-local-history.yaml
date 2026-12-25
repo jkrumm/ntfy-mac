@@ -1,7 +1,9 @@
 title: "The command line sees the messages the app stores before a server is set up"
 kind: bug
 prio: 10
-after: [sw-ntfy-cli-config-truth, sw-ntfy-digest-window]
+after: [ sw-ntfy-cli-config-truth, sw-ntfy-digest-window ]
+issue: 11200
+outcome: done
 facts:
   why: |-
     notify works without a server and the app lists the message, but ls prints an empty list, status counts 0 and wait can only time out.
