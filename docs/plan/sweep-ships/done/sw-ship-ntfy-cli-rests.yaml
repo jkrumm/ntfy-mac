@@ -7,6 +7,8 @@ paths:
   - Sources/NtfyMacCLI/Uninstaller.swift
   - Sources/NtfyPlatform/KeychainSecretStore.swift
   - docs/cli.md
+issue: 11248
+outcome: done
 facts:
   why: |-
     Rests of the rows sw-ntfy-cli-config-truth and sw-ntfy-cli-truth.
