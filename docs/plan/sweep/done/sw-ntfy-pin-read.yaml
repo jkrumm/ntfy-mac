@@ -1,6 +1,8 @@
 title: "A team pin that cannot be read is never written over"
 kind: bug
 prio: 20
+issue: 10849
+outcome: done
 facts:
   why: |-
     The updater pins the signing team of the first run and refuses another. When the pin file exists but cannot be read, the app treats it as missing and writes the team of the running copy over it, which undoes the check.
