@@ -1,8 +1,10 @@
 title: "A message cleared or deleted during a gap is not announced after it"
 kind: bug
 prio: 20
-after: [sw-ntfy-ci-jobs]
-seat: {tier: opus, effort: medium, why: "Seat: opus because events must apply in order, and a message can be deleted and sent again"}
+after: [ sw-ntfy-ci-jobs ]
+seat: { tier: opus, effort: medium, why: "Seat: opus because events must apply in order, and a message can be deleted and sent again" }
+issue: 10838
+outcome: done
 facts:
   why: |-
     After a connection gap the app polls what it missed but keeps only messages. A delete or clear in that gap is lost when a newer message follows it: the withdrawn message is announced, or an older one stays unread and rings again.
