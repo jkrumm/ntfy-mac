@@ -17,7 +17,7 @@ facts:
     8. The fragment gate reads a deleted fragment beside a similar new one as a rename and turns red (scripts/check-fragment.sh:43). The five other repos with this script pass --no-renames.
   change: |-
     1. In scripts/sign.sh submit without --wait, print the id and the resume command, then wait for that id with the timeout. Fail when no id comes back. The way walkingpad-mac/scripts/sign.sh:65-75 does it.
-    2. scripts/apple-slot.sh ends in exec factory slot run --name "${APPLE_SLOT_NAME:-ntfy-mac-apple}" -- "$@". Delete scripts/apple-slot.test.sh with its target and the sentence in the docs.
+    2. scripts/apple-slot.sh ends in exec factory slot run --name "${APPLE_SLOT_NAME:-ntfy-mac-apple}" -- "$@". Delete the log sentence in the docs and the log assertions of scripts/apple-slot.test.sh; keep the test and its target for the step names (default name, exit 75, bare command, every Makefile name ends in -apple) and reword its comments.
     3. Never remove the folder. Delete only files named <surface>-<state>-<light|dark>-<WxH>.png, and none when SNAP_ONLY is set. The default folder still holds no old image after a full run.
     4. Write two backslashes in the source so sed receives `\(` and `\)`; check against a sample Authority line.
     5. Before the # skip, break at a line matching the scissors pattern (^# -+ >8 -+). Header and length rules unchanged.
