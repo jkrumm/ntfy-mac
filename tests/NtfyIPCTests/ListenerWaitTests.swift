@@ -5,6 +5,13 @@ import Testing
 
 @testable import NtfyIPC
 
+/// A class, because the Swift of the hosted CI refuses a task closure that captures a local `Atomic`.
+private final class Flag: Sendable {
+  private let value = Atomic(false)
+  var isSet: Bool { value.load(ordering: .sequentiallyConsistent) }
+  func set() { value.store(true, ordering: .sequentiallyConsistent) }
+}
+
 /// How the server waits for a connection: no timer, and an end as soon as `stop` cancels it.
 @Suite struct ListenerWaitTests {
   @Test func theListenerWaitEndsOnlyWithAConnection() async throws {
@@ -13,15 +20,14 @@ import Testing
     let socket = directory.appending(path: "app.sock", directoryHint: .notDirectory)
     let listener = try listeningSocket(socket)
     defer { close(listener) }
-    let returned = Atomic(false)
+    let returned = Flag()
     try await withThrowingTaskGroup(of: Void.self) { group in
       group.addTask {
         await POSIXSocket.waitForConnection(listener)
-        returned.store(true, ordering: .sequentiallyConsistent)
+        returned.set()
       }
       try await Task.sleep(for: .milliseconds(400))
-      let endedByItself = returned.load(ordering: .sequentiallyConsistent)
-      #expect(!endedByItself)
+      #expect(!returned.isSet)
       let client = try POSIXSocket.makeSocket()
       defer { close(client) }
       #expect(try POSIXSocket.connect(client, to: socket.path) == 0)
