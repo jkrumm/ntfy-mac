@@ -1,6 +1,8 @@
 title: "CI starts a Mac only for a push that a Mac can judge"
 kind: chore
 prio: 30
+issue: 10835
+outcome: done
 facts:
   why: |-
     22 of the last 33 pushes changed nothing the app build reads, and 9 changed only prose. Each of them asked for two hosted Macs, and four runs went red only because no Mac was free. The snapshot code is compiled by no job, although the Makefile says so.
