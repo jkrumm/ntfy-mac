@@ -297,7 +297,8 @@ public actor DeliveryService: Delivering {
     timers.cancel(identifier: identifier)
   }
 
-  func currentConfig() async -> Config {
+  /// The config delivery acts on: the file, or the last one that loaded while it is broken.
+  public func currentConfig() async -> Config {
     do throws(NtfyError) {
       let config = try await configStore.loadChecked()
       lastGoodConfig = config

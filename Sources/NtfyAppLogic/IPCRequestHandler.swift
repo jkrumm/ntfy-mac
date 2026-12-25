@@ -57,18 +57,19 @@ public struct IPCRequestHandler: Sendable {
   // MARK: Reads
 
   private func status(_ request: Request) async -> Response {
-    let connection = await pipeline()?.supervisor?.currentStatus ?? .stopped
+    let handles = await pipeline()
+    let connection = await handles?.supervisor?.currentStatus ?? .stopped
+    let stored = await currentConfig(handles)
     let result = StatusResult(
-      connection: connection.ipcName, pausedUntil: await activePause(),
+      connection: connection.ipcName, pausedUntil: activePause(in: stored),
       appVersion: Version.current, permission: await permissions.current().summary,
-      meeting: await meetingSummary())
+      meeting: await meetingSummary(stored.meeting))
     return .success(id: request.id, result: ResultPayload(status: result))
   }
 
   /// What holds notifications back now because of a meeting: the override or, with the mode on,
   /// the detection.
-  private func meetingSummary() async -> MeetingSummary {
-    let settings = (try? await config.load().meeting) ?? MeetingSettings()
+  private func meetingSummary(_ settings: MeetingSettings) async -> MeetingSummary {
     let now = clock.now()
     let state = settings.effectiveState(detected: await meeting?.current() ?? .inactive, at: now)
     return MeetingSummary(
@@ -81,9 +82,20 @@ public struct IPCRequestHandler: Sendable {
     return .success(id: request.id, result: ResultPayload(permission: summary))
   }
 
-  private func activePause() async -> Date? {
-    guard let until = try? await config.load().pausedUntil, until > clock.now() else { return nil }
-    return until
+  /// The config delivery acts on, which keeps the last good one while the file is broken. The
+  /// file itself is read only while no pipeline runs.
+  private func currentConfig(_ handles: PipelineHandles?) async -> Config {
+    if let handles { return await handles.delivery.currentConfig() }
+    do throws(NtfyError) {
+      return try await config.load()
+    } catch {
+      log("config not read: \(error)")
+      return Config()
+    }
+  }
+
+  private func activePause(in stored: Config) -> Date? {
+    stored.pausedUntil.flatMap { $0 > clock.now() ? $0 : nil }
   }
 
   // MARK: Actions
@@ -111,14 +123,14 @@ public struct IPCRequestHandler: Sendable {
         id: request.id, code: .permissionDenied,
         message: "notifications are not allowed for ntfy-mac; see `ntfy-mac doctor`")
     }
-    guard let messages = await pipeline()?.messages else { return unavailable(request) }
-    let paused = await activePause() != nil
+    guard let handles = await pipeline() else { return unavailable(request) }
+    let paused = activePause(in: await currentConfig(handles)) != nil
     let message = NtfyMessage(
       id: "local-\(UUID().uuidString.lowercased())", topic: Self.localTopic, time: clock.now(),
       title: accepted.title, body: payload.body, priority: Priority(clamping: payload.priority),
       tags: payload.tags, click: payload.clickURL)
     do throws(NtfyError) {
-      try await messages.post(message, dismissAfter: accepted.dismissAfter)
+      try await handles.messages.post(message, dismissAfter: accepted.dismissAfter)
     } catch {
       return internalError(request, "notify", error)
     }

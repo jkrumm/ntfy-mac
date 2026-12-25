@@ -52,6 +52,8 @@ public final class AppModel {
   @ObservationIgnored private var pipelineTasks: [Task<Void, Never>] = []
   @ObservationIgnored private var expiry: Task<Void, Never>?
   @ObservationIgnored private var presentingExpiry: Task<Void, Never>?
+  /// The last config that loaded; it stands in while the file is broken, as in delivery.
+  @ObservationIgnored private var lastGoodConfig = Config()
 
   public init(
     source: any PipelineSource, meeting: any MeetingStateProviding, config: any ConfigStore,
@@ -184,13 +186,13 @@ public final class AppModel {
   }
 
   private func reload() async {
-    let until = await activePause()
+    let stored = await readConfig()
+    let until = stored.pausedUntil.flatMap { $0 > clock.now() ? $0 : nil }
     pausedUntil = until
     scheduleExpiry(of: until)
-    await readMeeting()
+    apply(stored.meeting)
     guard let inbox = handles?.inbox else { return }
     do throws(NtfyError) {
-      let stored = try await config.load()
       let hidden = stored.hiddenFromAll
       let rows = try await inbox.entries(HistoryQuery(limit: recentLimit, excludingTopics: hidden))
       let unread = try await inbox.entries(
@@ -217,14 +219,13 @@ public final class AppModel {
     permission = await permissions.current()
   }
 
-  private func activePause() async -> Date? {
+  private func readConfig() async -> Config {
     do throws(NtfyError) {
-      let stored = try await config.load().pausedUntil
-      return stored.flatMap { $0 > clock.now() ? $0 : nil }
+      lastGoodConfig = try await config.loadChecked()
     } catch {
-      log("config not read: \(error)")
-      return pausedUntil
+      log("config not read, keeping the last good one: \(error)")
     }
+    return lastGoodConfig
   }
 
   /// Re-reads when a timed pause ends, so the menu does not show a pause that is over.
@@ -241,17 +242,12 @@ public final class AppModel {
 }
 
 extension AppModel {
-  /// Re-reads the meeting mode and the override from the config, and arms the end of a timed
-  /// override.
-  func readMeeting() async {
-    do throws(NtfyError) {
-      var settings = try await config.load().meeting
-      settings.presentingUntil = settings.presentingUntil.flatMap { $0 > clock.now() ? $0 : nil }
-      meetingSettings = settings
-      schedulePresentingExpiry(of: settings.presentingUntil)
-    } catch {
-      log("config not read: \(error)")
-    }
+  /// Takes over the meeting mode and the override, and arms the end of a timed override.
+  private func apply(_ stored: MeetingSettings) {
+    var settings = stored
+    settings.presentingUntil = settings.presentingUntil.flatMap { $0 > clock.now() ? $0 : nil }
+    meetingSettings = settings
+    schedulePresentingExpiry(of: settings.presentingUntil)
   }
 
   private func schedulePresentingExpiry(of until: Date?) {

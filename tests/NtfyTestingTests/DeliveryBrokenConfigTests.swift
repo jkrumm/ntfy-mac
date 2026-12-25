@@ -3,29 +3,9 @@ import NtfyCore
 import NtfyTesting
 import Testing
 
-/// Behaves like `FileConfigStore` once the file is broken: `load` answers with an empty config,
-/// `loadChecked` throws.
-private actor BreakableConfigStore: ConfigStore {
-  private var config = Config.withoutTimers
-  private var broken = false
-
-  func breakFile() { broken = true }
-
-  func load() -> Config { broken ? Config() : config }
-
-  func loadChecked() throws(NtfyError) -> Config {
-    if broken { throw .storage("config.json is not valid JSON") }
-    return config
-  }
-
-  func save(_ config: Config) { self.config = config }
-
-  func update(_ change: @Sendable (inout Config) -> Void) { change(&config) }
-}
-
 @Suite struct DeliveryBrokenConfigTests {
   private let rig = DeliveryRig()
-  private let store = BreakableConfigStore()
+  private let store = InMemoryConfigStore(.withoutTimers)
   private let service: DeliveryService
 
   init() {

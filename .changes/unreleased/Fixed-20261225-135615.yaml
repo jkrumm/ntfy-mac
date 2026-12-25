@@ -1,0 +1,3 @@
+kind: Fixed
+body: With a broken config file, the menu and `ntfy-mac status` still show the pause that holds messages, and `ntfy-mac notify` no longer reports a held message as posted.
+time: 2026-12-25T13:56:15.568003+01:00
