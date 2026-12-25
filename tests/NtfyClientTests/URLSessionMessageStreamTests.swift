@@ -5,6 +5,12 @@ import Testing
 
 @testable import NtfyClient
 
+extension StreamEvent {
+  fileprivate var body: String? {
+    if case .message(let message) = self { message.body } else { nil }
+  }
+}
+
 @Suite struct URLSessionMessageStreamTests {
   private static func line(_ id: String) -> String {
     #"{"id":"\#(id)","time":1,"event":"message","topic":"t","message":"m"}"#
@@ -109,6 +115,19 @@ import Testing
     #expect(outcome.ids == ["1", "2"])
     #expect(outcome.error == nil)
     #expect(skipped.withLock { $0 } == 2)
+  }
+
+  /// U+0085 is a line end to `bytes.lines` and an ordinary character to the server's encoder.
+  @Test func onlyALineFeedEndsALine() async {
+    let body = "a\u{85}b\u{2028}c\u{2029}d"
+    let raw = #"{"id":"1","time":1,"event":"message","topic":"t","message":"\#(body)"}"#
+    #expect(Data(raw.utf8).range(of: Data([0xC2, 0x85])) != nil)
+    let skipped = Mutex(0)
+    let stub = Stub(lines: [raw, "", Self.line("2") + "\r", "\r", Self.line("3")])
+    let (outcome, _) = await run(stub) { _ in skipped.withLock { $0 += 1 } }
+    #expect(outcome.ids == ["1", "2", "3"])
+    #expect(outcome.events.first?.body == body)
+    #expect(skipped.withLock { $0 } == 0)
   }
 
   @Test func yieldsEveryKnownEventTypeAndSkipsUnknownOnes() async {

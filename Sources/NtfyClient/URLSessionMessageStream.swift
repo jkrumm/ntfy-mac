@@ -79,13 +79,13 @@ public struct URLSessionMessageStream: MessageStream {
       return Connection(bytes: bytes, response: response)
     }.pair
     try ServerResponse.validate(response, requested: request.url)
-    for try await line in bytes.lines {
+    for try await line in WireLines(bytes: bytes) {
       do {
-        if let event = try EventDecoder.decode(line: Data(line.utf8)) {
+        if let event = try EventDecoder.decode(line: Data(line)) {
           yield(event)
         }
       } catch {
-        diagnostics("skipped undecodable stream line (\(line.utf8.count) bytes)")
+        diagnostics("skipped undecodable stream line (\(line.count) bytes)")
       }
     }
   }

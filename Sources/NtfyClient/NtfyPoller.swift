@@ -46,15 +46,15 @@ public struct NtfyPoller: MessagePoller {
       diagnostics("server truncated the replay: older messages were dropped")
     }
     var events: [StreamEvent] = []
-    for try await line in bytes.lines {
+    for try await line in WireLines(bytes: bytes) {
       do {
-        guard let event = try EventDecoder.decode(line: Data(line.utf8)) else { continue }
+        guard let event = try EventDecoder.decode(line: Data(line)) else { continue }
         switch event {
         case .message, .messageDelete, .messageClear: events.append(event)
         case .open, .keepalive, .pollRequest: break
         }
       } catch {
-        diagnostics("skipped undecodable poll line (\(line.utf8.count) bytes)")
+        diagnostics("skipped undecodable poll line (\(line.count) bytes)")
       }
     }
     return events

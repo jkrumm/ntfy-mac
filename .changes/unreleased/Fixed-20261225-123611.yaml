@@ -1,0 +1,3 @@
+kind: Fixed
+body: A message that contains an unusual line character (U+0085, U+2028 or U+2029) is no longer cut in two and lost.
+time: 2026-12-25T12:36:11.1339+01:00

@@ -60,6 +60,24 @@ extension StreamEvent {
     #expect(skipped.withLock { $0 } == 1)
   }
 
+  /// U+0085 is a line end to `bytes.lines` and an ordinary character to the server's encoder.
+  @Test func onlyALineFeedEndsALine() async throws {
+    let body = "a\u{85}b\u{2028}c\u{2029}d"
+    let raw = #"{"id":"1","time":1,"event":"message","topic":"t","message":"\#(body)"}"#
+    #expect(Data(raw.utf8).range(of: Data([0xC2, 0x85])) != nil)
+    let skipped = Mutex(0)
+    let stub = Stub(lines: [raw, "", Self.line("2") + "\r", "\r", Self.line("3")])
+    let (result, _) = await poll(stub) { _ in skipped.withLock { $0 += 1 } }
+    let events = try result.get()
+    #expect(events.map(\.messageID) == ["1", "2", "3"])
+    guard case .message(let first) = events.first else {
+      Issue.record("no message: \(events)")
+      return
+    }
+    #expect(first.body == body)
+    #expect(skipped.withLock { $0 } == 0)
+  }
+
   @Test func pollDecodesActionsAttachmentAndIcon() async throws {
     let json =
       #"{"id":"1","time":1,"event":"message","topic":"t","icon":"https://e.com/i.png","#
