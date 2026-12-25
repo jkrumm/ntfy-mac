@@ -1,6 +1,8 @@
 title: "The command line names a broken config file and honours the plain-http choice"
 kind: bug
 prio: 12
+issue: 10836
+outcome: done
 facts:
   why: |-
     With a broken config.json the read commands print defaults, an empty history or "not configured" and exit 0. setup replaces the stored token before it finds that it cannot write the file, and it ignores a stored allowInsecure.
