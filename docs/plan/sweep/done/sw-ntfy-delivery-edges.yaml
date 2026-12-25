@@ -1,8 +1,10 @@
 title: "Delivery survives a clock step, a failed post and a resume without a wrong turn"
 kind: bug
 prio: 15
-after: [sw-ntfy-urgent-in-hold, sw-ntfy-digest-window]
-seat: {tier: opus, effort: medium, why: "Seat: opus because queue, timers, hold and reconcile share state in one actor"}
+after: [ sw-ntfy-urgent-in-hold, sw-ntfy-digest-window ]
+seat: { tier: opus, effort: medium, why: "Seat: opus because queue, timers, hold and reconcile share state in one actor" }
+issue: 11194
+outcome: done
 facts:
   why: |-
     A clock set back stalls all notifications for the size of the step. Resume from the menu runs the reconcile twice and skips the hold rules. A chosen dismiss time is forgotten after the first try. A failed delete is reported as "not found" or as done.
