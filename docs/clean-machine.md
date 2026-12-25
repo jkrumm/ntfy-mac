@@ -1,6 +1,6 @@
 # Clean-machine matrix
 
-Proves the install channels on a Mac that has never seen ntfy-mac: the curl installer (`install.sh`, the direct download) and the Homebrew cask, each alone and both together, on macOS 15 and 26, install and upgrade. The record is `docs/waves/PLAN.md` (Wave 7). This page is how to rerun it.
+Proves the install channels on a Mac that has never seen ntfy-mac: the curl installer (`install.sh`, the direct download) and the Homebrew cask, each alone and both together, on macOS 15 and 26, install and upgrade. The record is `docs/waves/archive/PLAN.md` (Wave 7). This page is how to rerun it.
 
 ```sh
 scripts/clean-machine/matrix.sh cells             # the cells and the base each one needs

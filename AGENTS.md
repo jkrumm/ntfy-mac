@@ -1,6 +1,6 @@
 # ntfy-mac
 
-Native macOS client for ntfy servers. The 1.x Bun/TypeScript daemon is gone (it lives in the `v1.11.0` tag). **2.0** is a native Swift rewrite built in waves; the plan, decisions and per-wave status live in `docs/waves/PLAN.md` (read it first, it is the source of truth for scope).
+Native macOS client for ntfy servers. The 1.x Bun/TypeScript daemon is gone (it lives in the `v1.11.0` tag). **2.0** is a native Swift rewrite built in waves; scope is `docs/plan/`; open items: `docs/open-items.md`; finished wave log, history only: `docs/waves/archive/PLAN.md`.
 
 ## Architecture
 
@@ -78,6 +78,6 @@ A dev ntfy server (2.36.0) runs on the HomeLab, tailnet-only, for integration te
 ## Rules
 
 - Verify library, API and runner-image facts with `/research` or the primary docs; never from memory.
-- The 1.x source is deleted; read it at the `v1.11.0` tag when an edge case needs checking. Do not carry over the known 1.x defects listed in PLAN.md.
+- The 1.x source is deleted; read it at the `v1.11.0` tag when an edge case needs checking. Do not carry over the known 1.x defects listed in `docs/waves/archive/PLAN.md`.
 - Never start dev servers; launching the GUI app is only for a task that asks for it (spikes, verification). The owner validates running apps.
 - Prose in README/docs follows the voice guide; no AI attribution anywhere.
