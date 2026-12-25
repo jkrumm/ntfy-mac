@@ -22,3 +22,4 @@ facts:
     The base moves, not the factory's readers: in a repo with a proven-tree job a skipped gate is a good answer, so they cannot treat every skip as unknown. The sweep's.
   not: |-
     Which paths need which job; release.yml.
+# First run with scripts/ci-base.sh on master: 51711447179 (ca9363a), check and app green.
