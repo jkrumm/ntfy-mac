@@ -56,7 +56,7 @@ import Testing
     await wiring.service.shutdown()
   }
 
-  @Test func aMessageClearForAShownMessageRemovesItsNotification() async {
+  @Test func aMessageClearForAShownMessageRemovesItsNotification() async throws {
     let wiring = Wiring()
     let rig = wiring.rig
     #expect(await rig.connect())
@@ -64,7 +64,7 @@ import Testing
     #expect(await wiring.poster.waitForPost(count: 1))
     rig.stream.send(.messageClear(topic: "alpha", sequenceID: "m1"))
     #expect(await rig.eventually { await wiring.poster.removed == ["alpha/m1"] })
-    let stored = await rig.history.entries(HistoryQuery()).first
+    let stored = try await rig.history.entries(HistoryQuery()).first
     #expect(stored?.isAcknowledged == true)
     await rig.supervisor.stop()
     await wiring.service.shutdown()

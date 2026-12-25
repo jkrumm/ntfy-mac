@@ -33,7 +33,9 @@ enum InFlightFate {
 ///   the user acknowledges, opens, or the server withdraws the message.
 /// - While `Config.pausedUntil` is in the future nothing is posted: messages stay unnotified in the
 ///   history, and the first moment the pause is over (its end, or the next reminder poll after
-///   the config cleared it) `reconcile` shows them under `MissedMessagePolicy`.
+///   the config cleared it) `reconcile` shows them under `MissedMessagePolicy`. When quiet hours or a
+///   meeting still hold then, only what those let through is handed over, once per ended pause
+///   (`releaseAfterPause`); the rest waits for their end.
 /// - Quiet hours (`Config.quietHours`) hold messages back the same way, except priority 5 when the
 ///   urgent bypass is on. When the window ends, `reconcile` shows what was held: as one summary
 ///   with `digest`, else individually. A manual pause that outlasts the window wins; one
@@ -104,12 +106,16 @@ public actor DeliveryService: Delivering {
   var quietHeld = false
   /// Set when a meeting held something back; the resume then summarises it as such.
   var meetingHeldBack = false
+  /// Set when a manual pause held something back, until what the remaining holds let through was
+  /// handed over once.
+  var pauseHeldBack = false
   /// Identifiers of `deliverLocal` messages, which topic settings, quiet hours
   /// and meetings do not apply to.
   /// Entries stay for the process lifetime: a handful of explicit `notify` calls.
   var localIdentifiers: Set<String> = []
   /// Auto-dismiss seconds for locally posted messages (`deliverLocal`), by notification
-  /// identifier, consumed by the post.
+  /// identifier. Like `localIdentifiers` they stay for the process lifetime: a retry, a repeat and
+  /// `reconcile` need them again.
   var dismissOverrides: [String: TimeInterval] = [:]
   var resumeTask: Task<Void, Never>?
   /// Reminders handed to the queue and not yet shown or given up on.
@@ -128,7 +134,7 @@ public actor DeliveryService: Delivering {
   public init(
     poster: any NotificationPoster, history: any HistoryStore, inbox: any HistoryInbox,
     config: any ConfigStore, clock: any Clock, minimumInterval: TimeInterval = 1.5,
-    calendar: Calendar = .current, meeting: (any MeetingStateProviding)? = nil,
+    calendar: Calendar = .autoupdatingCurrent, meeting: (any MeetingStateProviding)? = nil,
     presence: (any SystemEvents)? = nil,
     log: @escaping @Sendable (String) -> Void = { _ in },
     trace: @escaping @Sendable (String) -> Void = { _ in }

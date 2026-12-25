@@ -17,7 +17,7 @@ import Testing
     return rig
   }
 
-  @Test func allMessagesAcknowledgesEveryMessageThatNeedsIt() async {
+  @Test func allMessagesAcknowledgesEveryMessageThatNeedsIt() async throws {
     let rig = await rig()
     #expect(rig.model.pendingCount == 3)
     await rig.model.acknowledgeAll(in: .all)
@@ -26,7 +26,7 @@ import Testing
     let all = await rig.pipeline.history.unacknowledged(minPriority: .high)
     #expect(all.isEmpty)
     // A message below the minimum never needed one, so it is left alone.
-    let calm = await rig.pipeline.history.message(topic: "ci", id: "calm")
+    let calm = try await rig.pipeline.history.message(topic: "ci", id: "calm")
     #expect(calm?.isAcknowledged == false)
     rig.model.stop()
   }

@@ -6,7 +6,7 @@ extension DeliveryService {
   public func acknowledge(topic: String, id: String) async {
     let ref = MessageRef(topic: topic, id: id)
     let identifier = await identifier(for: ref)
-    forget(ref: ref, identifier: identifier)
+    forget(ref: ref)
     await recording("acknowledge \(topic)/\(id)") { () async throws(NtfyError) in
       try await inbox.acknowledge(topic: topic, id: id)
     }
@@ -40,32 +40,40 @@ extension DeliveryService {
   }
 
   /// The user deleted the message (its whole sequence) from the history: the rows are hidden and
-  /// its notification, timers and re-alerts are gone. `false` when the history does not know it.
-  public func delete(topic: String, id: String) async -> Bool {
-    guard let stored = try? await inbox.message(topic: topic, id: id) else { return false }
-    await withdraw(topic: topic, sequenceID: stored.message.sequenceID ?? stored.message.id)
+  /// its notification, timers and re-alerts are gone. `false` when the history does not know it;
+  /// throws, with the notification left alone, when the history cannot be read or written.
+  public func delete(topic: String, id: String) async throws(NtfyError) -> Bool {
+    guard let stored = try await inbox.message(topic: topic, id: id) else { return false }
+    try await hide(topic: topic, sequenceID: stored.message.sequenceID ?? stored.message.id)
     return true
   }
 
-  /// Deletes every message of the topic the way `delete` does one; returns how many went.
-  public func deleteAll(topic: String) async -> Int {
+  /// Deletes every message of the topic the way `delete` does one; returns how many went. A failed
+  /// write ends it there: what went before stays deleted.
+  public func deleteAll(topic: String) async throws(NtfyError) -> Int {
     var sequences: [String] = []
-    var offset = 0
-    while let page = try? await inbox.entries(
-      HistoryQuery(topic: topic, limit: Self.reconcileLimit, offset: offset)), !page.isEmpty
-    {
+    while true {
+      let page = try await inbox.entries(
+        HistoryQuery(topic: topic, limit: Self.reconcileLimit, offset: sequences.count))
       sequences += page.map { $0.message.sequenceID ?? $0.message.id }
-      offset += page.count
       if page.count < Self.reconcileLimit { break }
     }
-    for sequence in sequences { await withdraw(topic: topic, sequenceID: sequence) }
+    for sequence in sequences { try await hide(topic: topic, sequenceID: sequence) }
     return sequences.count
   }
 
   // MARK: Helpers
 
+  /// Withdraws the sequence for the user. The write comes first, so a failure changes nothing.
+  private func hide(topic: String, sequenceID: String) async throws(NtfyError) {
+    try await history.withdraw(topic: topic, sequenceID: sequenceID)
+    let identifier = "\(topic)/\(sequenceID)"
+    forget(identifier: identifier)
+    await poster.remove(identifiers: [identifier])
+  }
+
   /// Drops everything pending for one message: queued posts, timers, a post in flight.
-  private func forget(ref: MessageRef, identifier: String) {
+  private func forget(ref: MessageRef) {
     queue.removeAll { $0.ref == ref }
     timers.cancel(ref: ref)
     if inFlight?.ref == ref { inFlight?.fate = .withdrawn }
@@ -82,9 +90,14 @@ extension DeliveryService {
   /// (the sequence id is not part of the callback), else the message id itself.
   private func identifier(for ref: MessageRef) async -> String {
     if let identifier = timers.identifier(for: ref) { return identifier }
-    let query = HistoryQuery(topic: ref.topic, limit: Self.reconcileLimit)
-    let stored = (try? await inbox.entries(query))?.first { $0.message.id == ref.id }
-    return stored?.message.notificationIdentifier ?? "\(ref.topic)/\(ref.id)"
+    let fallback = "\(ref.topic)/\(ref.id)"
+    do throws(NtfyError) {
+      let stored = try await inbox.message(topic: ref.topic, id: ref.id)
+      return stored?.message.notificationIdentifier ?? fallback
+    } catch {
+      log("message \(fallback) not read, assuming its id names the notification: \(error)")
+      return fallback
+    }
   }
 
   private func recording(

@@ -88,7 +88,11 @@ extension HistoryModel {
   public func delete(_ key: MessageKey? = nil) async {
     guard let key = key ?? selection else { return }
     if key == selection { clearSelection() }
-    _ = await handles?.messages.delete(topic: key.topic, id: key.id)
+    do throws(NtfyError) {
+      _ = try await handles?.messages.delete(topic: key.topic, id: key.id)
+    } catch {
+      log("delete failed: \(error)")
+    }
     await refresh()
   }
 
@@ -96,8 +100,12 @@ extension HistoryModel {
   /// dropped, since the topic is gone.
   public func deleteAll(topic: String) async {
     if selection?.topic == topic { clearSelection() }
-    _ = await handles?.messages.deleteAll(topic: topic)
-    if selectedTopic == topic { selectedTopic = nil }
+    do throws(NtfyError) {
+      _ = try await handles?.messages.deleteAll(topic: topic)
+      if selectedTopic == topic { selectedTopic = nil }
+    } catch {
+      log("delete all failed: \(error)")
+    }
     await refresh()
   }
 

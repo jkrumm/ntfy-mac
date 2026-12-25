@@ -56,14 +56,14 @@ import Testing
   ]
 
   @Test(arguments: remindCases)
-  func remindSnoozesToTheChoicesTime(_ choice: RemindChoice, _ seconds: TimeInterval) async {
+  func remindSnoozesToTheChoicesTime(_ choice: RemindChoice, _ seconds: TimeInterval) async throws {
     let rig = HistoryModelRig()
     await rig.add("a")
     await rig.start()
     await rig.model.select(alerts)
     await rig.model.remind(choice)
     let expected = rig.pipeline.clock.now().addingTimeInterval(seconds)
-    #expect(await rig.pipeline.history.message(topic: "alerts", id: "a")?.remindAt == expected)
+    #expect(try await rig.pipeline.history.message(topic: "alerts", id: "a")?.remindAt == expected)
     #expect(rig.model.detail?.remindAt == expected)
     rig.model.stop()
   }
@@ -135,6 +135,18 @@ import Testing
     #expect(await rig.pipeline.poster.removed.sorted() == ["alerts/a1", "alerts/a2"])
     await rig.model.refresh()
     #expect(rig.ids() == ["b1"])
+    rig.model.stop()
+  }
+
+  @Test func aFailedDeleteAllKeepsTheMessagesAndTheFilter() async {
+    let rig = HistoryModelRig()
+    await rig.add("a")
+    await rig.start()
+    rig.model.selectedTopic = "alerts"
+    await rig.pipeline.history.setWithdrawFailure(.storage("full"))
+    await rig.model.deleteAll(topic: "alerts")
+    #expect(rig.model.selectedTopic == "alerts")
+    #expect(rig.ids() == ["a"])
     rig.model.stop()
   }
 

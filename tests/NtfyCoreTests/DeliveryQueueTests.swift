@@ -94,4 +94,10 @@ private func drainedIDs(_ queue: inout DeliveryQueue) -> [String] {
     #expect(queue.delay(at: epoch.addingTimeInterval(1.5)) == 0)
     #expect(queue.delay(at: epoch.addingTimeInterval(60)) == 0)
   }
+
+  @Test func aClockSetBackDoesNotStretchThePause() {
+    var queue = DeliveryQueue(minimumInterval: 1.5)
+    queue.recordAttempt(at: epoch)
+    #expect(queue.delay(at: epoch.addingTimeInterval(-3600)) == 0)
+  }
 }

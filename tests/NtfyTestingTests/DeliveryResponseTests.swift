@@ -9,7 +9,7 @@ import Testing
     try await rig.receive("a")
     #expect(await rig.waitForPosts(1))
     await rig.service.acknowledge(topic: "t", id: "a")
-    let stored = await rig.history.entries(HistoryQuery()).first
+    let stored = try await rig.history.entries(HistoryQuery()).first
     #expect(stored?.isAcknowledged == true)
     #expect(await rig.poster.removed == ["t/a"])
     await rig.service.shutdown()
@@ -20,7 +20,7 @@ import Testing
     try await rig.receive("a")
     #expect(await rig.waitForPosts(1))
     await rig.service.opened(topic: "t", id: "a")
-    let stored = await rig.history.entries(HistoryQuery()).first
+    let stored = try await rig.history.entries(HistoryQuery()).first
     #expect(stored?.isRead == true)
     #expect(stored?.isAcknowledged == true)
     #expect(await rig.poster.removed == ["t/a"])
@@ -81,7 +81,7 @@ import Testing
     await rig.nextSlot()
     await rig.settle()
     #expect(await rig.poster.postedIDs == ["blocker"])
-    let stored = await rig.history.entries(HistoryQuery(topic: "t")).first
+    let stored = try await rig.history.entries(HistoryQuery(topic: "t")).first
     #expect(stored?.isAcknowledged == true)
     await rig.service.shutdown()
   }
@@ -92,7 +92,7 @@ import Testing
     #expect(await rig.waitForPosts(1))
     await rig.service.clear(topic: "t", sequenceID: "s")
     #expect(await rig.poster.removed == ["t/s"])
-    let stored = await rig.history.entries(HistoryQuery()).first
+    let stored = try await rig.history.entries(HistoryQuery()).first
     #expect(stored?.isRead == true)
     #expect(stored?.isAcknowledged == true)
     await rig.service.shutdown()

@@ -44,7 +44,7 @@ import Testing
 
   @Test func seededAndPreExistingRowsAreNotNew() async throws {
     await add("old", age: 10)
-    let existing = await store.entries(HistoryQuery())
+    let existing = try await store.entries(HistoryQuery())
     let seeded = follower(seed: existing)
     #expect(try await seeded.poll().isEmpty)
     await add("fresh")

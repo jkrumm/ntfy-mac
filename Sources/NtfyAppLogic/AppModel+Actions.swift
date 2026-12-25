@@ -45,10 +45,11 @@ extension AppModel {
     await store(pausedUntil: until)
   }
 
-  /// Ends a pause and shows what was held back.
+  /// Ends a pause and shows what was held back, as far as quiet hours and meetings allow: the same
+  /// recheck a `ntfy-mac resume` causes through the config watcher.
   public func resume() async {
     await store(pausedUntil: nil)
-    await handles?.delivery.reconcile()
+    await handles?.delivery.recheckHold()
   }
 
   /// Leaves a halt or a backoff and connects now; nothing without a server.

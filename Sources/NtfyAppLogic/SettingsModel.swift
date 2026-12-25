@@ -101,7 +101,7 @@ public final class SettingsModel {
 
   public init(
     _ dependencies: Dependencies, app: AppModel, permission: NotificationPermissionFlow,
-    windows: WindowRouter, calendar: Calendar = .current,
+    windows: WindowRouter, calendar: Calendar = .autoupdatingCurrent,
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     store = dependencies.config

@@ -106,6 +106,35 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func aPostThatFailsOnceKeepsTheChosenDismissTime() async throws {
+    let rig = DeliveryRig()
+    let message = rig.message("local-1", topic: "local")
+    try await rig.history.append(message)
+    await rig.poster.failNext(1, with: .storage("boom"))
+    await rig.service.deliverLocal(message, dismissAfter: 5)
+    #expect(await rig.waitForAttempts(1))
+    await rig.nextSlot()
+    #expect(await rig.waitForPosts(1))
+    #expect(await rig.poster.posted.first?.dismissAfter == .seconds(5))
+    await rig.service.shutdown()
+  }
+
+  @Test func aReconcileKeepsTheChosenDismissTime() async throws {
+    let rig = DeliveryRig(config: Config(dismiss: [3: 60], reAlert: false))
+    let message = rig.message("local-1", topic: "local")
+    try await rig.history.append(message)
+    await rig.service.deliverLocal(message, dismissAfter: 5)
+    #expect(await rig.waitForPosts(1))
+    #expect(await rig.waitForSleepers(1))
+    await rig.advance(3)
+    await rig.service.reconcile()
+    await rig.settle()
+    #expect(await rig.waitForSleepers(1))
+    await rig.advance(2)
+    #expect(await rig.eventually { await rig.poster.removed == ["local/local-1"] })
+    await rig.service.shutdown()
+  }
+
   @Test func theDismissOverrideDoesNotLeakToOtherMessages() async throws {
     let rig = DeliveryRig()
     let local = rig.message("local-1", topic: "local")

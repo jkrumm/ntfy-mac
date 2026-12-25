@@ -106,6 +106,16 @@ import Testing
     #expect(empty.result?.delete?.deleted == 0)
   }
 
+  @Test func aFailedDeleteIsAnInternalErrorNotAMissingMessageOrACount() async {
+    let rig = HandlerRig()
+    await rig.history.setReadFailure(.storage("locked"))
+    for id in ["x", nil] {
+      let response = await rig.send(
+        Request(id: "1", command: .delete, delete: DeletePayload(topic: "local", id: id)))
+      #expect(response.code == .internalError)
+    }
+  }
+
   @Test func deleteNeedsATargetAndAPipeline() async {
     #expect(await HandlerRig().send(Request(id: "1", command: .delete)).code == .badRequest)
     let rig = HandlerRig(pipelineAvailable: false)

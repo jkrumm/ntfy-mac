@@ -84,8 +84,15 @@ public actor UserNotificationPoster: NotificationPoster {
     await center.removeDelivered(identifiers: identifiers)
   }
 
+  /// The message notifications still shown. Summaries and digests are left out: no history row
+  /// stands behind them, so looking for one would read the whole history. The prefix alone does not
+  /// tell them apart, because a topic can be named `summary`.
   public func deliveredIdentifiers() async -> Set<String> {
-    Set(await center.delivered().map(\.identifier))
+    let messages = await center.delivered().filter {
+      !$0.identifier.hasPrefix(UserNotificationMapper.summaryPrefix)
+        || UserNotificationMapper.messageRef(from: $0.userInfo) != nil
+    }
+    return Set(messages.map(\.identifier))
   }
 
   /// The messages behind the notifications still shown, as their `userInfo` names them.

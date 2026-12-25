@@ -122,14 +122,14 @@ import Testing
     let message = try result.json()
     #expect(message["id"] as? String == "a1")
     #expect(message["read"] as? Bool == true)
-    #expect(await rig.store.message(topic: "alerts", id: "a1")?.isRead == true)
+    #expect(try await rig.store.message(topic: "alerts", id: "a1")?.isRead == true)
   }
 
   @Test func readNoMarkLeavesTheStateAlone() async throws {
     let rig = await seeded()
     let result = await rig.run("read", "alerts", "a1", "--no-mark", "--json")
     #expect(try result.json()["read"] as? Bool == false)
-    #expect(await rig.store.message(topic: "alerts", id: "a1")?.isRead == false)
+    #expect(try await rig.store.message(topic: "alerts", id: "a1")?.isRead == false)
   }
 
   @Test func readTextShowsTheFullMessage() async {

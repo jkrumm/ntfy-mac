@@ -31,11 +31,15 @@ struct PipelineFixture {
   let attachments = StubAttachmentFetcher()
   let handles: PipelineHandles
 
-  init(withServer: Bool = false, config initial: Config = Config()) {
+  init(
+    withServer: Bool = false, config initial: Config = Config(),
+    meeting: (any MeetingStateProviding)? = nil
+  ) {
     history = InMemoryHistoryStore(clock: clock)
     config = InMemoryConfigStore(initial)
     delivery = DeliveryService(
-      poster: poster, history: history, inbox: history, config: config, clock: clock)
+      poster: poster, history: history, inbox: history, config: config, clock: clock,
+      meeting: meeting)
     if withServer {
       supervisor = StreamSupervisor(
         ports: StreamSupervisor.Ports(

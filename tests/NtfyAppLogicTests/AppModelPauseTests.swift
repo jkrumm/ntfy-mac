@@ -22,6 +22,38 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func resumeAfterAMeetingThatEndedShowsOneMeetingSummary() async {
+    let meeting = ManualMeetingState(.active(.app("Zoom")))
+    var config = Config(pausedUntil: PauseWindow.indefinite)
+    config.meeting = MeetingSettings(mode: .pause)
+    let rig = ModelRig(pipeline: PipelineFixture(config: config, meeting: meeting))
+    let (delivery, poster) = (rig.pipeline.delivery, rig.pipeline.poster)
+    rig.model.start()
+    #expect(await rig.eventually { rig.model.connection == .notConfigured })
+    await rig.pipeline.seed(["a", "b"])
+    for message in await rig.pipeline.history.unnotified(limit: 10, offset: 0) {
+      await delivery.deliver(message)
+    }
+    await settle()
+    meeting.set(.inactive)
+
+    await rig.model.resume()
+    for _ in 0..<4 {
+      await settle()
+      rig.pipeline.clock.advance(by: .seconds(1.5))
+    }
+    await settle()
+    #expect(await poster.summaries == [.init(count: 2, oldestTopic: "alerts", cause: .meeting)])
+    #expect(await poster.posted.isEmpty)
+    rig.model.stop()
+    await delivery.shutdown()
+  }
+
+  /// Lets every runnable task run.
+  private func settle() async {
+    for _ in 0..<3000 { await Task.yield() }
+  }
+
   @Test func pausingIndefinitelyUsesTheFarFutureDate() async {
     let rig = ModelRig()
     rig.model.start()

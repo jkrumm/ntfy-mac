@@ -175,6 +175,20 @@ import Testing
     #expect(await poster.deliveredIdentifiers().isEmpty)
   }
 
+  @Test func deliveredIdentifiersLeaveOutASummaryAndADigestButNotATopicNamedSummary() async throws {
+    let center = FakeNotificationCenter()
+    let poster = poster(center)
+    try await poster.postMissedSummary(count: 4, oldestTopic: "alerts")
+    try await poster.postDigest(title: "While you were away", body: "Two builds failed.")
+    await center.setShown(
+      await center.delivered() + [
+        DeliveredNotification(
+          identifier: "summary/one", userInfo: ["topic": "summary", "id": "one"])
+      ])
+    #expect(await center.delivered().count == 3)
+    #expect(await poster.deliveredIdentifiers() == ["summary/one"])
+  }
+
   @Test func restoreRegistersCategoriesOfDeliveredNotifications() async throws {
     let center = FakeNotificationCenter()
     await center.setShown([

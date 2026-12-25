@@ -162,14 +162,18 @@ public struct IPCRequestHandler: Sendable {
   private func delete(_ request: Request) async -> Response {
     guard let target = request.delete else { return badRequest(request, "delete needs a topic") }
     guard let messages = await pipeline()?.messages else { return unavailable(request) }
-    guard let id = target.id else {
-      let count = await messages.deleteAll(topic: target.topic)
-      return .success(id: request.id, result: ResultPayload(delete: DeleteResult(deleted: count)))
+    do throws(NtfyError) {
+      guard let id = target.id else {
+        let count = try await messages.deleteAll(topic: target.topic)
+        return .success(id: request.id, result: ResultPayload(delete: DeleteResult(deleted: count)))
+      }
+      guard try await messages.delete(topic: target.topic, id: id) else {
+        return notFound(request, target.topic, id)
+      }
+      return .success(id: request.id, result: ResultPayload(delete: DeleteResult(deleted: 1)))
+    } catch {
+      return internalError(request, "delete", error)
     }
-    guard await messages.delete(topic: target.topic, id: id) else {
-      return notFound(request, target.topic, id)
-    }
-    return .success(id: request.id, result: ResultPayload(delete: DeleteResult(deleted: 1)))
   }
 
   /// A probe or the interactive flow. When updating is not possible the answer is a success

@@ -138,7 +138,7 @@ public final class HistoryModel {
 
   public init(
     source: any PipelineSource, opener: any LinkOpening, clock: any NtfyCore.Clock,
-    config: any ConfigStore, calendar: Calendar = .current,
+    config: any ConfigStore, calendar: Calendar = .autoupdatingCurrent,
     configChanges: @escaping @Sendable () -> AsyncStream<Void> = { AsyncStream { $0.finish() } },
     pageSize: Int = HistoryModel.defaultPageSize,
     searchDebounce: Duration = HistoryModel.defaultSearchDebounce,

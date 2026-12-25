@@ -57,7 +57,7 @@ public final class AppModel {
     source: any PipelineSource, meeting: any MeetingStateProviding, config: any ConfigStore,
     permissions: any NotificationPermissionProviding, clock: any NtfyCore.Clock,
     configChanges: @escaping @Sendable () -> AsyncStream<Void>,
-    calendar: Calendar = .current, recentLimit: Int = AppModel.defaultRecentLimit,
+    calendar: Calendar = .autoupdatingCurrent, recentLimit: Int = AppModel.defaultRecentLimit,
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     self.source = source

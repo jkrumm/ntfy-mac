@@ -190,7 +190,7 @@ private struct Parts {
     ])
     await rig.advance(600)
     #expect(await rig.poster.posted.isEmpty)
-    let stored = await rig.history.message(topic: "t", id: "seen")
+    let stored = try await rig.history.message(topic: "t", id: "seen")
     #expect(stored?.isRead == true)
     #expect(stored?.isAcknowledged == true)
     await rig.service.shutdown()
@@ -208,7 +208,7 @@ private struct Parts {
       .messageClear(topic: "t", sequenceID: "urgent"), .message(rig.message("newer")),
     ])
     #expect(await rig.poster.removed == ["t/urgent"])
-    #expect(await rig.history.message(topic: "t", id: "urgent")?.isRead == true)
+    #expect(try await rig.history.message(topic: "t", id: "urgent")?.isRead == true)
     await rig.advance(3600)
     #expect(await rig.poster.postedIDs == ["urgent", "newer"])
     await rig.service.shutdown()
@@ -227,7 +227,7 @@ private struct Parts {
       await rig.advance(600)
       #expect(await rig.poster.postedIDs == ["v2"])
       #expect(await rig.poster.removed.isEmpty)
-      let visible = await rig.history.entries(HistoryQuery())
+      let visible = try await rig.history.entries(HistoryQuery())
       #expect(visible.map(\.message.id) == ["v2"])
       #expect(visible.first?.isRead == false)
     }

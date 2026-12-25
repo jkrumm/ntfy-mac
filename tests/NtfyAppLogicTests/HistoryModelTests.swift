@@ -270,12 +270,12 @@ import Testing
     rig.model.stop()
   }
 
-  @Test func aMessageThatVanishesClearsTheSelection() async {
+  @Test func aMessageThatVanishesClearsTheSelection() async throws {
     let rig = HistoryModelRig()
     await rig.add("a", sequenceID: "seq")
     await rig.start()
     await rig.model.select(MessageKey(topic: "alerts", id: "a"))
-    await rig.pipeline.history.withdraw(topic: "alerts", sequenceID: "seq")
+    try await rig.pipeline.history.withdraw(topic: "alerts", sequenceID: "seq")
     #expect(await rig.eventually { rig.model.selection == nil })
     #expect(rig.model.detail == nil)
     rig.model.stop()

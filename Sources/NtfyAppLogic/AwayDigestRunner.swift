@@ -39,7 +39,7 @@ public actor AwayDigestRunner {
     events: any SystemEvents, config: any ConfigStore, inbox: any HistoryInbox,
     summarizers: SummarizerProvider, poster: any NotificationPoster,
     status: StatusSource?, clock: any Clock,
-    meeting: (any MeetingStateProviding)? = nil, calendar: Calendar = .current,
+    meeting: (any MeetingStateProviding)? = nil, calendar: Calendar = .autoupdatingCurrent,
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     self.events = events

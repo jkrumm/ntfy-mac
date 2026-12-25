@@ -19,7 +19,7 @@ import Testing
     try await rig.receive("a", topic: "noisy", priority: 5)
     #expect(await rig.eventually { await unnotifiedCount(rig) == 0 })
     #expect(await rig.poster.attempts == 0)
-    #expect(await rig.history.entries(HistoryQuery(limit: 10, offset: 0)).count == 1)
+    #expect(try await rig.history.entries(HistoryQuery(limit: 10, offset: 0)).count == 1)
     await rig.service.shutdown()
   }
 

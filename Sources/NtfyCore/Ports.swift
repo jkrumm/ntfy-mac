@@ -82,7 +82,7 @@ public protocol NotificationPoster: Sendable {
   func postDigest(title: String, body: String) async throws(NtfyError)
   /// Withdraws delivered notifications. Unknown identifiers are ignored.
   func remove(identifiers: [String]) async
-  /// The identifiers of the notifications currently shown.
+  /// The identifiers of the message notifications currently shown, without summaries and digests.
   func deliveredIdentifiers() async -> Set<String>
 }
 

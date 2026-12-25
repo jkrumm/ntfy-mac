@@ -25,19 +25,24 @@ extension DeliveryService {
 
   private func announceUnnotified(_ announcement: Announcement) async {
     do throws(NtfyError) {
-      var rows: [NtfyMessage] = []
-      var pages = 0
-      while true {
-        let page = try await history.unnotified(limit: Self.reconcileLimit, offset: rows.count)
-        pages += 1
-        rows += page
-        if page.count < Self.reconcileLimit { break }
-      }
-      if pages > 1 { log("reconcile read \(rows.count) unnotified messages in \(pages) pages") }
-      await announce(rows, as: announcement)
+      await announce(try await unnotifiedMessages(), as: announcement)
     } catch {
       log("unnotified messages not read: \(error)")
     }
+  }
+
+  /// Every stored message that was never shown nor acknowledged, oldest first.
+  func unnotifiedMessages() async throws(NtfyError) -> [NtfyMessage] {
+    var rows: [NtfyMessage] = []
+    var pages = 0
+    while true {
+      let page = try await history.unnotified(limit: Self.reconcileLimit, offset: rows.count)
+      pages += 1
+      rows += page
+      if page.count < Self.reconcileLimit { break }
+    }
+    if pages > 1 { log("reconcile read \(rows.count) unnotified messages in \(pages) pages") }
+    return rows
   }
 
   private func resumeRealerts(_ config: Config) async {
@@ -98,7 +103,9 @@ extension DeliveryService {
   private func expire(_ stored: StoredMessage, config: Config, now: Date) -> String? {
     let identifier = stored.message.notificationIdentifier
     guard let shownAt = stored.notifiedAt else { return nil }
-    let profile = PriorityProfile(priority: stored.message.priority.rawValue, config: config)
+    let profile = PriorityProfile(
+      priority: stored.message.priority.rawValue,
+      config: applyingDismissOverride(to: config, for: stored.message))
     guard let after = profile.dismissAfter else { return nil }
     let remaining = shownAt.addingTimeInterval(after.timeInterval).timeIntervalSince(now)
     if remaining <= 0 { return identifier }

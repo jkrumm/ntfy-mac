@@ -15,6 +15,8 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   private var appendFailure: NtfyError?
   private var appendsBeforeFailure = 0
   private var clearReminderFailure: NtfyError?
+  private var readFailure: NtfyError?
+  private var withdrawFailure: NtfyError?
   private var afterEntries: (@Sendable (HistoryQuery) async -> Void)?
 
   public init(clock: any NtfyCore.Clock = FakeClock()) {
@@ -35,6 +37,16 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   /// arriving between two pages of a read.
   public func setAfterEntries(_ hook: (@Sendable (HistoryQuery) async -> Void)?) {
     afterEntries = hook
+  }
+
+  /// Makes `entries` and `message` throw `failure`, or work again with `nil`.
+  public func setReadFailure(_ failure: NtfyError?) {
+    readFailure = failure
+  }
+
+  /// Makes `withdraw` throw `failure`, or work again with `nil`.
+  public func setWithdrawFailure(_ failure: NtfyError?) {
+    withdrawFailure = failure
   }
 
   /// Makes `clearReminder` throw `failure`, or work again with `nil`.
@@ -74,7 +86,8 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
     return Array(pending.dropFirst(max(offset, 0)).prefix(max(limit, 0))).map(\.stored.message)
   }
 
-  public func withdraw(topic: String, sequenceID: String) {
+  public func withdraw(topic: String, sequenceID: String) throws(NtfyError) {
+    if let withdrawFailure { throw withdrawFailure }
     for index in rows.indices where rows[index].matches(topic: topic, sequenceID: sequenceID) {
       rows[index].withdrawn = true
     }
@@ -152,7 +165,8 @@ extension StoredMessage {
 }
 
 extension InMemoryHistoryStore {
-  public func entries(_ query: HistoryQuery) async -> [StoredMessage] {
+  public func entries(_ query: HistoryQuery) async throws(NtfyError) -> [StoredMessage] {
+    if let readFailure { throw readFailure }
     let words = SearchWords(query.text)
     guard words.isSearchable else { return [] }
     let matches = visible().map(\.stored).filter { query.accepts($0) && words.match($0.message) }
@@ -161,8 +175,9 @@ extension InMemoryHistoryStore {
     return page
   }
 
-  public func message(topic: String, id: String) -> StoredMessage? {
-    visible().map(\.stored).first { $0.message.topic == topic && $0.message.id == id }
+  public func message(topic: String, id: String) throws(NtfyError) -> StoredMessage? {
+    if let readFailure { throw readFailure }
+    return visible().map(\.stored).first { $0.message.topic == topic && $0.message.id == id }
   }
 
   public func count(_ query: HistoryQuery) -> Int {

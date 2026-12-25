@@ -88,9 +88,10 @@ struct DeliveryQueue {
     lastAttempt = time
   }
 
-  /// Seconds to wait before the next post may go out; zero for the very first.
+  /// Seconds to wait before the next post may go out; zero for the very first, and when the clock
+  /// was set back past the last attempt (the wait would otherwise last as long as the step).
   func delay(at now: Date) -> TimeInterval {
-    guard let lastAttempt else { return 0 }
+    guard let lastAttempt, now >= lastAttempt else { return 0 }
     return max(minimumInterval - now.timeIntervalSince(lastAttempt), 0)
   }
 

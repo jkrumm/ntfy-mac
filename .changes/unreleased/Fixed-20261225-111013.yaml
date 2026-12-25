@@ -1,0 +1,3 @@
+kind: Fixed
+body: Setting the Mac's clock back no longer stalls notifications for as long as the clock was moved, and quiet hours follow a time zone change without a restart.
+time: 2026-12-25T11:10:13.657885+01:00

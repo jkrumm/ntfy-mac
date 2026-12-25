@@ -45,13 +45,13 @@ public struct LocalMessaging: Sendable {
 
   /// Removes the message (its whole sequence) from the history and its notification from the
   /// screen. False when the history does not know the message.
-  public func delete(topic: String, id: String) async -> Bool {
-    await delivery.delete(topic: topic, id: id)
+  public func delete(topic: String, id: String) async throws(NtfyError) -> Bool {
+    try await delivery.delete(topic: topic, id: id)
   }
 
   /// Removes every message of the topic the same way; returns how many went.
-  public func deleteAll(topic: String) async -> Int {
-    await delivery.deleteAll(topic: topic)
+  public func deleteAll(topic: String) async throws(NtfyError) -> Int {
+    try await delivery.deleteAll(topic: topic)
   }
 }
 
