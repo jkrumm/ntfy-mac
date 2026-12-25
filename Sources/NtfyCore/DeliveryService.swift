@@ -208,7 +208,8 @@ public actor DeliveryService: Delivering {
   /// Messages the topic settings suppress are marked notified and left out of every mode.
   func announce(_ messages: [NtfyMessage], as announcement: Announcement) async {
     var fresh = await settleSuppressed(messages)
-    if announcement == .byAge { fresh = await deliverMustAcknowledge(fresh) }
+    // `.each` shows every message anyway.
+    if announcement != .each { fresh = await deliverMustAcknowledge(fresh) }
     let decision =
       switch announcement {
       case .byAge: MissedMessagePolicy.decide(fresh, now: clock.now())

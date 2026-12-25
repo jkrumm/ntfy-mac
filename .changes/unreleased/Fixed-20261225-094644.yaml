@@ -1,0 +1,3 @@
+kind: Fixed
+body: A message that needs an acknowledgement is now shown on its own, with its repeats, when quiet hours or a meeting ends in a summary.
+time: 2026-12-25T09:46:44.052218+01:00

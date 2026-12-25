@@ -114,6 +114,27 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func anUrgentMessageHeldOverAPauseWithQuietHoursIsShownOnItsOwnAndRepeats() async throws {
+    let rig = rig()
+    await rig.config.update { $0.reAlert = true }
+    let end = rig.clock.now().addingTimeInterval(rig.untilMorning + 3600)
+    await rig.config.update { $0.pausedUntil = end }
+    try await rig.receive("calm")
+    try await rig.receive("urgent", priority: 5)
+    await rig.settle()
+    #expect(await rig.poster.attempts == 0)
+    await rig.advance(rig.untilMorning + 3601)
+    #expect(await rig.waitForPosts(1))
+    await rig.nextSlot()
+    #expect(await rig.eventually { await rig.poster.summaries.count == 1 })
+    #expect(await rig.poster.summaries.first?.count == 1)
+    #expect(await rig.poster.postedIDs == ["urgent"])
+    await rig.advance(Double(Config().reAlertIntervalSeconds) + 1)
+    #expect(await rig.waitForPosts(2))
+    #expect(await rig.poster.postedIDs == ["urgent", "urgent"])
+    await rig.service.shutdown()
+  }
+
   @Test func aPauseThatEndsInsideTheWindowLeavesTheWindowInForce() async throws {
     let rig = rig()
     await rig.config.update { $0.pausedUntil = rig.clock.now().addingTimeInterval(600) }

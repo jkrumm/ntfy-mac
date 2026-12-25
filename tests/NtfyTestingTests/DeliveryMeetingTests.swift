@@ -138,6 +138,32 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func anUrgentMessageHeldOverAPauseWithAMeetingIsShownOnItsOwnAndRepeats() async throws {
+    let (rig, meeting) = await rig()
+    let until = rig.clock.now().addingTimeInterval(3600)
+    await rig.config.update {
+      $0.reAlert = true
+      $0.pausedUntil = until
+    }
+    try await rig.receive("calm")
+    try await rig.receive("urgent", priority: 5)
+    await rig.settle()
+    meeting.set(.inactive)
+    await rig.settle()
+    #expect(await rig.poster.attempts == 0)
+    await rig.advance(3601)
+    #expect(await rig.waitForPosts(1))
+    await rig.advance(1.5)
+    #expect(await rig.eventually { await rig.poster.summaries.count == 1 })
+    #expect(await rig.poster.summaries.first?.count == 1)
+    #expect(await rig.poster.summaries.first?.cause == .meeting)
+    #expect(await rig.poster.postedIDs == ["urgent"])
+    await rig.advance(Double(Config().reAlertIntervalSeconds) + 1)
+    #expect(await rig.waitForPosts(2))
+    #expect(await rig.poster.postedIDs == ["urgent", "urgent"])
+    await rig.service.shutdown()
+  }
+
   @Test func quietHoursThatOutlastTheMeetingStillHold() async throws {
     let (rig, meeting) = await rig()
     await rig.config.update { $0.quietHours = QuietHours(enabled: true) }
