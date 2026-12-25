@@ -120,11 +120,11 @@ public struct Response: Versioned, Hashable {
   public let result: ResultPayload?
   /// True on an `app-unavailable` error that asking again will not change; absent otherwise,
   /// also from an older app.
-  public let permanent: Bool?
+  public let permanent: Bool?  // swiftlint:disable:this discouraged_optional_boolean
 
   public init(
     id: String, status: Status, message: String? = nil, code: ErrorCode? = nil,
-    result: ResultPayload? = nil, permanent: Bool? = nil,
+    result: ResultPayload? = nil, permanent: Bool = false,
     protocolVersion: Int = IPC.protocolVersion
   ) {
     self.protocolVersion = protocolVersion
@@ -133,7 +133,7 @@ public struct Response: Versioned, Hashable {
     self.message = message
     self.code = code
     self.result = result
-    self.permanent = permanent
+    self.permanent = permanent ? true : nil
   }
 
   public static func success(id: String, result: ResultPayload? = nil) -> Response {
@@ -141,7 +141,7 @@ public struct Response: Versioned, Hashable {
   }
 
   public static func failure(
-    id: String, code: ErrorCode, message: String, permanent: Bool? = nil
+    id: String, code: ErrorCode, message: String, permanent: Bool = false
   ) -> Response {
     Response(id: id, status: .error, message: message, code: code, permanent: permanent)
   }

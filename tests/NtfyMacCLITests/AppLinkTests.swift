@@ -15,8 +15,8 @@ private actor Launches {
 private actor Answers {
   private(set) var calls = 0
   private let notReadyFor: Int
-  private let permanent: Bool?
-  init(notReadyFor: Int, permanent: Bool? = nil) {
+  private let permanent: Bool
+  init(notReadyFor: Int, permanent: Bool = false) {
     self.notReadyFor = notReadyFor
     self.permanent = permanent
   }
