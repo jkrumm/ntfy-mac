@@ -1,6 +1,8 @@
 title: "Settings show the stored value and test the endpoint that was typed"
 kind: bug
 prio: 10
+issue: 10840
+outcome: done
 facts:
   why: |-
     The presenting switch stays on after its hour. An emoji set from the command line is written over by an open window. Turning "keep" off stores 8 s instead of the default. A test of the away digest can succeed against the old address while a refused one is in the field.
