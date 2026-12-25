@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 import NtfyCore
 import NtfyTesting
@@ -47,6 +48,20 @@ import Testing
       _ = try await work()
       Issue.record("expected a refusal", sourceLocation: sourceLocation)
     } catch {}
+  }
+
+  // MARK: Quarantine
+
+  @Test func aFetchedFileCarriesTheQuarantineMark() async throws {
+    let base = StubURLProtocol.register(file())
+    let fetched = try await fetcher(server: base).fetch(attachment(base.appending(path: "f")))
+    let values = try fetched.resourceValues(forKeys: [.quarantinePropertiesKey])
+    let properties = try #require(values.quarantineProperties)
+    #expect(
+      properties[kLSQuarantineTypeKey as String] as? String
+        == kLSQuarantineTypeWebDownload as String)
+    #expect(properties[kLSQuarantineAgentNameKey as String] as? String == "ntfy-mac")
+    #expect(getxattr(fetched.path, "com.apple.quarantine", nil, 0, 0, 0) > 0)
   }
 
   // MARK: Credentials

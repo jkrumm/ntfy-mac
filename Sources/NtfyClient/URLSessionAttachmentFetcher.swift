@@ -1,3 +1,4 @@
+import CoreServices
 import CryptoKit
 import Foundation
 import NtfyCore
@@ -15,6 +16,9 @@ import NtfyCore
 /// - A file lands atomically at `<directory>/<hash of the URL>/<sanitised name>` (folder `0700`,
 ///   file `0600`) and is reused on the next fetch. `prune` removes old folders and runs before
 ///   every fetch.
+/// - A downloaded file carries the quarantine mark, as a browser's download does, so macOS checks
+///   it before opening it. The mark goes on each file, not on the app (`LSFileQuarantineEnabled`
+///   would mark everything the app writes).
 public struct URLSessionAttachmentFetcher: AttachmentFetching {
   public static let maxBytes: Int64 = 50 * 1024 * 1024
   /// Cached attachments not used for this long are removed by `prune`.
@@ -170,6 +174,7 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
     }
     try await ChunkedDownload.run(request, on: session, limit: limit, into: handle)
     try handle.close()
+    try quarantine(partial)
     // A parallel fetch of the same attachment may have finished first; its file is as good.
     if !FileManager.default.fileExists(atPath: destination.file.path) {
       try FileManager.default.moveItem(at: partial, to: destination.file)
@@ -190,6 +195,18 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
         atPath: partial.path, contents: nil, attributes: [.posixPermissions: 0o600])
     else { throw NtfyError.storage("cannot create the attachment file") }
     return partial
+  }
+
+  /// Marks the file as downloaded from the web by this app. Set before the move, so the file
+  /// never sits at its final path without the mark; a failure fails the fetch.
+  private static func quarantine(_ file: URL) throws {
+    var values = URLResourceValues()
+    values.quarantineProperties = [
+      kLSQuarantineTypeKey as String: kLSQuarantineTypeWebDownload as String,
+      kLSQuarantineAgentNameKey as String: "ntfy-mac",
+    ]
+    var file = file
+    try file.setResourceValues(values)
   }
 
   private static func removeIfEmpty(_ folder: URL) {
