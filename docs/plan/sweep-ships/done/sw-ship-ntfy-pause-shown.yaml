@@ -1,11 +1,13 @@
 title: "With a broken config file the menu and status still show the pause that holds messages"
 kind: bug
 prio: 35
-after: [sw-ntfy-settings-edges, sw-ntfy-delivery-edges, sw-ntfy-restart-gap]
+after: [ sw-ntfy-settings-edges, sw-ntfy-delivery-edges, sw-ntfy-restart-gap ]
 paths:
   - Sources/NtfyAppLogic/AppModel.swift
   - Sources/NtfyAppLogic/IPCRequestHandler.swift
   - Sources/NtfyCore/DeliveryService.swift
+issue: 11311
+outcome: done
 facts:
   why: |-
     Since 330c6ed58 (row sw-ntfy-last-good-config) delivery keeps the pause and the presenting override of the last good config when config.json is broken. The menu and the status answer still read load(), which gives an empty config: messages are held while the app says it is not paused and offers no Resume, and notify answers posted: true for a held message. Before the change all three agreed. A second reader confirmed it by walking the code. Re-check each line before acting.
