@@ -1,6 +1,8 @@
 title: "A broken config file keeps the last good rules instead of dropping pause and mutes"
 kind: bug
 prio: 20
+issue: 10839
+outcome: done
 facts:
   why: |-
     When config.json is broken by a hand edit, the delivery side reads it as empty. Pause, mutes and quiet hours vanish without a word, and everything that was held is announced at once.
