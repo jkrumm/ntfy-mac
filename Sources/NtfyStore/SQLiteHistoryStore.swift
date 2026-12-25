@@ -79,6 +79,7 @@ public final class SQLiteHistoryStore: HistoryStore, HistoryObserving, Sendable 
   public func unnotified(limit: Int, offset: Int) async throws(NtfyError) -> [NtfyMessage] {
     var select = HistorySelect(server: server)
     select.and("m.notified_at IS NULL")
+    select.and("m.acked_at IS NULL")
     select.ordered("m.time ASC, m.pk ASC", limit: limit, offset: offset)
     return try await fetchMessages(select)
   }

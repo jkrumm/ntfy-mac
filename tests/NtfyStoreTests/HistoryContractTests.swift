@@ -281,3 +281,18 @@ import Testing
     #expect(policy.maxAge == 90 * 24 * 60 * 60)
   }
 }
+
+extension HistoryContractTests {
+  @Test(arguments: Backend.allCases)
+  func unnotifiedLeavesOutAcknowledgedAndClearedMessages(_ backend: Backend) async throws {
+    let rig = try HistoryRig(backend)
+    for (index, id) in ["acked", "cleared", "read", "new"].enumerated() {
+      try await rig.store.append(rig.message(id, at: Double(index)))
+    }
+    try await rig.store.acknowledge(topic: "alerts", id: "acked")
+    try await rig.store.markCleared(topic: "alerts", sequenceID: "cleared")
+    try await rig.store.markRead(topic: "alerts", id: "read")
+    #expect(try await rig.store.unnotified(limit: 10, offset: 0).map(\.id) == ["read", "new"])
+    #expect(try await rig.store.unnotified(limit: 1, offset: 1).map(\.id) == ["new"])
+  }
+}

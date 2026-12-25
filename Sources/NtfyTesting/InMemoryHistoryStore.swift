@@ -70,7 +70,7 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   }
 
   public func unnotified(limit: Int, offset: Int) -> [NtfyMessage] {
-    let pending = visible().filter { $0.stored.notifiedAt == nil }
+    let pending = visible().filter { $0.stored.notifiedAt == nil && $0.stored.ackedAt == nil }
     return Array(pending.dropFirst(max(offset, 0)).prefix(max(limit, 0))).map(\.stored.message)
   }
 
