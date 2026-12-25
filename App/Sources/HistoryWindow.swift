@@ -62,6 +62,11 @@ struct HistoryWindow: View {
     .onDisappear { model.stop() }
     .onChange(of: windows.pendingSelection) { applyPendingSelection() }
     .onChange(of: model.isAvailable) { applyPendingSelection() }
+    .onChange(of: model.topicFailure, initial: true) {
+      guard let failure = model.topicFailure else { return }
+      notice = failure
+      model.clearTopicFailure()
+    }
   }
 
   /// The selected message. Empty while a selection loads: the pane has no placeholder of its own.

@@ -21,6 +21,11 @@ actor AppController: PipelineSource {
   private var meetingMode = MeetingMode.off
   private var pipeline: AppPipeline?
   private var watcher: Task<Void, Never>?
+  /// What asks for a reload: a config edit, a retry or an unlock. `watcher` alone consumes it.
+  private let reloads: AsyncStream<Void>
+  private let requestReload: AsyncStream<Void>.Continuation
+  private let retry: ReloadRetry
+  private var reloadSources: [Task<Void, Never>] = []
   private var permissionTask: Task<Void, Never>?
   private var ipc: IPCServer?
 
@@ -28,6 +33,11 @@ actor AppController: PipelineSource {
 
   init(router: ResponseRouter, windows: WindowRouter, updates: any UpdateControlling) {
     self.updates = updates
+    let (reloads, requestReload) = AsyncStream.makeStream(
+      of: Void.self, bufferingPolicy: .bufferingNewest(1))
+    self.reloads = reloads
+    self.requestReload = requestReload
+    retry = ReloadRetry(clock: SystemClock()) { requestReload.yield() }
     services = AppServices(
       config: FileConfigStore(),
       center: LiveNotificationCenter(log: { Log.logger(.delivery).info("\($0, privacy: .private)") }
@@ -49,8 +59,8 @@ actor AppController: PipelineSource {
     guard lifecycle == .new else { return }
     lifecycle = .starting
     startIPC()
-    // Created first, so an edit while the first pipeline is being built is not missed.
-    let changes = ConfigWatcher().changes()
+    // Subscribed first, so an edit while the first pipeline is being built is not missed.
+    followReloadSources()
     await migrateToken()
     guard isActive else { return }
     await cleanLegacyInstall()
@@ -59,9 +69,23 @@ actor AppController: PipelineSource {
     await reload()
     guard lifecycle == .starting else { return }
     lifecycle = .running
+    // The only caller of `reload()` after the first one, so it never runs twice at once.
     watcher = Task {
-      for await _ in changes { await self.reload() }
+      for await _ in reloads { await self.reload() }
     }
+  }
+
+  private func followReloadSources() {
+    let changes = ConfigWatcher().changes()
+    let events = SystemEventMonitor().events()
+    reloadSources = [
+      Task { [requestReload] in
+        for await _ in changes { requestReload.yield() }
+      },
+      Task { [retry] in
+        for await event in events where event == .screenUnlocked { await retry.unlocked() }
+      },
+    ]
   }
 
   /// Stops following the config and tears the pipeline down. Idempotent.
@@ -73,6 +97,9 @@ actor AppController: PipelineSource {
     await services.meeting.stop()
     permissionTask?.cancel()
     permissionTask = nil
+    await retry.stop()
+    for source in reloadSources { source.cancel() }
+    reloadSources = []
     watcher?.cancel()
     await watcher?.value
     watcher = nil
@@ -134,6 +161,12 @@ actor AppController: PipelineSource {
     // Nothing runs yet (first start, idle, or a build that failed): the local pipeline keeps
     // `notify` working and is retried on every reload.
     if pipeline == nil { await build(nil) }
+    // A locked Keychain at launch changes no file: only asking again heals it.
+    if case .failed = outcome, currentSettings == nil {
+      await retry.failed()
+    } else {
+      await retry.succeeded()
+    }
   }
 
   /// Runs the meeting detection only while the mode asks for it, so a user who never turned it

@@ -32,6 +32,8 @@ extension HistoryModel {
     await updateTopic(topic) { $0.emoji = normalized }
   }
 
+  public func clearTopicFailure() { topicFailure = nil }
+
   private func updateTopic(
     _ topic: String, _ change: @escaping @Sendable (inout TopicSettings) -> Void
   ) async {
@@ -39,6 +41,8 @@ extension HistoryModel {
       try await config.update { $0.updateTopic(topic, change) }
     } catch {
       log("topic setting not stored: \(error)")
+      let reason = if case .storage(let text) = error { text } else { "\(error)" }
+      topicFailure = "The setting for \(topic) was not saved: \(reason)"
     }
     await refresh()
   }

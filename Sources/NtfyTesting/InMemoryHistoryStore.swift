@@ -18,6 +18,7 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   private var readFailure: NtfyError?
   private var withdrawFailure: NtfyError?
   private var afterEntries: (@Sendable (HistoryQuery) async -> Void)?
+  private var beforeMessage: (@Sendable (String) async -> Void)?
 
   public init(clock: any NtfyCore.Clock = FakeClock()) {
     self.clock = clock
@@ -37,6 +38,12 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   /// arriving between two pages of a read.
   public func setAfterEntries(_ hook: (@Sendable (HistoryQuery) async -> Void)?) {
     afterEntries = hook
+  }
+
+  /// Runs `hook` with the message id before each `message` read looks the message up, so a test
+  /// can hold that read.
+  public func setBeforeMessage(_ hook: (@Sendable (String) async -> Void)?) {
+    beforeMessage = hook
   }
 
   /// Makes `entries` and `message` throw `failure`, or work again with `nil`.
@@ -175,7 +182,8 @@ extension InMemoryHistoryStore {
     return page
   }
 
-  public func message(topic: String, id: String) throws(NtfyError) -> StoredMessage? {
+  public func message(topic: String, id: String) async throws(NtfyError) -> StoredMessage? {
+    await beforeMessage?(id)
     if let readFailure { throw readFailure }
     return visible().map(\.stored).first { $0.message.topic == topic && $0.message.id == id }
   }

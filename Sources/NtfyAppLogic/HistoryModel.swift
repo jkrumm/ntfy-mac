@@ -30,6 +30,8 @@ public final class HistoryModel {
   /// What the user decided per topic (mute, minimum priority, emoji, hide from All messages), as
   /// last read from the config.
   public private(set) var topicSettings: [String: TopicSettings] = [:]
+  /// Why the last topic setting was not stored, until the view has shown it.
+  public internal(set) var topicFailure: String?
   /// The messages matching the filters, as far as loaded (`loadMore()` extends it).
   public private(set) var rows: [MessageRow] = []
   /// `rows` grouped by calendar day, newest first.
@@ -238,8 +240,10 @@ public final class HistoryModel {
       let waiting = try await inbox.unacknowledged(minPriority: policy.minPriority)
       let count = try await inbox.count(query)
       let entries = try await inbox.entries(query)
+      // The selection can change while the reads below are suspended.
+      let key = selection
       var shown: MessageDetail?
-      if let key = selection {
+      if let key {
         shown = try await inbox.message(topic: key.topic, id: key.id).map {
           MessageDetail($0, now: clock.now())
         }
@@ -252,7 +256,8 @@ public final class HistoryModel {
       resultCount = count
       rows = entries.map(MessageRow.init)
       days = HistoryGrouping.days(of: rows, calendar: calendar)
-      if selection != nil {
+      // A newer selection keeps its pane; its own refresh is queued behind this one.
+      if key != nil, selection == key {
         detail = shown
         if shown == nil { clearSelection() }
       }
