@@ -16,6 +16,9 @@ jobs:
   select:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # ci-base.sh reads earlier runs and their jobs
     outputs:
       check: ${{ steps.select.outputs.check }}
       app: ${{ steps.select.outputs.app }}
@@ -28,14 +31,14 @@ jobs:
         id: select
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" = pull_request ]; then
             base="$(git merge-base "$PR_BASE" "$PR_HEAD" || true)" head="$PR_HEAD"
           else
-            base="$BEFORE" head="$GITHUB_SHA"
+            base="$(bash scripts/ci-base.sh)" head="$GITHUB_SHA"
           fi
           bash scripts/ci-select.sh "$base" "$head" | tee -a "$GITHUB_OUTPUT"
 
