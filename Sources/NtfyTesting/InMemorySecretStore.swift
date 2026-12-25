@@ -9,5 +9,9 @@ public actor InMemorySecretStore: SecretStore {
 
   public func token() -> String? { stored }
   public func setToken(_ token: String) { stored = token }
-  public func deleteToken() { stored = nil }
+  @discardableResult
+  public func deleteToken() -> Bool {
+    defer { stored = nil }
+    return stored != nil
+  }
 }

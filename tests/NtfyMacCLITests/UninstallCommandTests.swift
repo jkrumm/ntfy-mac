@@ -53,9 +53,13 @@ import Testing
     #expect(await rig.secrets.token() == "tk_secret")
   }
 
-  @Test func uninstallingTwiceIsFine() async {
+  @Test func uninstallingTwiceListsNoKeychainEntryAgain() async throws {
     let rig = CLIRig()
+    await rig.summaryKeys.setToken("sk")
     _ = await rig.run("uninstall", "--yes")
-    #expect(await rig.run("uninstall", "--yes").exit == .success)
+    let result = await rig.run("uninstall", "--yes", "--json")
+    #expect(result.exit == .success)
+    let removed = try #require(try result.json()["removed"] as? [String])
+    #expect(!removed.contains { $0.contains("Keychain") }, "\(removed)")
   }
 }

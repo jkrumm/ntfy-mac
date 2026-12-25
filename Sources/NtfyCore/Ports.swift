@@ -58,7 +58,9 @@ public protocol SystemEvents: Sendable {
 public protocol SecretStore: Sendable {
   func token() async throws(NtfyError) -> String?
   func setToken(_ token: String) async throws(NtfyError)
-  func deleteToken() async throws(NtfyError)
+  /// True when an item was there and is removed now.
+  @discardableResult
+  func deleteToken() async throws(NtfyError) -> Bool
 }
 
 /// Why a summary notification stands in for messages.

@@ -8,13 +8,16 @@ private actor MemorySecrets: SecretStore {
   private var stored: String?
   func token() -> String? { stored }
   func setToken(_ token: String) { stored = token }
-  func deleteToken() { stored = nil }
+  func deleteToken() -> Bool {
+    defer { stored = nil }
+    return stored != nil
+  }
 }
 
 private struct RefusingSecrets: SecretStore {
   func token() -> String? { nil }
   func setToken(_ token: String) throws(NtfyError) { throw .permissionDenied }
-  func deleteToken() {}
+  func deleteToken() -> Bool { false }
 }
 
 /// The migration against the real file store: only `token` leaves the file.

@@ -211,6 +211,18 @@ import Testing
     #expect(!text.stdout.contains("from-env"))
   }
 
+  @Test(arguments: [("from-env", true), ("", false)])
+  func anUnreadableKeychainStillSaysWhichKeyThisRunUses(key: String, noted: Bool) async {
+    var rig = CLIRig()
+    rig.adjust = { $0.summaryKeys = EnvironmentSecretStore(override: key, base: LockedKeys()) }
+    let result = await rig.run("config", "summary-key")
+    #expect(result.exit == .appUnavailable)
+    #expect(result.stderr.contains("NTFY_SUMMARY_KEY") == noted, "\(result.stderr)")
+    #expect(!result.stderr.contains("No key stored"))
+    #expect(!result.stderr.contains("from-env"))
+    #expect(result.stdout.isEmpty)
+  }
+
   @Test func clearRemovesTheKey() async {
     let rig = CLIRig()
     await rig.summaryKeys.setToken("sk")
@@ -227,4 +239,10 @@ import Testing
     #expect(try await EnvironmentSecretStore(override: nil, base: base).token() == "new")
     #expect(try await EnvironmentSecretStore(override: "", base: base).token() == "new")
   }
+}
+
+private struct LockedKeys: SecretStore {
+  func token() throws(NtfyError) -> String? { throw .permissionDenied }
+  func setToken(_ token: String) throws(NtfyError) { throw .permissionDenied }
+  func deleteToken() throws(NtfyError) -> Bool { throw .permissionDenied }
 }

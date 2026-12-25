@@ -26,9 +26,9 @@ import Testing
     #expect(try await store.token() == "one")
     try await store.setToken("two")
     #expect(try await store.token() == "two")
-    try await store.deleteToken()
+    #expect(try await store.deleteToken())
     #expect(try await store.token() == nil)
-    try await store.deleteToken()
+    #expect(try await store.deleteToken() == false)
   }
 
   @Test(.enabled(if: keychainAvailable, "login keychain is not usable in this session"))

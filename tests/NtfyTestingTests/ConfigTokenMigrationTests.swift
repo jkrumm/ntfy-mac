@@ -6,14 +6,14 @@ import Testing
 private actor FailingSecretStore: SecretStore {
   func token() throws(NtfyError) -> String? { nil }
   func setToken(_ token: String) throws(NtfyError) { throw .permissionDenied }
-  func deleteToken() throws(NtfyError) {}
+  func deleteToken() throws(NtfyError) -> Bool { false }
 }
 
 /// Accepts the write but reads back something else.
 private actor LossySecretStore: SecretStore {
   func token() -> String? { nil }
   func setToken(_ token: String) {}
-  func deleteToken() {}
+  func deleteToken() -> Bool { false }
 }
 
 /// Writes to the config while the secret store write is in flight, like another process would.
@@ -32,7 +32,10 @@ private actor RacingSecretStore: SecretStore {
     await config.update(racingChange)
     stored = token
   }
-  func deleteToken() { stored = nil }
+  func deleteToken() -> Bool {
+    defer { stored = nil }
+    return stored != nil
+  }
 }
 
 /// A config store whose atomic update always fails.

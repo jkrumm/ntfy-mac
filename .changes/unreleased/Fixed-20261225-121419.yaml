@@ -1,0 +1,3 @@
+kind: Fixed
+body: Uninstall lists only the Keychain entries it removed, the summary key status still names NTFY_SUMMARY_KEY when the Keychain is unreadable, and the docs list the refusal error.
+time: 2026-12-25T12:14:19.652305+01:00

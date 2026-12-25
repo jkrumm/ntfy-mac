@@ -38,7 +38,7 @@ private actor UnreadableConfigStore: ConfigStore {
 private struct FailingSecretStore: SecretStore {
   func token() async -> String? { "tk_old" }
   func setToken(_ token: String) async throws(NtfyError) { throw .permissionDenied }
-  func deleteToken() async {}
+  func deleteToken() async -> Bool { false }
 }
 
 @Suite struct ServerConnectionTests {

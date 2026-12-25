@@ -81,20 +81,22 @@ extension CommandSpec {
   /// Every registered top-level command has exactly one entry.
   static let all: [CommandSpec] = [
     CommandSpec(
-      "setup", server: true, files: true, errors: serverErrors + ["setup-cancelled", "storage"],
+      "setup", server: true, files: true,
+      errors: serverErrors + ["setup-cancelled", "storage", "permission-denied"],
       domains: ["--url": .url],
       examples: ["ntfy-mac setup", "ntfy-mac setup --url https://ntfy.example.com --token tk_..."]),
     CommandSpec(
       "doctor", app: .optional, server: true, files: true, errors: serverErrors,
       examples: ["ntfy-mac doctor", "ntfy-mac doctor --json", "ntfy-mac doctor --send-test"]),
     CommandSpec(
-      "subscribe", server: true, files: true, errors: serverErrors + ["storage"],
+      "subscribe", server: true, files: true,
+      errors: serverErrors + ["storage", "permission-denied"],
       examples: ["ntfy-mac subscribe", "ntfy-mac subscribe builds", "ntfy-mac subscribe reset"]),
     CommandSpec(
       "unsubscribe", files: true, errors: ["topic-not-local", "storage"],
       examples: ["ntfy-mac unsubscribe builds"]),
     CommandSpec(
-      "config", files: true, errors: ["storage", "insecure-server"],
+      "config", files: true, errors: ["storage", "insecure-server", "permission-denied"],
       domains: [
         "priority": .priority, "--min-priority": .priority, "--start": .time, "--end": .time,
       ],
@@ -200,7 +202,7 @@ extension CommandSpec {
       ]),
     CommandSpec(
       "publish", server: true, files: true,
-      errors: serverErrors + ["invalid-topic", "storage"],
+      errors: serverErrors + ["invalid-topic", "storage", "permission-denied"],
       domains: ["--priority": .priority, "--click": .url],
       examples: [
         "ntfy-mac publish builds -m \"Deploy complete\" -t CI -p 4",
@@ -259,7 +261,9 @@ enum ErrorCatalog {
     Entry(code: "invalid-topic", exitCode: 2, meaning: "A topic name the server would not accept."),
     Entry(
       code: "app-unavailable", exitCode: 4, meaning: "The app is not running or not reachable."),
-    Entry(code: "permission-denied", exitCode: 4, meaning: "Notifications are not allowed."),
+    Entry(
+      code: "permission-denied", exitCode: 4,
+      meaning: "Notifications are not allowed, or the Keychain refused access."),
     Entry(code: "invalid-response", exitCode: 1, meaning: "An answer that could not be read."),
     Entry(
       code: "app-outdated", exitCode: 1,

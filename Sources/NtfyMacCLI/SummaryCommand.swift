@@ -127,11 +127,17 @@ struct ConfigSummaryKeyCommand: CLICommand {
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let override = environment.summaryKeys as? EnvironmentSecretStore
-    let stored = try await (override?.base ?? environment.summaryKeys).token() != nil
-    var text = stored ? "A key is stored." : "No key stored."
-    if override?.override?.isEmpty == false {
-      text += " This run uses the key from NTFY_SUMMARY_KEY."
+    let overridden = override?.override?.isEmpty == false
+    let usingOverride = "This run uses the key from NTFY_SUMMARY_KEY."
+    let stored: Bool
+    do {
+      stored = try await (override?.base ?? environment.summaryKeys).token() != nil
+    } catch {
+      if overridden { out.note(usingOverride) }
+      throw error
     }
+    var text = stored ? "A key is stored." : "No key stored."
+    if overridden { text += " " + usingOverride }
     out.result(SummaryKeyReport(stored: stored), text: text)
   }
 }
@@ -184,7 +190,8 @@ struct EnvironmentSecretStore: SecretStore {
   }
 
   func setToken(_ token: String) async throws(NtfyError) { try await base.setToken(token) }
-  func deleteToken() async throws(NtfyError) { try await base.deleteToken() }
+  @discardableResult
+  func deleteToken() async throws(NtfyError) -> Bool { try await base.deleteToken() }
 }
 
 extension CLIEnvironment {

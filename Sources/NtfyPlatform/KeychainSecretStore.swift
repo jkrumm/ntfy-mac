@@ -49,9 +49,12 @@ public struct KeychainSecretStore: SecretStore {
     throw Self.error(status)
   }
 
-  public func deleteToken() async throws(NtfyError) {
+  @discardableResult
+  public func deleteToken() async throws(NtfyError) -> Bool {
     let status = SecItemDelete(identity as CFDictionary)
-    guard status == errSecSuccess || status == errSecItemNotFound else { throw Self.error(status) }
+    if status == errSecItemNotFound { return false }
+    guard status == errSecSuccess else { throw Self.error(status) }
+    return true
   }
 
   private static func error(_ status: OSStatus) -> NtfyError {

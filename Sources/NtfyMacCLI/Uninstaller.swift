@@ -53,14 +53,12 @@ struct Uninstaller {
     }
     removeEmptyConfigDirectory()
     do {
-      try await secrets.deleteToken()
-      removed.append("access token (Keychain)")
+      if try await secrets.deleteToken() { removed.append("access token (Keychain)") }
     } catch {
       failed.append("Keychain token: \(error.cliMessage)")
     }
     do {
-      try await summaryKeys.deleteToken()
-      removed.append("summary API key (Keychain)")
+      if try await summaryKeys.deleteToken() { removed.append("summary API key (Keychain)") }
     } catch {
       failed.append("Keychain summary key: \(error.cliMessage)")
     }

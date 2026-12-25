@@ -42,7 +42,7 @@ Every command takes --json for machine-readable output on stdout.
 | insecure-server | 1 | A token over plain http is refused. |
 | invalid-topic | 2 | A topic name the server would not accept. |
 | app-unavailable | 4 | The app is not running or not reachable. |
-| permission-denied | 4 | Notifications are not allowed. |
+| permission-denied | 4 | Notifications are not allowed, or the Keychain refused access. |
 | invalid-response | 1 | An answer that could not be read. |
 | app-outdated | 1 | The running app is older than the CLI and does not know the command. |
 | summary-not-configured | 1 | The summary endpoint or its key is missing; see config summary-key. |
@@ -126,7 +126,7 @@ Without options, an interactive wizard asks for the URL and token (terminal only
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `setup-cancelled`, `storage`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `permission-denied`, `rate-limited`, `redirected`, `server-unreachable`, `setup-cancelled`, `storage`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -187,7 +187,7 @@ subscribe <topic> adds a topic; subscribe reset clears the local additions.
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `permission-denied`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -240,7 +240,7 @@ ntfy-mac config
 - Does not use the app.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `insecure-server`, `storage`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `insecure-server`, `permission-denied`, `storage`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1221,7 +1221,7 @@ echo "build done" | ntfy-mac publish builds -m - -t CI -p 4 --tag white_check_ma
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `invalid-topic`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `invalid-topic`, `not-configured`, `permission-denied`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 

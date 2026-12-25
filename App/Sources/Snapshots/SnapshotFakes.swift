@@ -13,7 +13,10 @@
     init(token: String?) { stored = token }
     func token() -> String? { stored }
     func setToken(_ token: String) { stored = token }
-    func deleteToken() { stored = nil }
+    func deleteToken() -> Bool {
+      defer { stored = nil }
+      return stored != nil
+    }
   }
 
   struct SnapshotServerTester: ServerTesting {
