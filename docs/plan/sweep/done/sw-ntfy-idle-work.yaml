@@ -1,8 +1,10 @@
 title: "The idle app stops waking ten times a second"
 kind: chore
 prio: 10
-after: [sw-ntfy-delivery-edges]
-seat: {tier: opus, effort: medium, why: "Seat: opus because a listener without polling must still stop at once and never block the pool"}
+after: [ sw-ntfy-delivery-edges ]
+seat: { tier: opus, effort: medium, why: "Seat: opus because a listener without polling must still stop at once and never block the pool" }
+issue: 11221
+outcome: done
 facts:
   why: |-
     The socket for the command line is polled every 100 ms for as long as the app runs, the fastest timer in it by far. Every stored message also loads up to 100 full rows only to count them and reads the config three times.
