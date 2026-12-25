@@ -1,7 +1,9 @@
 title: "A bad click link no longer costs the message, and a cached file opens offline"
 kind: bug
 prio: 12
-after: [dotfiles-private:sw-sec-ntfy-quarantine]
+after: [ dotfiles-private:sw-sec-ntfy-quarantine ]
+issue: 11026
+outcome: done
 facts:
   why: |-
     One unreadable click link in an event drops the whole message. A file that is already on disk is refused without a network. A full disk is reported as a server that cannot be reached.
