@@ -1,0 +1,23 @@
+title: "A message held by a pause is announced after quiet hours, and a look while offline keeps the digest"
+kind: bug
+prio: 35
+paths:
+  - Sources/NtfyCore/DeliveryService+Pause.swift
+  - Sources/NtfyAppLogic/AwayDigestRunner.swift
+  - docs/settings.md
+facts:
+  why: |-
+    1. Pause at 15:00, a normal message at 15:30, Resume from the menu at 23:00 in quiet hours. The message was never tried inside the quiet hours, so nothing marks it as held by them; at 07:00 it is over 12 hours old and is marked as notified without a word. Until f3ccec0d9 (row sw-ntfy-delivery-edges) the menu's Resume led to the morning summary. The command line and a pause that runs out had the gap before.
+    2. 8463664e6 (row sw-ship-ntfy-late-catch-up) keeps the window of a digest that it drops while offline. Opening the menu or the history in that state moves the window to now, so the late messages are in no digest after all.
+  what: |-
+    Sources/NtfyCore/DeliveryService+Pause.swift:18-21 and 111-122 (resumeIfPauseOver), MissedMessagePolicy.swift:23, DeliveryService.swift:238; Sources/NtfyAppLogic/AwayDigestRunner.swift:81-116 (windowOpened), docs/settings.md:72.
+  change: |-
+    1. When a pause is over and quiet hours or a meeting hold is on, mark what the pause held as held by that too, before the release is awaited. Only there: not while the pause itself still runs.
+    2. windowOpened() reads the connection's status before it asks the policy; when there is one and it is not connected, it returns and the window stays. No suspension between the building check and the claim. Say in docs/settings.md that an opening while disconnected does not count.
+  acceptance: |-
+    Tests, red before: the case above gives one summary at the end of quiet hours, and the message itself with the digest off; a meeting that begins after the message was held gives one meeting summary; the limit ends offline, an opening posts nothing, late messages arrive, and the next return's digest holds all.
+    Green before and after: a pause that outlasts the window is announced by age; a look while connected counts. make check-fast passes, and the app job in CI is green before the ship.
+  decided: |-
+    The sweep's: the smallest change that closes the fault. A second reader confirmed it by walking the code. Re-check each line before acting; drop a point that no longer holds and say so.
+  not: |-
+    The limit of 12 hours. Row sw-ship-ntfy-pause-shown.

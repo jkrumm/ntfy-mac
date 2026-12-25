@@ -1,0 +1,27 @@
+title: "The CLI lists its Keychain error and reports as removed only what was there"
+kind: bug
+prio: 35
+paths:
+  - Sources/NtfyMacCLI/CommandSpec.swift
+  - Sources/NtfyMacCLI/SummaryCommand.swift
+  - Sources/NtfyMacCLI/Uninstaller.swift
+  - Sources/NtfyPlatform/KeychainSecretStore.swift
+  - docs/cli.md
+facts:
+  why: |-
+    Rests of the rows sw-ntfy-cli-config-truth and sw-ntfy-cli-truth.
+    1. setup, subscribe, config and publish can end with permission-denied when the Keychain refuses, and neither the schema nor docs/cli.md lists it.
+    2. uninstall says "Removed summary API key (Keychain)" when none was ever stored, and the access token's line does the same.
+    3. config summary-key with NTFY_SUMMARY_KEY set and an unreadable Keychain ends without saying that this key is in use.
+  what: |-
+    Sources/NtfyMacCLI/CommandSpec.swift:69-99 and publish, Uninstaller.swift:61-66, SummaryCommand.swift:128-136, Sources/NtfyPlatform/KeychainSecretStore.swift:52-60.
+  change: |-
+    1. The code goes into the errors of those four commands, not into serverErrors, which doctor shares; its meaning reads "Notifications are not allowed, or the Keychain refused access." Then make docs.
+    2. deleteToken returns whether there was an item, through the environment store and the fakes, and each line is listed only then.
+    3. When the read throws and the variable is set, note on stderr that this run uses its key, then rethrow.
+  acceptance: |-
+    Tests: a second uninstall lists no Keychain entry, red before; a store that throws gives the note and the same exit code. docs/cli.md is regenerated. make check-fast passes.
+  decided: |-
+    The sweep's: the smallest change that closes the fault. A second reader confirmed it by walking the code. Re-check each line before acting; drop a point that no longer holds and say so.
+  not: |-
+    Exit codes. Whether a key is stored is unknown when the read fails: never say that none is.
