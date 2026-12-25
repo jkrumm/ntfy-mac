@@ -2,7 +2,7 @@
 # Exits 0 when everything this tree changed since the merge base with origin/master is prose that no build, lint or test
 # reads: `make check-fast` then has nothing to compile. Anything else, an empty diff, an unknown base or a failing git
 # call exits 1 (run the gate). The generated pages docs/cli.md and docs/settings.md are not prose here: docs-check
-# compares them with the built CLI. CI never calls this; its gate is the full one.
+# compares them with the built CLI. CI never calls this: scripts/ci-select.sh picks its Mac jobs, with its own list.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

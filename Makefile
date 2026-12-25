@@ -2,16 +2,18 @@ APP := .build/xcode/Build/Products/Release/NtfyMac.app
 SWIFT_FILES := Sources tests App/Sources Package.swift
 TOOLS := scripts/tools.sh
 
-.PHONY: apple-guard verify-signature check check-fast check-fast-run check-fragment apple-slot-test release-notes-test release-dry toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment apple-slot-test release-notes-test release-dry toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
-check: apple-guard check-fragment apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment ci-select-test apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
-# `app` and `snapshots` (and so `check`) are CI's job: an xcodebuild holds the mini's one Apple slot (the factory's apple
-# class), which iris waits on too. They run when CI=true (GitHub Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the
-# `app` they need. `check` lists the guard first, so a refusal costs nothing instead of coming after the whole gate.
+# `app` (and so `check`) is CI's job, and `snapshots` is run by hand only: an xcodebuild holds the mini's one Apple slot (the
+# factory's apple class), which iris waits on too. No CI job compiles the snapshot harness (App/Sources/Snapshots,
+# SNAPSHOT_HARNESS): only `FORCE=1 make snapshots` does, a second full build. These targets run when CI=true (GitHub
+# Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the `app` they need. `check` lists the guard
+# first, so a refusal costs nothing instead of coming after the whole gate.
 apple-guard:
 	@[ "$(CI)" = true ] || [ "$(FORCE)" = 1 ] || { \
-		echo "refused: this runs xcodebuild, which CI does on every PR head. Use 'make check-fast' locally;" \
+		echo "refused: this runs xcodebuild, which is left to CI. Use 'make check-fast' locally;" \
 			"FORCE=1 make <target> runs it here (to reproduce a CI failure, or for a Makefile, CI or signing change)."; \
 		exit 1; }
 
@@ -26,13 +28,17 @@ check-fast:
 		$(MAKE) check-fast-run; \
 	fi
 
-check-fast-run: check-fragment apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test
+check-fast-run: check-fragment ci-select-test apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test
 
 # Release-notes gate: a feat or fix commit under the product paths needs a changie fragment (AGENTS.md "Release
 # notes"). It compares with origin/master, so in CI on a push the range is empty and the release backstops it.
 check-fragment:
 	bash scripts/check-fragment.test.sh
 	bash scripts/check-fragment.sh origin/master
+
+# scripts/ci-select.sh, which picks the Mac jobs CI starts (plain bash and a throwaway repo).
+ci-select-test:
+	bash scripts/ci-select.test.sh
 
 # scripts/apple-slot.sh's slot-wait log and step names, against a stand-in factory (plain bash).
 apple-slot-test:
