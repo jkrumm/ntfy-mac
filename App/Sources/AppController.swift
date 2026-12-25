@@ -205,7 +205,7 @@ actor AppController: PipelineSource {
       pipeline = started
       currentSettings = settings
       rebuildSignal.fire()
-      log.info("pipeline started for \(settings?.origin ?? "local", privacy: .private)")
+      log.info("pipeline started for \(settings?.origin ?? ServerOrigin.local, privacy: .private)")
     } catch {
       log.error("pipeline not started: \(String(describing: error), privacy: .public)")
     }

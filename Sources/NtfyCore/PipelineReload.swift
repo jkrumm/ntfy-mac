@@ -60,6 +60,9 @@ extension Settings {
 }
 
 public enum ServerOrigin {
+  /// The history key while no server is configured; no real origin has this shape.
+  public static let local = "local"
+
   /// `scheme://host[:port]` in lower case, the key the history stores a server under.
   public static func key(for url: URL) -> String {
     let scheme = url.scheme?.lowercased() ?? "https"

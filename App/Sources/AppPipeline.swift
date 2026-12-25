@@ -26,8 +26,6 @@ struct AppServices: Sendable {
 final class AppPipeline: Sendable {
   /// How often old history is pruned.
   static let retentionInterval: Duration = .seconds(60 * 60)
-  /// The history key of the local pipeline; no real origin has this shape.
-  static let localOrigin = "local"
 
   private let services: AppServices
   let store: SQLiteHistoryStore
@@ -47,7 +45,7 @@ final class AppPipeline: Sendable {
     let log = Log.logger(.delivery)
     let store = try SQLiteHistoryStore.open(
       at: StoreLocation.databaseURL(applicationSupport: applicationSupport()),
-      server: settings?.origin ?? localOrigin, clock: services.clock)
+      server: settings?.origin ?? ServerOrigin.local, clock: services.clock)
     let poster = UserNotificationPoster(
       center: services.center, images: images(settings: settings),
       entitlements: services.entitlements,

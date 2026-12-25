@@ -1,0 +1,3 @@
+kind: Fixed
+body: Messages posted before a server is set up now show up in the command line's history, status and search.
+time: 2026-12-25T14:19:59.953527+01:00

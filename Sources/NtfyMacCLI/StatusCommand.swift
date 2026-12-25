@@ -33,7 +33,7 @@ struct StatusCommand: CLICommand {
     // Without NTFY_URL nothing else names the server, and asking for it would end the command.
     let unknown = unreadable && environment.serverVariable == nil
     let history = unknown ? .empty : try await historyStats(environment)
-    let server = unknown ? nil : try await environment.historyServer()
+    let server = unknown ? nil : try await environment.configuredServer()
     let local = Set(config.extraTopics)
       .union(ConfigResolver.topics(from: environment.variables["NTFY_TOPICS"]) ?? [])
     var report = StatusReport(

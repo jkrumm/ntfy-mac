@@ -41,12 +41,26 @@ extension CLIEnvironment {
     serverVariable == nil ? try await config.loadChecked() : try await config.load()
   }
 
-  /// The key the history rows are stored under: the origin of the configured server (file, then
-  /// `NTFY_URL`, as the app resolves it). Nil when no usable URL is configured.
-  func historyServer() async throws(NtfyError) -> String? {
+  /// The configured address: the file, then `NTFY_URL`, as the app resolves it.
+  private func serverAddress() async throws(NtfyError) -> String? {
     let stored = try await historyConfig().url
-    let raw = [stored, serverVariable].compactMap { $0 }.first { !$0.isEmpty }
-    guard let raw else { return nil }
+    return [stored, serverVariable].compactMap { $0 }.first { !$0.isEmpty }
+  }
+
+  /// The origin of the configured server. Nil when no usable URL is configured.
+  func configuredServer() async throws(NtfyError) -> String? {
+    guard let raw = try await serverAddress() else { return nil }
+    return Self.origin(of: raw)
+  }
+
+  /// The key the history rows are stored under: the configured origin, or the app's local one
+  /// when there is no address. Nil when the address is unusable.
+  func historyServer() async throws(NtfyError) -> String? {
+    guard let raw = try await serverAddress() else { return ServerOrigin.local }
+    return Self.origin(of: raw)
+  }
+
+  private static func origin(of raw: String) -> String? {
     var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     if text.hasSuffix("/") { text.removeLast() }
     guard let url = URL(string: text), url.scheme != nil, url.host() != nil else { return nil }
