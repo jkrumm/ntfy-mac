@@ -11,7 +11,7 @@ private struct WireEvent: Decodable {
   let title: String?
   let priority: Int?
   let tags: [String]?
-  let click: URL?
+  let click: Lenient<URL>?
   let icon: Lenient<URL>?
   let attachment: Lenient<WireAttachment>?
   let actions: Lenient<[Lenient<WireAction>]>?
@@ -62,7 +62,7 @@ public enum EventDecoder {
       body: event.message ?? "",
       priority: Priority(clamping: event.priority ?? Priority.default.rawValue),
       tags: event.tags ?? [],
-      click: event.click,
+      click: event.click?.value,
       sequenceID: event.sequenceID,
       icon: event.icon?.value,
       attachment: event.attachment?.value?.model,

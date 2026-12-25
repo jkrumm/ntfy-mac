@@ -289,3 +289,31 @@ import Testing
     #expect(FileManager.default.fileExists(atPath: url.path))
   }
 }
+
+// MARK: Offline and disk failures
+
+extension URLSessionAttachmentFetcherTests {
+  @Test func aCachedFileOfAnotherHostNeedsNoNetwork() async throws {
+    let server = StubURLProtocol.register(file())
+    let other = StubURLProtocol.register(file())
+    let first = try await fetcher(server: server).fetch(attachment(other))
+    let offline = fetcher(server: server, resolver: StubHostResolver())
+    #expect(try await offline.fetch(attachment(other)) == first)
+    #expect(StubURLProtocol.requests(for: other).count == 1)
+  }
+
+  @Test func aFailingDiskWriteIsAStorageError() async throws {
+    let base = StubURLProtocol.register(file())
+    // A plain file where the cache folder belongs, so nothing can be written under it.
+    try Data().write(to: directory)
+    do {
+      _ = try await fetcher(server: base).fetch(attachment(base))
+      Issue.record("the write must fail")
+    } catch {
+      guard case .storage = error else {
+        Issue.record("expected .storage, got \(error)")
+        return
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+kind: Fixed
+body: A message with an unreadable click link now arrives without the link, a cached attachment opens offline, and a disk error is no longer reported as an unreachable server.
+time: 2026-12-25T10:17:07.966251+01:00

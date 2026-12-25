@@ -122,12 +122,13 @@ import Testing
   @Test(arguments: [
     #""icon":5"#, #""icon":"""#, #""attachment":"str""#, #""attachment":{"name":"x"}"#,
     #""actions":"nope""#, #""actions":[1,"a",null]"#, #""expires":"soon""#,
-    #""actions":[{"action":"view"}]"#,
+    #""actions":[{"action":"view"}]"#, #""click":"""#,
   ])
   func malformedOptionalSubObjectsAreDroppedNotTheMessage(fragment: String) throws {
     let line = #"{"id":"a","time":1,"event":"message","topic":"t","message":"hi","# + fragment + "}"
     let message = try #require(try decodeMessage(line))
     #expect(message.body == "hi")
+    #expect(message.click == nil)
     #expect(message.icon == nil)
     #expect(message.attachment == nil)
     #expect(message.actions.isEmpty)

@@ -79,15 +79,15 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
     let url = attachment.url
     guard isAllowed(url) else { throw .invalidResponse("the attachment URL is not allowed") }
     if let size = attachment.size, size > limit { throw ChunkedDownload.tooLarge }
-    guard await FetchRules.isReachable(url, server: server, resolver: resolver) else {
-      throw .invalidResponse("the attachment host is on a private network")
-    }
     prune()
     let folder = directory.appendingPathComponent(Self.folderName(for: url), isDirectory: true)
     let file = folder.appendingPathComponent(Self.fileName(for: attachment), isDirectory: false)
     if FileManager.default.fileExists(atPath: file.path) {
       try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: folder.path)
       return file
+    }
+    guard await FetchRules.isReachable(url, server: server, resolver: resolver) else {
+      throw .invalidResponse("the attachment host is on a private network")
     }
     let request = await FetchRules.request(
       url, server: server, token: token, allowInsecure: allowInsecure, timeout: requestTimeout)
@@ -99,7 +99,7 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
       }
     } catch {
       Self.removeIfEmpty(folder)
-      throw ServerResponse.error(from: error)
+      throw Self.error(from: error)
     }
     return file
   }
@@ -126,6 +126,14 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
     guard let scheme = url.scheme?.lowercased(), !(url.host() ?? "").isEmpty else { return false }
     if scheme == "https" { return true }
     return scheme == "http" && ServerResponse.sameOrigin(url, server)
+  }
+
+  /// What is neither the port's own error, a network failure nor a cancellation is the disk's.
+  private static func error(from error: any Error) -> NtfyError {
+    if error is NtfyError || error is URLError || error is CancellationError {
+      return ServerResponse.error(from: error)
+    }
+    return .storage("cannot save the attachment: \(error.localizedDescription)")
   }
 
   // MARK: Names
