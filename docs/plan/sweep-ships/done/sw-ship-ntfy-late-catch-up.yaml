@@ -4,6 +4,8 @@ prio: 35
 paths:
   - Sources/NtfyAppLogic/AwayDigestRunner.swift
   - Tests
+issue: 11212
+outcome: done
 facts:
   why: |-
     e4aab0358 (row sw-ntfy-digest-window) waits up to 30 s for the catch-up after a return. When the limit ends first, with the network not back yet or the lid closed again, the digest is posted all the same and the window moves on. The messages of the gap arrive later with an older send time and appear in no digest: the loss the row was filed for.
