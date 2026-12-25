@@ -10,7 +10,7 @@ facts:
   what: |-
     Sources/NtfyClient/URLSessionMessageStream.swift:82, Sources/NtfyClient/NtfyPoller.swift:49, one shared helper, tests/NtfyClientTests. Read at 8894d40.
   change: |-
-    First a test: a message with U+0085 in its text through both readers. When it is green today, close this Issue with that test as the change. When it is red, split on the byte 0x0A only, in one helper both use, with today's limit on the length of a line.
+    First a test: a message with U+0085 in its text through both readers. When it is green today, close this Issue with that test as the change. When it is red, split on the byte 0x0A only, in one helper both use, with no limit on the length of a line, as today.
   acceptance: |-
     The test for both readers; an empty keep-alive line and a carriage return before the line end read as today. make check-fast passes.
   decided: |-
