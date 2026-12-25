@@ -147,7 +147,8 @@ public final class IPCServer: Sendable {
   private func acceptLoop(_ listener: Int32) async {
     var backoff = AcceptBackoff()
     while !Task.isCancelled {
-      guard await POSIXSocket.waitReadable(listener) else { continue }
+      await POSIXSocket.waitForConnection(listener)
+      guard !Task.isCancelled else { return }
       let descriptor = accept(listener, nil, nil)
       guard descriptor >= 0 else {
         let code = errno
@@ -191,7 +192,8 @@ public final class IPCServer: Sendable {
     do throws(IPCError) {
       let line = try await POSIXSocket.readLine(
         descriptor, limit: limits.maxFrameBytes, timeout: limits.readTimeout)
-      response = await answer(try NDJSON.decode(Request.self, from: line))
+      guard let answered = await answer(try NDJSON.decode(Request.self, from: line)) else { return }
+      response = answered
     } catch {
       guard let rejection = Self.rejection(for: error) else { return }
       response = rejection
@@ -208,7 +210,8 @@ public final class IPCServer: Sendable {
 
   /// The handler's answer, or an `internal` error once `handlerTimeout` passed. The handler runs
   /// unstructured, so one that ignores cancellation cannot hold this connection (or `stop`).
-  private func answer(_ request: Request) async -> Response {
+  /// Nil when `stop` cancelled the connection: nothing can be written any more.
+  private func answer(_ request: Request) async -> Response? {
     let (answers, continuation) = AsyncStream<Response>.makeStream(
       bufferingPolicy: .bufferingOldest(1))
     let handler = handler
@@ -228,7 +231,7 @@ public final class IPCServer: Sendable {
       timer.cancel()
     }
     for await response in answers { return response }
-    return .failure(id: request.id, code: .internalError, message: "the app is shutting down")
+    return nil
   }
 
   /// The error response for a request that could not be read; nil when the peer is gone.

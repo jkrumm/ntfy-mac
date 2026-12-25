@@ -3,7 +3,8 @@ import Dispatch
 import Foundation
 
 /// The blocking system calls behind the server and the client. Descriptors are non-blocking;
-/// waiting is `poll` on a dispatch queue, so the cooperative pool is never held by a syscall.
+/// waiting on a connection is `poll` on a dispatch queue, so the cooperative pool is never held by
+/// a syscall. The listener waits on a dispatch source instead: it is idle for as long as the app runs.
 enum POSIXSocket {
   private static let slice: Int32 = 100
 
@@ -91,6 +92,21 @@ enum POSIXSocket {
   }
 
   // MARK: Waiting
+
+  /// Returns once a connection waits on `listener` or the task is cancelled, without a wake-up in
+  /// between. The source is gone by then, so the caller may close the descriptor.
+  static func waitForConnection(_ listener: Int32) async {
+    let source = DispatchSource.makeReadSource(fileDescriptor: listener, queue: .global())
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { continuation in
+        source.setEventHandler { source.cancel() }
+        source.setCancelHandler { continuation.resume() }
+        source.activate()
+      }
+    } onCancel: {
+      source.cancel()
+    }
+  }
 
   static func waitReadable(_ descriptor: Int32, milliseconds: Int32 = slice) async -> Bool {
     await wait(descriptor, events: Int16(POLLIN), milliseconds: milliseconds)

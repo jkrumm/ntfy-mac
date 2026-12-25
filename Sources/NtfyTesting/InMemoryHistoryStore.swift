@@ -19,6 +19,9 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   private var withdrawFailure: NtfyError?
   private var afterEntries: (@Sendable (HistoryQuery) async -> Void)?
   private var beforeMessage: (@Sendable (String) async -> Void)?
+  /// Every query `entries` was asked, and how often `unacknowledged` was called.
+  public private(set) var entriesQueries: [HistoryQuery] = []
+  public private(set) var unacknowledgedReadCount = 0
 
   public init(clock: any NtfyCore.Clock = FakeClock()) {
     self.clock = clock
@@ -173,6 +176,7 @@ extension StoredMessage {
 
 extension InMemoryHistoryStore {
   public func entries(_ query: HistoryQuery) async throws(NtfyError) -> [StoredMessage] {
+    entriesQueries.append(query)
     if let readFailure { throw readFailure }
     let words = SearchWords(query.text)
     guard words.isSearchable else { return [] }
@@ -226,7 +230,10 @@ extension InMemoryHistoryStore {
   }
 
   public func unacknowledged(minPriority: Priority) -> [StoredMessage] {
-    visible().map(\.stored).filter { $0.ackedAt == nil && $0.message.priority >= minPriority }
+    unacknowledgedReadCount += 1
+    return visible().map(\.stored).filter {
+      $0.ackedAt == nil && $0.message.priority >= minPriority
+    }
   }
 
   public func snooze(topic: String, id: String, until: Date) {

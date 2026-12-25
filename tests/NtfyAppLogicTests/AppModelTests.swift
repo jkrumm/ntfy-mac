@@ -41,6 +41,26 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func aHistorySignalReadsTheConfigAndTheRecentRowsOnceAndLoadsNoRowsToCount() async throws {
+    let rig = ModelRig(recentLimit: 5)
+    let (history, config) = (rig.pipeline.history, rig.pipeline.config)
+    await rig.pipeline.seed(["a"], priority: .max)
+    rig.model.start()
+    #expect(await rig.eventually { rig.model.recent.count == 1 })
+    let configReads = await config.readCount
+    let entriesReads = await history.entriesQueries.count
+    let unacknowledgedReads = await history.unacknowledgedReadCount
+
+    try await history.append(rig.pipeline.message("b", priority: .max))
+    #expect(await rig.eventually { rig.model.recent.count == 2 })
+    #expect(rig.model.unreadCount == 2)
+    #expect(rig.model.unacknowledgedCount == 2)
+    #expect(await config.readCount == configReads + 1)
+    #expect(await history.entriesQueries.dropFirst(entriesReads).map(\.limit) == [5])
+    #expect(await history.unacknowledgedReadCount == unacknowledgedReads)
+    rig.model.stop()
+  }
+
   @Test func acknowledgeMarksTheRowAndLowersTheCounts() async {
     let rig = ModelRig()
     await rig.pipeline.seed(["a", "b"], priority: .max)

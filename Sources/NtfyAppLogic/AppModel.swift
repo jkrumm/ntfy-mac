@@ -195,14 +195,14 @@ public final class AppModel {
     do throws(NtfyError) {
       let hidden = stored.hiddenFromAll
       let rows = try await inbox.entries(HistoryQuery(limit: recentLimit, excludingTopics: hidden))
-      let unread = try await inbox.entries(
-        HistoryQuery(unreadOnly: true, limit: Self.unreadCountCap, excludingTopics: hidden))
+      let unread = try await inbox.count(HistoryQuery(unreadOnly: true, excludingTopics: hidden))
       let policy = AcknowledgePolicy(config: stored)
-      let unacknowledged = try await inbox.unacknowledged(minPriority: policy.minPriority)
+      let unacknowledged = try await inbox.count(
+        HistoryQuery(unacknowledgedFrom: policy.minPriority))
       acknowledgePolicy = policy
       recent = rows.map(MessageRow.init)
-      unreadCount = unread.count
-      unacknowledgedCount = unacknowledged.count
+      unreadCount = min(unread, Self.unreadCountCap)
+      unacknowledgedCount = unacknowledged
     } catch {
       log("history not read: \(error)")
     }
