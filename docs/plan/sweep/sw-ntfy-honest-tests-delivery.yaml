@@ -23,14 +23,14 @@ facts:
     1. Assert that only "b" was posted.
     2. Give the message a dismiss time of 60 s and wait for two sleepers before the delete.
     3. Rename both to what they check.
-    4. Store one unannounced message before the clock moves.
+    4. Store one unannounced message and wait for the poll to sleep (waitForSleepers(1)) before the clock moves.
     5. Wrap the wait at line 79 in #expect.
     6. Drop lines 54-55, so didWake meets the backoff.
     7. Rename to stopWhileBackingOffLeavesNoTimer.
     8. Rename to say that an action without a host gets no button and never runs.
     9. Assert the exact error for the attachment; give the image test a registered ftp stub and assert that no request was made.
     10. Race the work through a stream that does not await the work task, so a lost continuation fails the test.
-    11. The handler signals that it was entered, and the test waits for that instead of sleeping.
+    11. The handler signals that it was entered, and the test waits for that instead of sleeping. Race server.stop() against a time limit as in 10, so a stop that waits for the handler fails instead of hanging.
     12. Count the releases with a bounded wait and keep the leak check.
   acceptance: |-
     For each point the lead breaks the named behaviour once, sees the test red, and puts it back; the ship text lists that. make check-fast passes.

@@ -19,13 +19,13 @@ facts:
   change: |-
     1. Add `await rig.model.refresh()` before the assertion.
     2. A store that fails only the first update; write twice and expect nil.
-    3. Use @testable import NtfyAppLogic and HistoryModel.exportPageSize in place of the literal. Keep both tests and the production value. Do not describe them as covering the `until` bound.
+    3. Use @testable import NtfyAppLogic and HistoryModel.exportPageSize in place of the literal. Keep both tests and the production value. Do not describe them as covering the `until` bound. The break to show for this point is removing the de-duplication by key, which turns the paging-shift test red.
     4. In the debounce test add #expect(rig.pipeline.clock.sleeperCount == 1) after the second 200 ms advance. For stop, wait on a second following model receiving the message before asserting the stopped one is unchanged. Production code unchanged.
     5. Add #expect(await rig.poster.removed == ["local/\(first.id)"]) after the first delete.
     6. Assert end == 2024-03-31T01:00:00Z. If CI shows another value, fix the doc comment on nextEnd; production logic unchanged.
     7. At the cap with the task unfinished, Issue.record with the arguments and task.cancel() before awaiting. Keep the advance logic. Do not lower the cap: each round is at least 1 ms (about 20 s minimum), and a loaded runner can delay a command by seconds.
-    8. Assert 'All good, 1 suggestion(s).' for the default rig. ' would fail. Alternative: write data/history.sqlite through a real SQLiteHistoryStore first and then assert 'Everything looks good.'. Do not change doctor output text.
-    9. Let CLIRig hold one readable publisher, assert the whole PublishRequest in the flags test, and delete ProbePublisher and the hand-wired stdin test. No production change.
+    8. Assert 'All good, 1 suggestion(s).' for the default rig. 'Everything looks good.' there would fail. Alternative: write data/history.sqlite through a real SQLiteHistoryStore first and then assert 'Everything looks good.'. Do not change doctor output text.
+    9. Let CLIRig hold one readable publisher, assert the whole PublishRequest in the flags test, move the stdin test (aDashReadsTheMessageFromStdin) onto the rig and that publisher keeping its two assertions, and delete ProbePublisher and the hand wiring. No production change.
   acceptance: |-
     For each point the lead breaks the named behaviour once, sees the test red, and puts it back; the ship text lists that. make check-fast passes.
   decided: |-

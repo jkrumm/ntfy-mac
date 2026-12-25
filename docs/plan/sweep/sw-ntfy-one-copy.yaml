@@ -17,13 +17,13 @@ facts:
   change: |-
     1. Move MessageView and MessageAttachmentView (not MessageText, which stays in the CLI) to NtfyCore as public with a public init, encode them from HistoryExporter, delete ExportedMessage, ExportedAttachment and mimeType with its two assertions. Update the module map in docs/layout.md.
     2. Delete both private copies and call TopicResolver.isValid and ServerResponse.sameOrigin.
-    3. Keep exit code 2: one internal validateTopic, called from each validate().
+    3. Keep exit code 2: one internal validateTopic, called from each validate(), its text ending "- or _." (config topic and subscribe lose their quotes).
     4. Add one helper each for priority and click address and use them in the commands.
     5. In query() set unacknowledgedFrom: unacked ? Priority.min : nil and make fetch a single inbox.entries call. Order, --limit and the filter set unchanged.
-    6. Use InstallChannel for the check and keep a Cellar path as its own answer in DuplicateInstall, with the printed labels Homebrew and direct. The formula row may have removed the homebrew case: then keep one Cellar test in DuplicateInstall and drop only the second channel enum.
+    6. Leave DuplicateInstall as it is: the formula row, run first, removes the homebrew case of InstallChannel.
     7. Replace the body with label.capitalized, keeping the property so the four call sites stay. Visible strings unchanged.
   acceptance: |-
-    The key tests of both outputs stay and read one type. Every error text and exit code is as before. make check-fast passes.
+    The key tests of both outputs stay and read one type. Exit codes and error texts are as before, but for that quoting. git grep -nE "ExportedMessage|ExportedAttachment" -- Sources finds nothing. make check-fast passes.
   decided: |-
     Shared types go to NtfyCore, which gains no dependency: the sweep's.
   not: |-

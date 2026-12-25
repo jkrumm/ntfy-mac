@@ -10,11 +10,11 @@ facts:
     2. History reload can apply a stale selection result to a newer selection (HistoryModel.swift:242-246, HistoryModel.swift:255-258, HistoryModel.swift:323-326).
     3. Sidebar topic setting failures are only logged (HistoryModel+Topics.swift:35-44, HistoryWindow.swift:14, HistoryWindow.swift:48-55).
   change: |-
-    1. While nothing but the local pipeline runs after a .failed outcome, retry reload with bounded backoff on the clock, or on unlock.
+    1. While nothing but the local pipeline runs after a .failed outcome, ask for another reload with backoff, at most 5 tries, then only on the screen-unlock event (each Keychain read may prompt). reload() must never run twice at once (teardown and build suspend; a second call builds a second stream): retry and unlock only signal the one loop that also consumes the config watcher, subscribed before the first reload, and never call reload() from another task. The retry type lives in NtfyAppLogic and takes any NtfyCore.Clock and a fire closure; AppController only wires it, because the app target has no tests.
     2. Keep the key that was read; assign detail or clear only when selection still equals it. The queued reload handles the new key.
     3. Let updateTopic report the failure (return value or observable property) and show it in the existing "Something went wrong" alert. No new surface, write path unchanged.
   acceptance: |-
-    A test selects a second message while a reload waits on the first: the second stays selected. A failed topic write reaches the existing alert. The retry starts only after a failed read, backs off on the injected clock and ends with stop(). make check-fast passes.
+    A test selects a second message while a reload waits on the first: the second stays selected. A failed topic write reaches the existing alert. A NtfyAppLogic test with FakeClock shows the retry starts only after a failed read, backs off, ends after 5 tries and on stop(). The ship text names the one loop that runs reload(). make check-fast passes.
   decided: |-
     Retry with backoff plus one try at unlock: the sweep's.
   not: |-

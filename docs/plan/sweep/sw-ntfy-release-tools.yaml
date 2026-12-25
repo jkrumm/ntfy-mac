@@ -21,11 +21,11 @@ facts:
     3. Never remove the folder. Delete only files named <surface>-<state>-<light|dark>-<WxH>.png, and none when SNAP_ONLY is set. The default folder still holds no old image after a full run.
     4. Write two backslashes in the source so sed receives `\(` and `\)`; check against a sample Authority line.
     5. Before the # skip, break at a line matching the scissors pattern (^# -+ >8 -+). Header and length rules unchanged.
-    6. Require CM_OLD and CM_NEW with a clear message; correct line 19 of matrix.sh and the expected text at guest.sh:293.
+    6. `run` (not cells, status, bases or clean) requires CM_OLD and CM_NEW with a clear message. CM_NEW must be the latest published release, because Sparkle offers only that one: say so in line 19 of matrix.sh and in the commands of docs/clean-machine.md. Leave the check at guest.sh:293 as it is.
     7. Validate all cells before render_cask and the OS loop.
     8. Add --no-renames to that git diff, with a case in scripts/check-fragment.test.sh.
   acceptance: |-
-    make snapshots SNAP_DIR=docs/images leaves the files there. A sample Authority line loses its team id. A verbose commit message with a long diff line passes the hook. The matrix refuses a wrong cell name before it builds. The notary path is proven only by the next release, and the ship says so. make check-fast passes.
+    After the change, FORCE=1 make snapshots SNAP_DIR=docs/images leaves the tracked files there; it is the only build that compiles SnapshotRunner.swift. Never run it before the change (it deletes them) and remove the new PNGs afterwards. A sample Authority line loses its team id. A verbose commit message with a long diff line passes the hook. CM_OLD=0.0.0 CM_NEW=0.0.0 scripts/clean-machine/matrix.sh run 26 nope fails on the cell name (these versions stop a wrong version of the fix before any VM is built). The notary path is proven only by the next release, and the ship says so. make check-fast passes.
   decided: |-
     The matrix requires CM_OLD and CM_NEW instead of guessing versions: the sweep's.
   not: |-
