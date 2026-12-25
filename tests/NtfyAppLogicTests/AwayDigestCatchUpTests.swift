@@ -73,6 +73,25 @@ private final class ManualStatus: Sendable {
     #expect(await eventually { await titles == ["While you were away · 3 messages"] })
   }
 
+  @Test(arguments: [ConnectionStatus.connecting, .offline, .paused])
+  func theLimitWithoutAConnectionLeavesTheWindowForTheNextReturn(at limit: ConnectionStatus) async {
+    await rig.absence(away: 20)
+    #expect(await waits())
+    status.set(limit)
+    reachLimit()
+    await settle()
+    #expect(await titles.isEmpty)
+
+    await rig.arrive("late1")
+    await rig.arrive("late2")
+    await rig.runner.process(.screenLocked)
+    rig.minutes(20)
+    await rig.runner.process(.screenUnlocked)
+    #expect(await waits())
+    status.set(.connected)
+    #expect(await eventually { await titles == ["While you were away · 5 messages"] })
+  }
+
   @Test func aMessageStillQueuedIsCountedOnce() async {
     await rig.absence(away: 20, messages: 2)
     #expect(await waits())

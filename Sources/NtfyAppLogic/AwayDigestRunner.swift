@@ -7,8 +7,9 @@ import NtfyCore
 /// costs a plainer text, a failing poster costs the digest, nothing else.
 ///
 /// After a return the stream first has to catch up on what was missed, so the digest waits for the
-/// next `.connected` (published once the catch-up is stored), at most `catchUpLimit`. One digest
-/// at a time: while one waits or is built, another return or an opened window starts none.
+/// next `.connected` (published once the catch-up is stored), at most `catchUpLimit`. When the limit
+/// ends first and the server is not connected, the digest is dropped and its window goes into the
+/// next one. One digest at a time: while one waits or is built, another return or an opened window starts none.
 public actor AwayDigestRunner {
   /// A fresh status stream; it starts with the current status, as `StreamSupervisor.status` does.
   public typealias StatusSource = @Sendable () -> AsyncStream<ConnectionStatus>
@@ -96,23 +97,47 @@ public actor AwayDigestRunner {
       return
     }
     pending = Task { [clock] in
-      await Self.waitForCatchUp(updates, clock: clock)
-      await self.post(since: since)
+      let caughtUp = await Self.waitForCatchUp(updates, clock: clock)
+      await self.finishWait(since: since, caughtUp: caughtUp)
     }
   }
 
-  /// Returns on the first `.connected` after the replayed current status, after `catchUpLimit`, or
-  /// when the task is cancelled.
+  /// Without a catch-up, a connection that stayed up (a display sleep) still posts. Otherwise the
+  /// missed messages are not stored yet, so the window stays where it is.
+  private func finishWait(since: Date, caughtUp: Bool) async {
+    var complete = caughtUp
+    if !complete { complete = await currentStatus() == .connected }
+    guard complete else {
+      log("digest left for the next return: not connected")
+      building = false
+      return
+    }
+    await post(since: since)
+  }
+
+  private func currentStatus() async -> ConnectionStatus? {
+    guard let updates = status?() else { return nil }
+    for await update in updates { return update }
+    return nil
+  }
+
+  /// True on the first `.connected` after the replayed current status; false after
+  /// `catchUpLimit` or when the task is cancelled.
   private static func waitForCatchUp(
     _ updates: AsyncStream<ConnectionStatus>, clock: any Clock
-  ) async {
-    await withTaskGroup(of: Void.self) { group in
+  ) async -> Bool {
+    await withTaskGroup(of: Bool.self) { group in
       group.addTask {
-        for await update in updates.dropFirst() where update == .connected { return }
+        for await update in updates.dropFirst() where update == .connected { return true }
+        return false
       }
-      group.addTask { try? await clock.sleep(for: catchUpLimit) }
-      await group.next()
+      group.addTask {
+        try? await clock.sleep(for: catchUpLimit)
+        return false
+      }
+      let caughtUp = await group.next() ?? false
       group.cancelAll()
+      return caughtUp
     }
   }
 
