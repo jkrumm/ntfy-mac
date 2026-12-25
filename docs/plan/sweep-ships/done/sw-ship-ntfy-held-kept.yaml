@@ -5,6 +5,8 @@ paths:
   - Sources/NtfyCore/DeliveryService+Pause.swift
   - Sources/NtfyAppLogic/AwayDigestRunner.swift
   - docs/settings.md
+issue: 11249
+outcome: done
 facts:
   why: |-
     1. Pause at 15:00, a normal message at 15:30, Resume from the menu at 23:00 in quiet hours. The message was never tried inside the quiet hours, so nothing marks it as held by them; at 07:00 it is over 12 hours old and is marked as notified without a word. Until f3ccec0d9 (row sw-ntfy-delivery-edges) the menu's Resume led to the morning summary. The command line and a pause that runs out had the gap before.
