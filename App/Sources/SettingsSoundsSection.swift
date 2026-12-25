@@ -62,8 +62,6 @@ private struct PriorityRow: View {
   let model: SettingsModel
   let priority: Int
   let compact: Bool
-  private static let defaultSeconds = 8.0
-
   var body: some View {
     GridRow {
       Text(SettingsModel.priorityTitle(priority))
@@ -130,8 +128,6 @@ private struct PriorityRow: View {
   private var keep: Binding<Bool> {
     Binding(
       get: { model.dismissSeconds(for: priority) == nil },
-      set: { keep in
-        Task { await model.setDismiss(seconds: keep ? nil : Self.defaultSeconds, for: priority) }
-      })
+      set: { keep in Task { await model.setKeep(keep, for: priority) } })
   }
 }

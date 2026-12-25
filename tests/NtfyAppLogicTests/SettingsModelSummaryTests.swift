@@ -111,6 +111,20 @@ import Testing
     #expect(await rig.summarizer.calls.isEmpty)
   }
 
+  @Test func theTestStopsOnARefusedEndpointAndCallsNobody() async {
+    let rig = SettingsRig()
+    await rig.edit { $0.summary.endpoint = "https://saved.example.com" }
+    await rig.summaryKeys.setToken("door")
+    await rig.model.reload()
+    rig.model.summaryEndpointText = "http://typed.example.com"
+    await rig.model.testSummary()
+    #expect(
+      rig.model.summaryTest
+        == .failed("A plain http endpoint would send the key unprotected. Use https."))
+    #expect(await rig.summarizer.calls.isEmpty)
+    #expect(await rig.current.summary.endpoint == "https://saved.example.com")
+  }
+
   @Test func theTestSavesATypedKeyFirst() async {
     let rig = SettingsRig()
     await rig.model.reload()

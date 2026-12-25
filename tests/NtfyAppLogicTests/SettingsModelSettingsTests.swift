@@ -110,6 +110,18 @@ import Testing
     #expect(reset.sounds.isEmpty && reset.dismiss.isEmpty)
   }
 
+  @Test(
+    arguments: [(1, 4.0), (2, 5.0), (3, 8.0), (4, 8.0), (5, 8.0)])
+  func turningKeepOffRestoresTheDefaultTime(priority: Int, shown: Double) async {
+    let rig = SettingsRig()
+    await rig.model.setKeep(true, for: priority)
+    #expect(rig.model.dismissSeconds(for: priority) == nil)
+    await rig.model.setKeep(false, for: priority)
+    #expect(rig.model.dismissSeconds(for: priority) == shown)
+    // Priorities that keep by default need a stored time; the others go back to no override.
+    #expect(await rig.current.dismiss[priority] == (priority >= 4 ? 8 : nil))
+  }
+
   @Test func previewPlaysTheEffectiveSoundAndNothingForSilent() async {
     let rig = SettingsRig()
     rig.model.previewSound(for: 5)

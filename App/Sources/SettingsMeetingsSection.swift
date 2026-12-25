@@ -38,7 +38,11 @@ struct SettingsMeetingsSection: View {
         Toggle(
           settingLabel(.presenting),
           isOn: Binding(
-            get: { model.isPresenting },
+            get: {
+              // Read so the toggle redraws when the app model sees the hour end.
+              _ = model.app.presentingUntil
+              return model.isPresenting
+            },
             set: { value in Task { await model.setPresenting(value) } })
         )
         .help(settingCommandHint(.presenting))

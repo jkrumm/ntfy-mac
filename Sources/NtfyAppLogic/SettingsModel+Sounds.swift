@@ -49,6 +49,16 @@ extension SettingsModel {
     await write { $0.dismiss[priority] = stored }
   }
 
+  /// Keeps the notification until the user acts, or lets it go away again: after the priority's
+  /// default time where it has one, else after 8 s.
+  public func setKeep(_ keep: Bool, for priority: Int) async {
+    guard !keep, PriorityProfile(priority: priority).dismissAfter != nil else {
+      await setDismiss(seconds: keep ? nil : 8, for: priority)
+      return
+    }
+    await write { $0.dismiss[priority] = nil }
+  }
+
   /// The sound or the dismiss time of this priority differs from the default.
   public func isCustomized(_ priority: Int) -> Bool {
     config.sounds[priority] != nil || config.dismiss[priority] != nil

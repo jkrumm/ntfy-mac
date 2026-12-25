@@ -43,7 +43,7 @@ struct SettingsSummarySection: View {
         HStack {
           Button("Save") {
             Task {
-              await model.commitSummaryEndpoint()
+              guard await model.commitSummaryEndpoint() else { return }
               await model.commitSummaryModel()
               await model.saveSummaryKey()
             }

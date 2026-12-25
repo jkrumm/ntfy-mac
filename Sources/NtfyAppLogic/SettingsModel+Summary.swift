@@ -20,23 +20,25 @@ extension SettingsModel {
   }
 
   /// Saves the typed endpoint; an empty one clears it. Refused: something that is not an http(s)
-  /// URL, and plain http without `allowInsecure`, as the CLI does.
-  public func commitSummaryEndpoint() async {
+  /// URL, and plain http without `allowInsecure`, as the CLI does. `false` when refused.
+  @discardableResult
+  public func commitSummaryEndpoint() async -> Bool {
     let typed = summaryEndpointText.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !typed.isEmpty else {
       await write { $0.summary.endpoint = nil }
-      return
+      return true
     }
     guard let endpoint = SummaryEndpoint.normalized(typed) else {
       refuse("The endpoint must be an http(s) address such as https://api.anthropic.com.")
-      return
+      return false
     }
     guard SummaryEndpoint.isSecure(endpoint, allowInsecure: config.allowInsecure) else {
       refuse("A plain http endpoint would send the key unprotected. Use https.")
-      return
+      return false
     }
     summaryEndpointText = endpoint
     await write { $0.summary.endpoint = endpoint }
+    return true
   }
 
   /// Saves the typed model; an empty one restores the default.
@@ -92,7 +94,11 @@ extension SettingsModel {
   public func testSummary() async {
     guard !summaryTest.isTesting else { return }
     summaryTest = .testing
-    await commitSummaryEndpoint()
+    // A refused endpoint must not leave the saved one to answer for it.
+    guard await commitSummaryEndpoint() else {
+      summaryTest = .failed(notice ?? "The endpoint was refused.")
+      return
+    }
     await commitSummaryModel()
     guard let endpoint = config.summary.endpoint else {
       summaryTest = .failed("Enter an endpoint first.")

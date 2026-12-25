@@ -1,0 +1,3 @@
+kind: Fixed
+body: The away digest Test and Save stop on a refused endpoint instead of using the saved one.
+time: 2026-12-25T11:51:47.084575+01:00

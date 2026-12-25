@@ -94,6 +94,8 @@ private struct TopicRowView: View {
           .focused($emojiFocused)
           .onSubmit(commitEmoji)
           .onChange(of: emojiFocused) { if !emojiFocused { commitEmoji() } }
+          // Set from outside: the field follows, so a later commit cannot write the old value back.
+          .onChange(of: row.settings.emoji) { emoji = row.settings.emoji ?? "" }
       }
       .help(settingCommandHint(.topicEmoji))
     } header: {
