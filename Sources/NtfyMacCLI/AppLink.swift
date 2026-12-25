@@ -46,30 +46,34 @@ struct AppLink: Sendable {
   }
 
   /// The app's answer, which may itself be an error response (`Response.status == .error`).
-  /// With `launch` false a down app is `appUnavailable` at once and nothing is started, for
-  /// read-only callers like `doctor`.
+  /// An `app-unavailable` answer that is not `permanent` (the app is starting or rebuilding its
+  /// pipeline, and carried nothing out) is asked again for up to `launchTimeout`; if it is still
+  /// that at the deadline, it is returned as it is. With `launch` false nothing is retried or
+  /// started and a down app is `appUnavailable` at once, for read-only callers like `doctor`.
   func send(_ request: Request, launch: Bool = true) async throws(NtfyError) -> Response {
+    let response: Response
     do throws(IPCError) {
-      return try await client(for: request).send(request)
+      response = try await client(for: request).send(request)
     } catch .appNotRunning {
-      guard launch else { throw .appUnavailable }
-      return try await launchAndRetry(request)
+      guard launch, let app, await self.launch(app) else { throw .appUnavailable }
+      return try await retry(request, notReady: nil)
     } catch {
       throw Self.map(error)
     }
+    guard launch, Self.isTransient(response) else { return response }
+    return try await retry(request, notReady: response)
   }
 
-  /// After a cold launch the socket can exist before the pipeline does, so an `app-unavailable`
-  /// answer is retried too; if it is still that at the deadline, it is returned as it is.
-  private func launchAndRetry(_ request: Request) async throws(NtfyError) -> Response {
-    guard let app, await launch(app) else { throw .appUnavailable }
+  private func retry(
+    _ request: Request, notReady first: Response?
+  ) async throws(NtfyError) -> Response {
     let deadline = clock.now().addingTimeInterval(launchTimeout.timeInterval)
     var delay = Duration.milliseconds(20)
-    var notReady: Response?
+    var notReady = first
     while clock.now() < deadline {
       do throws(IPCError) {
         let response = try await client(for: request).send(request)
-        guard response.code == .appUnavailable else { return response }
+        guard Self.isTransient(response) else { return response }
         notReady = response
       } catch .appNotRunning {
         // Nothing listens yet.
@@ -81,6 +85,10 @@ struct AppLink: Sendable {
     }
     guard let notReady else { throw .appUnavailable }
     return notReady
+  }
+
+  private static func isTransient(_ response: Response) -> Bool {
+    response.code == .appUnavailable && response.permanent != true
   }
 
   private func client(for request: Request) -> IPCClient {

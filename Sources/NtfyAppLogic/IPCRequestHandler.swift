@@ -89,8 +89,9 @@ public struct IPCRequestHandler: Sendable {
   // MARK: Actions
 
   private func reconnect(_ request: Request) async -> Response {
-    guard let supervisor = await pipeline()?.supervisor else {
-      return unavailable(request, "no server is connected; run `ntfy-mac setup`")
+    guard let handles = await pipeline() else { return unavailable(request) }
+    guard let supervisor = handles.supervisor else {
+      return unavailableForGood(request, "no server is connected; run `ntfy-mac setup`")
     }
     await supervisor.restart()
     return .success(id: request.id)
@@ -179,7 +180,7 @@ public struct IPCRequestHandler: Sendable {
   /// A probe or the interactive flow. When updating is not possible the answer is a success
   /// that carries the reason; no check runs then.
   private func update(_ request: Request) async -> Response {
-    guard let updates else { return unavailable(request, "this build has no updater") }
+    guard let updates else { return unavailableForGood(request, "this build has no updater") }
     guard let payload = request.update else { return badRequest(request, "update needs check") }
     var status = await updates.status()
     if status.reason == nil {
@@ -213,10 +214,15 @@ public struct IPCRequestHandler: Sendable {
 
   // MARK: Helpers
 
-  private func unavailable(
-    _ request: Request, _ message: String = "ntfy-mac is restarting; try again in a moment"
-  ) -> Response {
-    .failure(id: request.id, code: .appUnavailable, message: message)
+  /// The pipeline is being rebuilt and nothing was carried out, so the CLI asks again.
+  private func unavailable(_ request: Request) -> Response {
+    .failure(
+      id: request.id, code: .appUnavailable,
+      message: "ntfy-mac is restarting; try again in a moment")
+  }
+
+  private func unavailableForGood(_ request: Request, _ message: String) -> Response {
+    .failure(id: request.id, code: .appUnavailable, message: message, permanent: true)
   }
 
   private func badRequest(_ request: Request, _ message: String) -> Response {

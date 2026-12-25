@@ -133,8 +133,13 @@ import Testing
   }
 
   @Test func reconnectNeedsAStream() async {
-    let rig = HandlerRig()
-    #expect(await rig.send(Request(id: "1", command: .reconnect)).code == .appUnavailable)
+    let request = Request(id: "1", command: .reconnect)
+    let none = await HandlerRig().send(request)
+    #expect(none.code == .appUnavailable)
+    #expect(none.permanent == true)
+    let restarting = await HandlerRig(pipelineAvailable: false).send(request)
+    #expect(restarting.code == .appUnavailable)
+    #expect(restarting.permanent == nil)
   }
 
   @Test func statusWorksWithoutAStream() async throws {

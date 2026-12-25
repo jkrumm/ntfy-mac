@@ -118,10 +118,14 @@ public struct Response: Versioned, Hashable {
   public let code: ErrorCode?
   /// Set on success for commands that return data.
   public let result: ResultPayload?
+  /// True on an `app-unavailable` error that asking again will not change; absent otherwise,
+  /// also from an older app.
+  public let permanent: Bool?
 
   public init(
     id: String, status: Status, message: String? = nil, code: ErrorCode? = nil,
-    result: ResultPayload? = nil, protocolVersion: Int = IPC.protocolVersion
+    result: ResultPayload? = nil, permanent: Bool? = nil,
+    protocolVersion: Int = IPC.protocolVersion
   ) {
     self.protocolVersion = protocolVersion
     self.id = id
@@ -129,13 +133,16 @@ public struct Response: Versioned, Hashable {
     self.message = message
     self.code = code
     self.result = result
+    self.permanent = permanent
   }
 
   public static func success(id: String, result: ResultPayload? = nil) -> Response {
     Response(id: id, status: .success, result: result)
   }
 
-  public static func failure(id: String, code: ErrorCode, message: String) -> Response {
-    Response(id: id, status: .error, message: message, code: code)
+  public static func failure(
+    id: String, code: ErrorCode, message: String, permanent: Bool? = nil
+  ) -> Response {
+    Response(id: id, status: .error, message: message, code: code, permanent: permanent)
   }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import NtfyAppLogic
 import NtfyCore
 import NtfyIPC
 import NtfyTesting
@@ -14,13 +15,49 @@ private actor Launches {
 private actor Answers {
   private(set) var calls = 0
   private let notReadyFor: Int
-  init(notReadyFor: Int) { self.notReadyFor = notReadyFor }
+  private let permanent: Bool?
+  init(notReadyFor: Int, permanent: Bool? = nil) {
+    self.notReadyFor = notReadyFor
+    self.permanent = permanent
+  }
 
   func next(_ request: Request) -> Response {
     calls += 1
     return calls <= notReadyFor
-      ? .failure(id: request.id, code: .appUnavailable, message: "starting")
+      ? .failure(
+        id: request.id, code: .appUnavailable, message: "starting", permanent: permanent)
       : .success(id: request.id)
+  }
+}
+
+/// The app's own request handler over fakes, with no server, whose pipeline is missing for the
+/// first `restartingFor` requests, as during a rebuild.
+private actor RestartingPipeline {
+  nonisolated let poster = RecordingNotificationPoster()
+  nonisolated let history = InMemoryHistoryStore(clock: FakeClock())
+  private(set) var asked = 0
+  private let restartingFor: Int
+
+  init(restartingFor: Int) { self.restartingFor = restartingFor }
+
+  private func next(_ handles: PipelineHandles) -> PipelineHandles? {
+    asked += 1
+    return asked <= restartingFor ? nil : handles
+  }
+
+  nonisolated func server(_ socket: URL) -> IPCServer {
+    let clock = FakeClock()
+    let config = InMemoryConfigStore(Config())
+    let handles = PipelineHandles(
+      store: history,
+      delivery: DeliveryService(
+        poster: poster, history: history, inbox: history, config: config, clock: clock),
+      supervisor: nil, attachments: StubAttachmentFetcher())
+    let handler = IPCRequestHandler(
+      pipeline: { await self.next(handles) }, config: config,
+      permissions: InMemoryNotificationPermission(.allowed), clock: clock,
+      loginItem: InMemoryLoginItem())
+    return IPCServer(path: socket) { await handler.handle($0) }
   }
 }
 
@@ -112,9 +149,9 @@ extension FakeClock {
     await server.stop()
   }
 
-  @Test func notReadyFromARunningAppIsNotRetried() async throws {
+  @Test func aPermanentAnswerFromARunningAppIsNotRetried() async throws {
     defer { cleanup() }
-    let answers = Answers(notReadyFor: .max)
+    let answers = Answers(notReadyFor: .max, permanent: true)
     let server = IPCServer(path: socket) { await answers.next($0) }
     try server.start()
     let launches = Launches()
@@ -126,6 +163,62 @@ extension FakeClock {
     #expect(response.code == .appUnavailable)
     #expect(await answers.calls == 1)
     #expect(await launches.count == 0)
+    await server.stop()
+  }
+
+  @Test func aRestartingAppIsAskedAgainAndPostsOnce() async throws {
+    defer { cleanup() }
+    let pipeline = RestartingPipeline(restartingFor: 2)
+    let server = pipeline.server(socket)
+    try server.start()
+    let launches = Launches()
+    let link = AppLink(
+      socket: socket, app: app,
+      launch: { _ in
+        await launches.record()
+        return true
+      }, launchTimeout: .seconds(60))
+    var rig = CLIRig()
+    rig.adjust = { $0.app = link }
+    let result = await rig.run("notify", "-m", "x")
+    #expect(result.exit == .success)
+    #expect(await pipeline.asked == 3)
+    #expect(await eventually { await pipeline.poster.posted.count == 1 })
+    #expect(await pipeline.history.recent(limit: 5).count == 1)
+    #expect(await launches.count == 0)
+    await server.stop()
+  }
+
+  @Test func aRestartThatNeverEndsExitsFourAfterTheLimit() async throws {
+    defer { cleanup() }
+    let pipeline = RestartingPipeline(restartingFor: .max)
+    let server = pipeline.server(socket)
+    try server.start()
+    let clock = FakeClock()
+    let link = AppLink(
+      socket: socket, app: app, launch: { _ in true }, launchTimeout: .milliseconds(1500),
+      clock: clock)
+    var rig = CLIRig()
+    rig.adjust = { $0.app = link }
+    let pending = Task { [rig] in await rig.run("notify", "-m", "x") }
+    try await clock.untilSleeping()
+    clock.advance(by: .seconds(2))
+    let result = await pending.value
+    #expect(result.exit == .appUnavailable)
+    #expect(result.stderr.contains("restarting"))
+    #expect(await pipeline.history.recent(limit: 5).isEmpty)
+    await server.stop()
+  }
+
+  @Test func reconnectWithoutAServerIsAskedOnce() async throws {
+    defer { cleanup() }
+    let pipeline = RestartingPipeline(restartingFor: 0)
+    let server = pipeline.server(socket)
+    try server.start()
+    let link = AppLink(socket: socket, app: app, launch: { _ in true })
+    let response = try await link.send(Request(id: "1", command: .reconnect))
+    #expect(response.code == .appUnavailable)
+    #expect(await pipeline.asked == 1)
     await server.stop()
   }
 

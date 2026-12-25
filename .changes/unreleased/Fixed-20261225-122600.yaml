@@ -1,0 +1,3 @@
+kind: Fixed
+body: A command issued while the app is restarting waits for it instead of failing with exit code 4.
+time: 2026-12-25T12:26:00.992094+01:00
