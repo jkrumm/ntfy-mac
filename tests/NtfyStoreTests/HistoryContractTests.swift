@@ -106,6 +106,22 @@ import Testing
   }
 
   @Test(arguments: Backend.allCases)
+  func aRepeatedClearKeepsWhatTheUserDidSince(_ backend: Backend) async throws {
+    let rig = try HistoryRig(backend)
+    let reminder = rig.clock.now().addingTimeInterval(60)
+    try await rig.store.append(rig.message("1", sequenceID: "seq"))
+    try await rig.store.markCleared(topic: "alerts", sequenceID: "seq")
+    try await rig.store.snooze(topic: "alerts", id: "1", until: reminder)
+    try await rig.store.markUnread(topic: "alerts", id: "1")
+    try await rig.store.markCleared(topic: "alerts", sequenceID: "seq")
+
+    let stored = try #require(try await rig.store.message(topic: "alerts", id: "1"))
+    #expect(stored.remindAt == reminder)
+    #expect(!stored.isRead)
+    #expect(stored.isAcknowledged)
+  }
+
+  @Test(arguments: Backend.allCases)
   func searchMatchesPrefixesInTitleAndBody(_ backend: Backend) async throws {
     let rig = try HistoryRig(backend)
     try await rig.store.append(rig.message("1", at: 0, title: "Backup finished", body: "all good"))

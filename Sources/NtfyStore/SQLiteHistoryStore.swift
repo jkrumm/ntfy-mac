@@ -93,8 +93,8 @@ public final class SQLiteHistoryStore: HistoryStore, HistoryObserving, Sendable 
   public func markCleared(topic: String, sequenceID: String) async throws(NtfyError) {
     let now = clock.now()
     try await update(
-      "read_at = COALESCE(read_at, ?), acked_at = COALESCE(acked_at, ?), remind_at = NULL",
-      where: "topic = ? AND sequence_id = ?", [now, now, topic, sequenceID])
+      "read_at = COALESCE(read_at, ?), acked_at = ?, remind_at = NULL",
+      where: "topic = ? AND sequence_id = ? AND acked_at IS NULL", [now, now, topic, sequenceID])
   }
 
   @discardableResult

@@ -19,11 +19,11 @@ public actor ScriptedMessagePoller: MessagePoller {
     self.responses = responses
   }
 
-  public func poll(topics: [String], since: String?) throws(NtfyError) -> [NtfyMessage] {
+  public func poll(topics: [String], since: String?) throws(NtfyError) -> [StreamEvent] {
     calls.append(Call(topics: topics, since: since))
     guard !responses.isEmpty else { return [] }
     switch responses.removeFirst() {
-    case .messages(let messages): return messages
+    case .messages(let messages): return messages.map(StreamEvent.message)
     case .fail(let error): throw error
     }
   }

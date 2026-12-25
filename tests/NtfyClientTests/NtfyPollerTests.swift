@@ -5,6 +5,12 @@ import Testing
 
 @testable import NtfyClient
 
+extension StreamEvent {
+  fileprivate var messageID: String? {
+    if case .message(let message) = self { message.id } else { nil }
+  }
+}
+
 @Suite struct NtfyPollerTests {
   private static func line(_ id: String) -> String {
     #"{"id":"\#(id)","time":1,"event":"message","topic":"t","message":"m"}"#
@@ -13,7 +19,7 @@ import Testing
   private func poll(
     _ stub: Stub, token: String? = "tk", base: URL? = nil, since: String? = "abc",
     diagnostics: @escaping @Sendable (String) -> Void = { _ in }
-  ) async -> (result: Result<[NtfyMessage], NtfyError>, base: URL) {
+  ) async -> (result: Result<[StreamEvent], NtfyError>, base: URL) {
     let base = base ?? StubURLProtocol.register(stub)
     let poller = NtfyPoller(
       base: base, token: token, session: StubURLProtocol.session(), diagnostics: diagnostics)
@@ -24,13 +30,18 @@ import Testing
     }
   }
 
-  @Test func returnsOnlyMessagesAndSendsPollRequest() async throws {
+  @Test func returnsMessagesDeletesAndClearsInOrderAndSendsPollRequest() async throws {
     let lines = [
       #"{"id":"o","time":1,"event":"open","topic":"t"}"#, Self.line("1"),
+      #"{"id":"d","time":1,"event":"message_delete","topic":"t","sequence_id":"1"}"#,
       #"{"id":"k","time":1,"event":"keepalive","topic":"t"}"#, Self.line("2"),
+      #"{"id":"c","time":1,"event":"message_clear","topic":"t","sequence_id":"2"}"#,
     ]
     let (result, base) = await poll(Stub(lines: lines))
-    #expect(try result.get().map(\.id) == ["1", "2"])
+    let events = try result.get()
+    #expect(events.map(\.messageID) == ["1", nil, "2", nil])
+    #expect(events[1] == .messageDelete(topic: "t", sequenceID: "1"))
+    #expect(events[3] == .messageClear(topic: "t", sequenceID: "2"))
     let request = try #require(StubURLProtocol.requests(for: base).first)
     #expect(request.url?.path == "/t/json")
     #expect(request.url?.query == "since=abc&poll=1")
@@ -45,7 +56,7 @@ import Testing
     let skipped = Mutex(0)
     let stub = Stub(lines: [Self.line("1"), "garbage", Self.line("2")])
     let (result, _) = await poll(stub) { _ in skipped.withLock { $0 += 1 } }
-    #expect(try result.get().map(\.id) == ["1", "2"])
+    #expect(try result.get().map(\.messageID) == ["1", "2"])
     #expect(skipped.withLock { $0 } == 1)
   }
 
@@ -54,7 +65,11 @@ import Testing
       #"{"id":"1","time":1,"event":"message","topic":"t","icon":"https://e.com/i.png","#
       + #""attachment":{"name":"a.png","url":"https://e.com/a.png","type":"image/png"},"#
       + #""actions":[{"action":"view","label":"Open","url":"https://e.com"}]}"#
-    let message = try #require(try await poll(Stub(lines: [json])).result.get().first)
+    let event = try #require(try await poll(Stub(lines: [json])).result.get().first)
+    guard case .message(let message) = event else {
+      Issue.record("not a message: \(event)")
+      return
+    }
     #expect(message.icon == URL(string: "https://e.com/i.png"))
     #expect(message.attachment?.mimeType == "image/png")
     #expect(message.actions.map(\.label) == ["Open"])
@@ -66,7 +81,7 @@ import Testing
       headers: ["Content-Type": "application/x-ndjson", "X-Messages-Truncated": "1"],
       lines: [Self.line("1")])
     let (result, _) = await poll(stub) { note in notes.withLock { $0.append(note) } }
-    #expect(try result.get().map(\.id) == ["1"])
+    #expect(try result.get().map(\.messageID) == ["1"])
     #expect(notes.withLock { $0 }.count == 1)
   }
 
@@ -105,7 +120,7 @@ import Testing
   @Test func loopbackHttpIsAllowedWithToken() async throws {
     let base = StubURLProtocol.register(
       Stub(lines: [Self.line("1")]), scheme: "http", host: "127.0.0.1")
-    #expect(try await poll(Stub(), base: base).result.get().map(\.id) == ["1"])
+    #expect(try await poll(Stub(), base: base).result.get().map(\.messageID) == ["1"])
   }
 
   @Test func invalidTopicsFailBeforeAnyRequest() async {

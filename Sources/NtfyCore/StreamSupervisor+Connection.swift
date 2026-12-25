@@ -78,8 +78,8 @@ extension StreamSupervisor {
   }
 
   private func catchUp(topics: [String], since: String) async throws(NtfyError) -> String {
-    let messages = try await ports.poller.poll(topics: topics, since: since)
-    return try await ingest.ingestCatchUp(messages) ?? since
+    let events = try await ports.poller.poll(topics: topics, since: since)
+    return try await ingest.ingestCatchUp(events) ?? since
   }
 
   // MARK: Rediscovery

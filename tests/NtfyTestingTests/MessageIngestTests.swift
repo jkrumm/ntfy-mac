@@ -10,6 +10,12 @@ private func message(_ id: String, topic: String = "t", age: TimeInterval = 0) -
   NtfyMessage(id: id, topic: topic, time: clock.now().addingTimeInterval(-age), body: "b")
 }
 
+extension MessageIngest {
+  fileprivate func ingestCatchUp(_ messages: [NtfyMessage]) async throws(NtfyError) -> String? {
+    try await ingestCatchUp(messages.map(StreamEvent.message))
+  }
+}
+
 private struct Parts {
   let history = InMemoryHistoryStore()
   let recorder = RecordingDelivery()
@@ -121,7 +127,7 @@ private struct Parts {
 
   @Test func anEmptyBatchChangesNothing() async throws {
     let parts = Parts(cursor: "keep")
-    #expect(try await parts.ingest.ingestCatchUp([]) == nil)
+    #expect(try await parts.ingest.ingestCatchUp([StreamEvent]()) == nil)
     #expect(await parts.cursor.load() == "keep")
     #expect(await parts.recorder.announced.isEmpty)
   }
@@ -152,5 +158,79 @@ private struct Parts {
     #expect(id == "1")
     #expect(await parts.cursor.load() == "1")
     await service.shutdown()
+  }
+}
+
+/// Deletes and clears in the poll, through the real delivery service.
+@Suite struct CatchUpWithdrawalTests {
+  private func ingest(_ rig: DeliveryRig) -> MessageIngest {
+    MessageIngest(
+      history: rig.history, delivery: rig.service, cursor: InMemoryCursorStore("c0"))
+  }
+
+  @Test func aMessageDeletedInTheGapIsNotAnnounced() async throws {
+    let rig = DeliveryRig()
+    let id = try await ingest(rig).ingestCatchUp([
+      .message(rig.message("gone", age: 60)), .messageDelete(topic: "t", sequenceID: "gone"),
+      .message(rig.message("other", age: 30)),
+    ])
+    #expect(id == "other")
+    #expect(await rig.waitForPosts(1))
+    await rig.advance(600)
+    #expect(await rig.poster.postedIDs == ["other"])
+    #expect(await rig.history.recent(limit: 5).map(\.id) == ["other"])
+    await rig.service.shutdown()
+  }
+
+  @Test func aMessageClearedInTheGapIsReadAndNotAnnounced() async throws {
+    let rig = DeliveryRig()
+    _ = try await ingest(rig).ingestCatchUp([
+      .message(rig.message("seen", sequence: "s", age: 60)),
+      .messageClear(topic: "t", sequenceID: "s"),
+    ])
+    await rig.advance(600)
+    #expect(await rig.poster.posted.isEmpty)
+    let stored = await rig.history.message(topic: "t", id: "seen")
+    #expect(stored?.isRead == true)
+    #expect(stored?.isAcknowledged == true)
+    await rig.service.shutdown()
+  }
+
+  @Test func aClearInTheGapSettlesAnUrgentMessageShownBefore() async throws {
+    var config = Config.withoutTimers
+    config.reAlert = true
+    let rig = DeliveryRig(config: config)
+    try await rig.receive("urgent", priority: 5)
+    #expect(await rig.waitForPosts(1))
+    #expect(await rig.waitForSleepers(1))
+
+    _ = try await ingest(rig).ingestCatchUp([
+      .messageClear(topic: "t", sequenceID: "urgent"), .message(rig.message("newer")),
+    ])
+    #expect(await rig.poster.removed == ["t/urgent"])
+    #expect(await rig.history.message(topic: "t", id: "urgent")?.isRead == true)
+    await rig.advance(3600)
+    #expect(await rig.poster.postedIDs == ["urgent", "newer"])
+    await rig.service.shutdown()
+  }
+
+  @Test func aMessageSentAgainAfterItsDeleteSurvivesARepeatedBatch() async throws {
+    let rig = DeliveryRig()
+    let batch: [StreamEvent] = [
+      .message(rig.message("v1", sequence: "s", age: 60)),
+      .messageDelete(topic: "t", sequenceID: "s"),
+      .message(rig.message("v2", sequence: "s", age: 30)),
+    ]
+    for _ in 0..<2 {
+      _ = try await ingest(rig).ingestCatchUp(batch)
+      #expect(await rig.waitForPosts(1))
+      await rig.advance(600)
+      #expect(await rig.poster.postedIDs == ["v2"])
+      #expect(await rig.poster.removed.isEmpty)
+      let visible = await rig.history.entries(HistoryQuery())
+      #expect(visible.map(\.message.id) == ["v2"])
+      #expect(visible.first?.isRead == false)
+    }
+    await rig.service.shutdown()
   }
 }

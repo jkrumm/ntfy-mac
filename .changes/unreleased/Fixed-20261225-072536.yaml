@@ -1,0 +1,3 @@
+kind: Fixed
+body: After a connection gap, notifications deleted or cleared during it, including urgent ones that kept repeating, no longer appear or repeat.
+time: 2026-12-25T07:25:36.460933+01:00

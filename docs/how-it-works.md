@@ -28,7 +28,7 @@ After every reconnect a poll request fetches what arrived during the gap. The cu
 
 Every message goes into the history database (GRDB over SQLite, WAL mode, mode 600) before it is shown. The key is `(server, topic, id)` and the insert ignores duplicates, so a replay after a reconnect, or a poll that overlaps the stream, creates no second row or notification. FTS5 powers search. Retention is per topic and pruning runs on a timer, not only at launch.
 
-`message_delete` and `message_clear` events withdraw the stored message and its notification. A message with a `sequence_id` replaces the earlier one.
+`message_delete` and `message_clear` events withdraw the stored message and its notification, also when they arrived during a connection gap: the poll after it applies them in order. A message with a `sequence_id` replaces the earlier one.
 
 ## Notifications
 

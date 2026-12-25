@@ -125,7 +125,7 @@
   }
 
   struct SnapshotPoller: MessagePoller {
-    func poll(topics: [String], since: String?) async throws(NtfyError) -> [NtfyMessage] { [] }
+    func poll(topics: [String], since: String?) async throws(NtfyError) -> [StreamEvent] { [] }
   }
 
   actor SnapshotCursor: CursorStore {

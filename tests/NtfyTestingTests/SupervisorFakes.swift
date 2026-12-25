@@ -81,7 +81,7 @@ actor HoldingPoller: MessagePoller {
   let gate = Gate()
   private(set) var pollCount = 0
 
-  func poll(topics: [String], since: String?) async throws(NtfyError) -> [NtfyMessage] {
+  func poll(topics: [String], since: String?) async throws(NtfyError) -> [StreamEvent] {
     pollCount += 1
     await gate.wait()
     return []

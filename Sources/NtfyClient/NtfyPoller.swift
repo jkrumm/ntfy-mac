@@ -27,7 +27,7 @@ public struct NtfyPoller: MessagePoller {
     self.diagnostics = diagnostics
   }
 
-  public func poll(topics: [String], since: String?) async throws(NtfyError) -> [NtfyMessage] {
+  public func poll(topics: [String], since: String?) async throws(NtfyError) -> [StreamEvent] {
     let url = try StreamEndpoint.url(
       base: base, topics: topics, since: since, poll: true, token: token,
       allowInsecure: allowInsecure)
@@ -39,22 +39,24 @@ public struct NtfyPoller: MessagePoller {
     }
   }
 
-  private func fetch(_ request: URLRequest) async throws -> [NtfyMessage] {
+  private func fetch(_ request: URLRequest) async throws -> [StreamEvent] {
     let (bytes, response) = try await session.bytes(for: request, delegate: RedirectRefuser())
     try ServerResponse.validate(response, requested: request.url)
     if (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "X-Messages-Truncated") == "1" {
       diagnostics("server truncated the replay: older messages were dropped")
     }
-    var messages: [NtfyMessage] = []
+    var events: [StreamEvent] = []
     for try await line in bytes.lines {
       do {
-        if case .message(let message)? = try EventDecoder.decode(line: Data(line.utf8)) {
-          messages.append(message)
+        guard let event = try EventDecoder.decode(line: Data(line.utf8)) else { continue }
+        switch event {
+        case .message, .messageDelete, .messageClear: events.append(event)
+        case .open, .keepalive, .pollRequest: break
         }
       } catch {
         diagnostics("skipped undecodable poll line (\(line.utf8.count) bytes)")
       }
     }
-    return messages
+    return events
   }
 }

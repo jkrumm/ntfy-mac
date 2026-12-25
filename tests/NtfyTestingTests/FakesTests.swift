@@ -94,7 +94,7 @@ private func content(_ id: String) -> NotificationContent {
 
   @Test func scriptedPollerAnswersInOrderAndRecordsCalls() async throws {
     let poller = ScriptedMessagePoller([.messages([message("1")]), .fail(.serverUnreachable)])
-    #expect(try await poller.poll(topics: ["t"], since: "0").map(\.id) == ["1"])
+    #expect(try await poller.poll(topics: ["t"], since: "0") == [.message(message("1"))])
     await #expect(throws: NtfyError.serverUnreachable) {
       try await poller.poll(topics: ["t"], since: "1")
     }

@@ -16,9 +16,10 @@ public protocol MessageStream: Sendable {
   func events(topics: [String], since: String?) -> AsyncThrowingStream<StreamEvent, any Error>
 }
 
-/// One-shot catch-up: the messages a topic cached after the given id.
+/// One-shot catch-up: what the topics cached after the given id. Messages, deletes and clears in
+/// stream order, no other event.
 public protocol MessagePoller: Sendable {
-  func poll(topics: [String], since: String?) async throws(NtfyError) -> [NtfyMessage]
+  func poll(topics: [String], since: String?) async throws(NtfyError) -> [StreamEvent]
 }
 
 /// The topics the account is subscribed to on the server.
@@ -112,7 +113,9 @@ public protocol HistoryStore: Sendable {
 
   /// The server deleted the sequence (`message_delete`): hide every row of it.
   func withdraw(topic: String, sequenceID: String) async throws(NtfyError)
-  /// The server cleared the sequence (`message_clear`): mark it read and acknowledged.
+  /// The server cleared the sequence (`message_clear`): mark it read and acknowledged. Rows already
+  /// acknowledged stay as they are: the server repeats a clear, and a reminder or an unread mark
+  /// set since must survive it.
   func markCleared(topic: String, sequenceID: String) async throws(NtfyError)
 
   /// Drops rows beyond the policy and returns how many went.

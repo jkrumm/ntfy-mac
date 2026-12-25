@@ -83,7 +83,10 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
 
   public func markCleared(topic: String, sequenceID: String) {
     let now = clock.now()
-    for index in rows.indices where rows[index].matches(topic: topic, sequenceID: sequenceID) {
+    for index in rows.indices
+    where rows[index].matches(topic: topic, sequenceID: sequenceID)
+      && rows[index].stored.ackedAt == nil
+    {
       rows[index].stored.settle(at: now)
     }
     signal.fire()
