@@ -14,9 +14,9 @@ facts:
   change: |-
     1. Wait on the listener with a DispatchSource read source that stop() cancels (and that resumes the waiter). Prefer this over a 1 s slice: stop() awaits the accept task, so a long slice adds up to 1 s to app quit and to each of the many stop() calls in IPCSocketTests. Per-connection deadlines unchanged.
     2. Delete the message: answer() returns an optional and serve returns on nil. Do not add an uncancelled write: AppLink maps connectionClosed to appUnavailable, which already tells the CLI the app is gone.
-    3. Use inbox.count for both (min(count, unreadCountCap) for unread; no excludingTopics for unacknowledged) and load the config once per reload, before the inbox guard, for the pause and meeting reads.
+    3. Use inbox.count for both counts (min(count, unreadCountCap) for unread; HistoryQuery(unacknowledgedFrom: policy.minPriority) without excludingTopics for unacknowledged), keep the entries() call for the recent list and load the config once per reload, before the inbox guard, for the pause and meeting reads.
   acceptance: |-
-    No fixed poll interval on the listener while nobody connects. The socket suite passes with stop() as prompt as today. A test counts one config read and no row fetch per history signal. make check-fast passes.
+    No fixed poll interval on the listener while nobody connects. The socket suite passes with stop() as prompt as today. A test counts, per history signal, one config read, exactly one entries() call (the recent list, limit recentLimit) and no unacknowledged() call. make check-fast passes.
   decided: |-
     A dispatch source instead of a longer poll, because stop() waits for the accept loop: the sweep's.
   not: |-

@@ -17,14 +17,14 @@ facts:
     7. Acknowledge reads up to 1000 history rows to find one by id (DeliveryService+Responses.swift:83, DeliveryService+Responses.swift:68).
   change: |-
     1. delay(at:) returns 0 when now is before the last attempt. A min() is not enough: drain() would sleep 1.5 s in a loop until the clock catches up.
-    2. resume() calls recheckHold() instead of reconcile(). recheckHold asks for the hold without a message and so ignores the urgent bypass: when the pause is over but quiet hours or a meeting still hold, it first hands the unnotified priority 5 messages that the bypass lets through to deliver(), keeps the hold flags and leaves the rest.
-    3. Read the override without removing it, so retries, repeats and expire() use it while the process runs. Test with a poster that fails once.
+    2. resume() calls recheckHold() instead of reconcile(). recheckHold asks for the hold without a message and so ignores the urgent bypass: when the pause is over but quiet hours or a meeting still hold, it first hands deliver() the unnotified priority 5 messages the bypass lets through and held notify messages (quiet hours never hold those), keeps the flags and leaves the rest. Once per ended pause (holdBack flags a pause), never per 30 s poll, so a failing post is not retried all night.
+    3. Read the override without removing it, so retries, repeats and expire() use it while the process runs.
     4. delete and deleteAll throw for a failed read or write; the IPC answers internalError and HistoryModel+Actions logs it. The success answer stays.
     5. Default these five parameters to .autoupdatingCurrent. Tests keep injecting fixed calendars.
     6. The poster leaves out identifiers with its summary prefix in deliveredIdentifiers().
     7. Look the row up with inbox.message(topic:id:) and drop the unused parameter of forget.
   acceptance: |-
-    Tests: now before the last attempt gives delay 0; resume during quiet hours posts a held priority 5 message when the bypass is on, announces nothing else and leaves the rest to one reconcile at the end of the window; resume outside a hold reconciles once; a post that fails once keeps the chosen dismiss time; a store error in delete reaches the caller. Fixed calendars in tests stay. make check-fast passes.
+    Tests: now before the last attempt gives delay 0; resume during quiet hours posts a held priority 5 message when the bypass is on, announces nothing else and leaves the rest to one reconcile at the end of the window; with something held, resume outside any other hold reconciles once; a second recheck hands nothing over again; a post that fails once keeps the chosen dismiss time; a store error in delete reaches the caller. Fixed calendars in tests stay. make check-fast passes.
   decided: |-
     Resume uses the same recheck as the command line, and both let the urgent bypass through. The chosen dismiss time is kept for the life of the process only: the sweep's.
   not: |-
