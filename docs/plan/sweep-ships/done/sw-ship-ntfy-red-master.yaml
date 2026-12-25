@@ -5,6 +5,8 @@ paths:
   - .github/workflows/ci.yml
   - scripts/ci-select.sh
   - AGENTS.md
+issue: 10947
+outcome: done
 facts:
   why: |-
     Since 1e52404 the job select compares a push with event.before, and a prose push starts no Mac job and ends as success. After a push whose Mac job is red, the next plan or docs push therefore shows a green master. Two readers of the factory take the newest run at its word: factory land refuses to land on a red master only while the newest finished run is red (redRun in its packages/contract/src/landing.ts), and its watch files a red check only from the runs of the branch head. A broken master then stays unseen until the next code push. AGENTS.md asks a person to re-run the red run, which no reader enforces. A second reader walked it, no such case has happened yet; re-check each line before acting.
