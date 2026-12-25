@@ -75,7 +75,7 @@ final class AppPipeline: Sendable {
       events: SystemEventMonitor(), config: services.config, inbox: store,
       summarizers: SummarizerProvider(
         keys: KeychainSecretStore(account: "summary-key"), make: AnthropicSummarizer.make),
-      poster: poster, status: supervisor.map { running in { running.status } },
+      poster: poster, status: statusSource(supervisor),
       clock: services.clock, meeting: services.meeting,
       log: { log.info("\($0, privacy: .private)") })
     await digest.start()
@@ -116,6 +116,14 @@ final class AppPipeline: Sendable {
   }
 
   // MARK: Wiring
+
+  /// The digest waits for the supervisor's catch-up; the local pipeline has none.
+  private static func statusSource(_ supervisor: StreamSupervisor?)
+    -> AwayDigestRunner.StatusSource?
+  {
+    guard let supervisor else { return nil }
+    return { supervisor.status }
+  }
 
   /// Local messages carry no attachment, so the local pipeline fetches nothing.
   private static func images(settings: Settings?) -> any ImageFetching {
