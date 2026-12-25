@@ -89,8 +89,9 @@ SWIFT_JOBS ?= 4
 build:
 	swift build -j $(SWIFT_JOBS)
 
+# test-watch.sh prints the thread stacks of a test run that stands still.
 test:
-	swift test -j $(SWIFT_JOBS)
+	scripts/test-watch.sh swift test -j $(SWIFT_JOBS)
 
 # Regenerates docs/cli.md, docs/settings.md and llms.txt from the debug CLI's `schema --json`. Offline: temp config and
 # data dirs, no app, no Keychain. `docs-check` writes to a temp dir and fails when the checked-in files differ.
