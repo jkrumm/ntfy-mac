@@ -1,7 +1,9 @@
 title: "Release and check scripts tell what they did and delete only their own files"
 kind: chore
 prio: 8
-after: [sw-ntfy-ci-jobs]
+after: [ sw-ntfy-ci-jobs ]
+issue: 10945
+outcome: done
 facts:
   why: |-
     A run stopped while it waits for the notary never prints the id needed to resume. make snapshots removes whatever folder it is given. The install log prints the team id it means to mask. The slot script keeps a second log of waits the factory already records.
