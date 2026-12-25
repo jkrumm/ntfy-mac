@@ -5,7 +5,8 @@ public enum UpdateUnavailableReason: String, Sendable, Codable, Hashable, CaseIt
   case homebrew
   /// Not Developer-ID signed (a development or ad-hoc build): Sparkle would refuse the update.
   case unsigned
-  /// `NTFY_MAC_NO_SELF_UPDATE=1`.
+  /// `NTFY_MAC_NO_SELF_UPDATE=1`, or the recorded team could not be read or saved
+  /// (`UpdateEligibility.pinFailed`, which the wire does not carry).
   case disabled
   /// Signed by another team than the first signed run.
   case teamMismatch = "team-mismatch"
@@ -52,10 +53,12 @@ public struct UpdateEligibility: Sendable, Hashable {
   public let pin: TeamPin.Verdict
   /// Nil when updating is possible.
   public let reason: UpdateUnavailableReason?
+  /// The team pin could not be read or saved, which alone turned updating off.
+  public let pinFailed: Bool
 
   /// The Team ID to record now (first Developer-ID-signed run), if any.
   public var teamToRecord: String? {
-    if case .record(let team) = pin { return team }
+    if !pinFailed, case .record(let team) = pin { return team }
     return nil
   }
 
@@ -76,6 +79,42 @@ public struct UpdateEligibility: Sendable, Hashable {
       } else {
         nil
       }
-    return UpdateEligibility(channel: channel, signing: signing, pin: pin, reason: reason)
+    return UpdateEligibility(
+      channel: channel, signing: signing, pin: pin, reason: reason, pinFailed: false)
+  }
+
+  /// `evaluate` against the stored pin, recording the Team ID of a first signed run. Fails
+  /// closed: a pin that cannot be read is never written over, and one that cannot be read or
+  /// saved turns updating off.
+  public static func pinned(
+    channel: InstallChannel, disabled: Bool, signing: SigningInfo, pins: any TeamPinStoring,
+    log: (String) -> Void
+  ) -> UpdateEligibility {
+    var recorded: String?
+    var readFailed = false
+    do throws(NtfyError) {
+      recorded = try pins.recorded()
+    } catch {
+      log("team pin not read: \(error)")
+      readFailed = true
+    }
+    let result = evaluate(
+      channel: channel, disabled: disabled, signing: signing, recordedTeam: recorded)
+    guard result.reason == nil else { return result }
+    if readFailed { return result.pinFailure() }
+    guard let team = result.teamToRecord else { return result }
+    do throws(NtfyError) {
+      try pins.record(team)
+    } catch {
+      // Not recorded means not pinned; updating is not worth that.
+      log("team pin not recorded: \(error)")
+      return result.pinFailure()
+    }
+    return result
+  }
+
+  private func pinFailure() -> UpdateEligibility {
+    UpdateEligibility(
+      channel: channel, signing: signing, pin: pin, reason: .disabled, pinFailed: true)
   }
 }

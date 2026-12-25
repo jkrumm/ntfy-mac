@@ -22,6 +22,14 @@ import Testing
     #expect(try FileTeamPinStore(url: directory.file(FileTeamPinStore.fileName)).recorded() == nil)
   }
 
+  @Test func aPinFileThatIsNotTextIsAReadError() throws {
+    let directory = TempDirectory()
+    let url = directory.file(FileTeamPinStore.fileName)
+    try directory.write("", to: FileTeamPinStore.fileName)
+    try Data([0xFF, 0xFE, 0xFF]).write(to: url)
+    #expect(throws: NtfyError.self) { try FileTeamPinStore(url: url).recorded() }
+  }
+
   @Test func aMissingOrUnsignedBundleHasNoSignature() throws {
     #expect(BundleSigningInspector(bundle: nil).inspect() == .unsigned)
     let directory = TempDirectory()

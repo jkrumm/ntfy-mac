@@ -15,6 +15,12 @@ import Testing
     }
   }
 
+  @Test func aFailedPinDoesNotNameTheEnvironmentSwitch() {
+    #expect(
+      UpdateMenuModel.state(for: .disabled, pinFailed: true)
+        == .blocked("Updates are off: the recorded team could not be read or saved"))
+  }
+
   @Test func theRowRunsTheUpdaterAction() {
     var checks = 0
     let model = UpdateMenuModel(state: .ready, onCheck: { checks += 1 })

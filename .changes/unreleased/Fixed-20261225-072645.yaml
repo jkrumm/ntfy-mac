@@ -1,0 +1,3 @@
+kind: Fixed
+body: If the recorded signing team cannot be read, updates are now turned off and the record is left as it is instead of being replaced.
+time: 2026-12-25T07:26:45.847329+01:00

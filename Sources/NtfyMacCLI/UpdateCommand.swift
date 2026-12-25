@@ -100,14 +100,16 @@ struct UpdateCommand: CLICommand {
         currentVersion: payload.currentVersion, latestVersion: payload.latestVersion,
         updateAvailable: payload.updateAvailable,
         reason: payload.reason.flatMap(UpdateUnavailableReason.init(rawValue:))),
-      started: !check && payload.reason == nil, out)
+      started: !check && payload.reason == nil, reportedByApp: true, out)
   }
 
-  private func report(_ status: UpdateStatus, started: Bool, _ out: Output) {
+  private func report(
+    _ status: UpdateStatus, started: Bool, reportedByApp: Bool = false, _ out: Output
+  ) {
     let current = status.currentVersion
     let text: String
     if let reason = status.reason {
-      text = Self.explanation(of: reason)
+      text = Self.explanation(of: reason, reportedByApp: reportedByApp)
     } else if started {
       text = "Asked the app to update; follow the prompt in the app (current: \(current))."
     } else if status.updateAvailable {
@@ -124,7 +126,9 @@ struct UpdateCommand: CLICommand {
       text: text)
   }
 
-  private static func explanation(of reason: UpdateUnavailableReason) -> String {
+  private static func explanation(
+    of reason: UpdateUnavailableReason, reportedByApp: Bool
+  ) -> String {
     switch reason {
     case .homebrew:
       "This is the old Homebrew formula copy. Run: brew update (it moves ntfy-mac to the cask), "
@@ -133,7 +137,11 @@ struct UpdateCommand: CLICommand {
       "This build is not signed with a Developer ID (a development build), so it cannot "
         + "update itself. Install a release."
     case .disabled:
-      "Self-update is turned off (NTFY_MAC_NO_SELF_UPDATE=1). Unset it to update."
+      // The app sends the same reason for both causes.
+      reportedByApp
+        ? "Self-update is off: NTFY_MAC_NO_SELF_UPDATE=1 is set for the app, or the recorded "
+          + "team could not be read or saved."
+        : "Self-update is turned off (NTFY_MAC_NO_SELF_UPDATE=1). Unset it to update."
     case .teamMismatch:
       "This build is signed by a different team than the first signed install, so it will "
         + "not update itself. Reinstall from the official release."

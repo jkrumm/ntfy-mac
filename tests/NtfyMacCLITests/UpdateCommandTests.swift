@@ -43,7 +43,8 @@ import Testing
 
   @Test(arguments: [
     ("unsigned", "Developer ID"), ("homebrew", "brew update"),
-    ("disabled", "NTFY_MAC_NO_SELF_UPDATE"), ("team-mismatch", "different team"),
+    ("disabled", "NTFY_MAC_NO_SELF_UPDATE"), ("disabled", "could not be read or saved"),
+    ("team-mismatch", "different team"),
   ])
   func aReasonIsExplainedWithExitZero(reason: String, words: String) async throws {
     let app = FakeApp()
@@ -62,6 +63,8 @@ import Testing
     let result = await rig.run("update", "--json")
     #expect(result.exit == .success)
     #expect(try result.json()["reason"] as? String == "disabled")
+    let text = await rig.run("update").stdout
+    #expect(text.contains("Unset it") && !text.contains("recorded team"))
     #expect(await app.calls.isEmpty)
   }
 

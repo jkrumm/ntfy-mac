@@ -74,6 +74,62 @@ import Testing
     #expect(result.teamToRecord == nil)
   }
 
+  private final class Pins: TeamPinStoring, @unchecked Sendable {
+    var team: String?
+    let readError: NtfyError?
+    let writeError: NtfyError?
+    private(set) var writes: [String] = []
+
+    init(_ team: String? = nil, readError: NtfyError? = nil, writeError: NtfyError? = nil) {
+      self.team = team
+      self.readError = readError
+      self.writeError = writeError
+    }
+
+    func recorded() throws(NtfyError) -> String? {
+      if let readError { throw readError }
+      return team
+    }
+
+    func record(_ teamID: String) throws(NtfyError) {
+      if let writeError { throw writeError }
+      writes.append(teamID)
+    }
+  }
+
+  private func pinned(_ pins: Pins, disabled: Bool = false) -> UpdateEligibility {
+    .pinned(
+      channel: .direct, disabled: disabled,
+      signing: SigningInfo(teamID: Self.team, hardenedRuntime: true, developerID: true),
+      pins: pins, log: { _ in })
+  }
+
+  @Test func aPinThatCannotBeReadIsNotWrittenOverAndTurnsUpdatingOff() {
+    let pins = Pins(readError: .storage("denied"))
+    let result = pinned(pins)
+    #expect(result.reason == .disabled && result.pinFailed)
+    #expect(result.teamToRecord == nil && pins.writes.isEmpty)
+  }
+
+  @Test func aPinThatCannotBeSavedTurnsUpdatingOff() {
+    let result = pinned(Pins(writeError: .storage("denied")))
+    #expect(result.reason == .disabled && result.pinFailed)
+  }
+
+  @Test func theFirstRunRecordsItsTeamAndAnotherTeamStillRefuses() {
+    let empty = Pins()
+    #expect(pinned(empty).reason == nil)
+    #expect(empty.writes == [Self.team])
+    let other = Pins(Self.other)
+    #expect(pinned(other).reason == .teamMismatch)
+    #expect(other.writes.isEmpty)
+  }
+
+  @Test func theEnvironmentSwitchIsTheReasonWhenThePinAlsoFails() {
+    let result = pinned(Pins(readError: .storage("denied")), disabled: true)
+    #expect(result.reason == .disabled && !result.pinFailed)
+  }
+
   @Test func reasonsHaveStableWireNames() {
     #expect(
       UpdateUnavailableReason.allCases.map(\.rawValue)

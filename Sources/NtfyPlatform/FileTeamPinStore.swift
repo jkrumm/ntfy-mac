@@ -18,8 +18,10 @@ public struct FileTeamPinStore: TeamPinStoring {
 
   public func recorded() throws(NtfyError) -> String? {
     guard let data = try AtomicFile.read(url) else { return nil }
-    let text = (String(bytes: data, encoding: .utf8) ?? "").trimmingCharacters(
-      in: .whitespacesAndNewlines)
+    guard let content = String(bytes: data, encoding: .utf8) else {
+      throw .storage("cannot read \(url.lastPathComponent): not UTF-8 text")
+    }
+    let text = content.trimmingCharacters(in: .whitespacesAndNewlines)
     return text.isEmpty ? nil : text
   }
 

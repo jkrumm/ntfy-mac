@@ -7,9 +7,9 @@ import Sparkle
 /// Sparkle behind `UpdateControlling`, for the direct (Developer ID) channel.
 ///
 /// Sparkle only starts when `UpdateEligibility` allows it: a Homebrew copy, a development build
-/// (not Developer-ID signed), `NTFY_MAC_NO_SELF_UPDATE=1` and a Team ID that is not the
-/// recorded one all leave it off, so those never show a Sparkle error. Scheduled finds are
-/// shown as a menu row (gentle reminders), never as a window out of nowhere.
+/// (not Developer-ID signed), `NTFY_MAC_NO_SELF_UPDATE=1`, a Team ID that is not the recorded one
+/// and a record that cannot be read or saved all leave it off, so those never show a Sparkle error.
+/// Scheduled finds are shown as a menu row (gentle reminders), never as a window out of nowhere.
 @MainActor
 final class SparkleUpdater: NSObject, UpdateControlling {
   /// A probe that has no answer by then fails.
@@ -26,30 +26,14 @@ final class SparkleUpdater: NSObject, UpdateControlling {
     channel: InstallChannel, disabled: Bool, signing: any SigningInspecting,
     pins: any TeamPinStoring, log: @escaping @Sendable (String) -> Void
   ) {
-    var recorded: String?
-    do throws(NtfyError) {
-      recorded = try pins.recorded()
-    } catch {
-      log("team pin not read: \(error)")
-    }
-    var eligibility = UpdateEligibility.evaluate(
-      channel: channel, disabled: disabled, signing: signing.inspect(), recordedTeam: recorded)
-    if eligibility.reason == nil, let team = eligibility.teamToRecord {
-      do throws(NtfyError) {
-        try pins.record(team)
-      } catch {
-        // Not recorded means not pinned; updating is not worth that.
-        log("team pin not recorded: \(error)")
-        eligibility = UpdateEligibility.evaluate(
-          channel: channel, disabled: true, signing: eligibility.signing, recordedTeam: recorded)
-      }
-    }
+    let eligibility = UpdateEligibility.pinned(
+      channel: channel, disabled: disabled, signing: signing.inspect(), pins: pins, log: log)
     self.eligibility = eligibility
     menu = UpdateMenuModel()
     super.init()
     menu.onCheck = { [weak self] in self?.checkInteractively() }
     if let reason = eligibility.reason {
-      menu.set(UpdateMenuModel.state(for: reason))
+      menu.set(UpdateMenuModel.state(for: reason, pinFailed: eligibility.pinFailed))
       log("updater off: \(reason.rawValue)")
     }
   }
