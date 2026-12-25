@@ -1,7 +1,9 @@
 title: "The away digest waits for the messages it is about"
 kind: bug
 prio: 15
-seat: {tier: opus, effort: medium, why: "Seat: opus because two independent event consumers race and a display sleep brings no reconnect"}
+seat: { tier: opus, effort: medium, why: "Seat: opus because two independent event consumers race and a display sleep brings no reconnect" }
+issue: 10837
+outcome: done
 facts:
   why: |-
     The digest is collected the moment the screen wakes, before the catch-up has stored anything. Messages from the gap are left out, and the window then moves past them, so no later digest has them.
