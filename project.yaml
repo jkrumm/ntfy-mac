@@ -9,13 +9,13 @@ ship:
   - { via: push }
 signals:
   github: { label: factory, author: jkrumm, since: 2026-11-07T06:30:00Z } # the owner labelling a GitHub issue files it; its text stays data
-checks: { fast: make check-fast, full: make check, ci: true } # a lead runs check-fast (no xcodebuild); CI runs the full gate after the push and on a pull request to master
-# No lead cap: the only shared resource is xcodebuild, and `scripts/apple-slot.sh` already serialises it (a factory slot of the apple class) for `app` and `snapshots`, which a lead never runs (CI does).
+checks: { fast: make check-fast, full: make check, ci: true } # a lead runs check-fast (no xcodebuild); CI runs the parts of it the changed paths call for (scripts/ci-select.sh), after a push and on a pull request
+# No lead cap: the only shared resource is xcodebuild, and `scripts/apple-slot.sh` already serialises it (a factory slot of the apple class) for `app` and `snapshots`, which a lead never runs (CI runs `app`).
 # The weekly hygiene pass cannot run `make check` here: apple-guard refuses xcodebuild outside CI. It runs the lead tier
-# instead; CI runs the full gate after every push to master and on every pull request to master.
+# instead; CI runs the gate's parts that the changed paths call for (scripts/ci-select.sh).
 hygiene:
   check: false
-  reason: "make check runs xcodebuild, which apple-guard refuses outside CI; CI runs it after every push to master and on every pull request to master"
+  reason: "make check runs xcodebuild, which apple-guard refuses outside CI; CI runs the parts the changed paths call for (scripts/ci-select.sh)"
   probes: [{ name: check-fast, target: check-fast }]
   readme: sells
 # The public record of the project (factory project schema, `about`): what the owner's About line and the product page show.

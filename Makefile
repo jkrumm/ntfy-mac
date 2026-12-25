@@ -18,7 +18,7 @@ apple-guard:
 		exit 1; }
 
 # The lead's tier (project.yaml `checks.fast`): everything `check` runs except the Release xcodebuild (`app`) and the
-# installer test. CI runs the full `check` on the PR head.
+# installer test. CI runs those two as well, in the Mac jobs the changed paths call for (scripts/ci-select.sh).
 # A tree whose only changes since the merge base are prose nothing reads (scripts/docs-only.sh) has nothing to build:
 # a fresh worktree would spend about two minutes of the test slot compiling it cold. CI=true never skips.
 check-fast:
