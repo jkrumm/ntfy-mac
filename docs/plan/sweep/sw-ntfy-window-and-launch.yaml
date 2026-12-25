@@ -14,7 +14,7 @@ facts:
     2. Keep the key that was read; assign detail or clear only when selection still equals it. The queued reload handles the new key.
     3. Let updateTopic report the failure (return value or observable property) and show it in the existing "Something went wrong" alert. No new surface, write path unchanged.
   acceptance: |-
-    A test selects a second message while a reload waits on the first: the second stays selected. A failed topic write reaches the existing alert. A NtfyAppLogic test with FakeClock shows the retry starts only after a failed read, backs off, ends after 5 tries and on stop(). The ship text names the one loop that runs reload(). make check-fast passes.
+    A test holds a reload on the read of the selected message (a hook on the in-memory store may hold that read), removes that message from the store, selects a second and releases the read: the second stays selected and shows its detail. A failed topic write reaches the existing alert. A NtfyAppLogic test with FakeClock shows the retry starts only after a failed read, backs off, ends after 5 tries and on stop(). The ship text names the one loop that runs reload(). make check-fast passes.
   decided: |-
     Retry with backoff plus one try at unlock: the sweep's.
   not: |-
