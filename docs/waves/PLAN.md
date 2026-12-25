@@ -192,7 +192,6 @@
 - **Known gaps:**
   - The time-sensitive entitlement is still unset (needs Developer ID, Wave 7); `critical` is not modelled.
   - Mark-unread and mark-all-read have no CLI command (nearest: `ack --all --topic`); the settings table says so. Per-row "Reset" of a priority in Settings has no exact command (the CLI only resets all).
-  - `ntfy-mac setup` always tests with `allowInsecure` false, so a plain-http server cannot be set up from the CLI (Settings honours the setting; the workaround is `config set allowInsecure true`, then edit the URL in Settings).
   - Export pages by offset up to a start-time bound; rows inserted mid-export with an earlier server timestamp can shift pages (de-duplicated, may skip one). Keyset paging would close it.
   - The attachment fetcher has the same DNS-rebinding residual as the action runner (documented in code). The settings snap-back guard is covered by one ordering test; the cancel tests for `ChunkedDownload` are hang guards, not deterministic repros.
   - Onboarding "Set up again" needs the token typed again; Settings reuses the stored one.
