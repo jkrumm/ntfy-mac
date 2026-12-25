@@ -14,7 +14,7 @@ facts:
     1. In the toggle's get, read model.app.presentingUntil only as an observation dependency (`_ = model.app.presentingUntil`) and still return model.isPresenting. Do not AND the two: the app model learns of a write later, through the config watcher. Keep the model's getter and setter.
     2. Add onChange(of: row.settings.emoji) that sets the field to the new value. Keep commit on submit and focus loss. An external change while the user is typing replaces the typed text, which is acceptable.
     3. In SettingsModel, on Keep off clear the dismiss override when the built-in default is timed; store 8 only for priorities that keep by default (4, 5). Keep the stored config format. Add one test.
-    4. commitSummaryEndpoint returns a @discardableResult Bool; testSummary sets .failed with the refusal and stops. For Save, commit the endpoint last (model, key, endpoint) or skip the rest on refusal; committing last keeps the typed model and key saved. Add one test: saved endpoint, type http://, Test.
+    4. commitSummaryEndpoint returns a @discardableResult Bool; testSummary sets .failed with the refusal and stops. Save keeps its order and stops on a refusal; the typed model and key stay in their fields, unsaved. Do not commit the endpoint last: its write would clear the notice of a failed key. Add one test: saved endpoint, type http://, Test.
   acceptance: |-
     Model tests for the keep default of priorities 1 to 5 and for a refused endpoint: Test fails with the refusal and calls nobody. The two view changes are named in the ship text. make check-fast passes.
   decided: |-
