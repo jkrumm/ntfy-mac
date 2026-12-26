@@ -1,7 +1,9 @@
 title: "Code that only its own tests call goes"
 kind: chore
 prio: 0
-after: [sw-ntfy-restart-gap, sw-ntfy-delivery-edges, sw-ntfy-gap-withdraws, sw-ntfy-acked-stays-quiet, sw-ntfy-settings-edges, sw-ntfy-window-and-launch]
+after: [ sw-ntfy-restart-gap, sw-ntfy-delivery-edges, sw-ntfy-gap-withdraws, sw-ntfy-acked-stays-quiet, sw-ntfy-settings-edges, sw-ntfy-window-and-launch ]
+issue: 11312
+outcome: done
 facts:
   why: |-
     Members, ports and fakes that no product code reaches, some kept alive by one round-trip test. They make the core look larger than it is.
