@@ -26,20 +26,10 @@ struct PublishCommand: CLICommand {
   }
 
   func validate() throws {
-    guard TopicResolver.isValid(topic) else {
-      throw ValidationError("Invalid topic name \"\(topic)\": use 1-64 letters, digits, - or _.")
-    }
+    try validateTopic(topic)
     guard !message.isEmpty else { throw ValidationError("-m / --message must not be empty.") }
-    if let priority, !Priority.range.contains(priority) {
-      throw ValidationError("Priority must be 1-5 (got \(priority)).")
-    }
-    if let click {
-      do {
-        _ = try NotifyInput.clickURL(click)
-      } catch let failure as CLIFailure {
-        throw ValidationError(failure.message)
-      }
-    }
+    if let priority { try validatePriority(priority, label: "Priority") }
+    if let click { try validateClickURL(click) }
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {

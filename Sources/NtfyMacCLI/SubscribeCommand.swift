@@ -21,9 +21,7 @@ struct SubscribeCommand: CLICommand {
   }
 
   func validate() throws {
-    guard let topic, topic != Self.reset, !TopicResolver.isValid(topic) else { return }
-    throw ValidationError(
-      "Invalid topic name \"\(topic)\": use 1-64 letters, digits, '-' or '_'.")
+    if let topic, topic != Self.reset { try validateTopic(topic) }
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {

@@ -26,13 +26,9 @@ struct WaitCommand: CLICommand {
   @OptionGroup var output: OutputOptions
 
   func validate() throws {
-    guard TopicResolver.isValid(topic) else {
-      throw ValidationError("Invalid topic name \"\(topic)\": use 1-64 letters, digits, - or _.")
-    }
+    try validateTopic(topic)
     _ = try MessageMatcher(match)
-    if let minPriority, !Priority.range.contains(minPriority) {
-      throw ValidationError("--min-priority must be 1-5 (got \(minPriority)).")
-    }
+    if let minPriority { try validatePriority(minPriority, label: "--min-priority") }
     guard timeout.isFinite, timeout > 0 else {
       throw ValidationError("--timeout must be a number of seconds above 0 (got \(timeout)).")
     }

@@ -3,12 +3,6 @@ import Foundation
 import NtfyCore
 import NtfyIPC
 
-private func validateTopic(_ name: String) throws {
-  guard TopicResolver.isValid(name) else {
-    throw ValidationError("Invalid topic name \"\(name)\": use 1-64 letters, digits, - or _.")
-  }
-}
-
 struct RemindCommand: CLICommand {
   static let configuration = CommandConfiguration(
     commandName: "remind", abstract: "Show a message again later.",

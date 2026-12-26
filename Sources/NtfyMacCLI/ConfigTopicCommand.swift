@@ -69,14 +69,6 @@ struct ConfigTopicCommand: CLICommand {
   }
 }
 
-/// The topic argument shared by `show`, `set` and `reset`.
-private func validateTopic(_ topic: String) throws {
-  guard TopicResolver.isValid(topic) else {
-    throw ValidationError(
-      "Invalid topic name \"\(topic)\": use 1-64 letters, digits, '-' or '_'.")
-  }
-}
-
 struct ConfigTopicList: CLICommand {
   static let configuration = CommandConfiguration(
     commandName: "list", abstract: "List the topics that have settings of their own.")

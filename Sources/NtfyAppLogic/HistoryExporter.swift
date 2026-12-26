@@ -6,8 +6,6 @@ public enum ExportFormat: String, Sendable, CaseIterable, Hashable {
   case csv
 
   public var fileExtension: String { rawValue }
-
-  public var mimeType: String { self == .json ? "application/json" : "text/csv" }
 }
 
 /// An export ready to be written to the file the user picked.
@@ -20,7 +18,7 @@ public struct HistoryExport: Sendable, Hashable {
 /// Turns messages into a JSON or CSV file. Pure: no I/O, the same input always gives the same
 /// bytes.
 ///
-/// The JSON fields are the ones `ntfy-mac ls --json` prints, so a script can read either.
+/// The JSON objects are the `MessageView` that `ntfy-mac ls --json` prints.
 public enum HistoryExporter {
   public static let csvHeader = [
     "topic", "id", "time", "title", "message", "priority", "tags", "read", "acknowledged", "click",
@@ -44,7 +42,7 @@ public enum HistoryExporter {
     encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
     encoder.dateEncodingStrategy = .iso8601
     do {
-      return try encoder.encode(messages.map(ExportedMessage.init))
+      return try encoder.encode(messages.map(MessageView.init))
     } catch {
       throw .storage("The export could not be encoded: \(error)")
     }
@@ -79,53 +77,4 @@ public enum HistoryExporter {
     guard cell.contains(where: { $0 == "," || $0 == "\"" || $0.isNewline }) else { return cell }
     return "\"" + cell.replacingOccurrences(of: "\"", with: "\"\"") + "\""
   }
-}
-
-private struct ExportedMessage: Encodable {
-  let stored: StoredMessage
-
-  init(_ stored: StoredMessage) { self.stored = stored }
-
-  private enum CodingKeys: String, CodingKey {
-    case topic, id, time, title, message, priority, tags, read, acknowledged, click, attachments
-  }
-
-  func encode(to encoder: any Encoder) throws {
-    let message = stored.message
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(message.topic, forKey: .topic)
-    try container.encode(message.id, forKey: .id)
-    try container.encode(message.time, forKey: .time)
-    try container.encode(message.title, forKey: .title)
-    try container.encode(message.body, forKey: .message)
-    try container.encode(message.priority.rawValue, forKey: .priority)
-    try container.encode(message.tags, forKey: .tags)
-    try container.encode(stored.isRead, forKey: .read)
-    try container.encode(stored.isAcknowledged, forKey: .acknowledged)
-    try container.encode(message.click?.absoluteString, forKey: .click)
-    let attachments = message.attachment.map {
-      [
-        ExportedAttachment(
-          name: $0.name, url: $0.url.absoluteString, type: $0.mimeType, size: $0.size)
-      ]
-    }
-    try container.encode(attachments ?? [], forKey: .attachments)
-  }
-}
-
-private struct ExportedAttachment: Encodable {
-  let name: String?
-  let url: String
-  let type: String?
-  let size: Int64?
-
-  func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(name, forKey: .name)
-    try container.encode(url, forKey: .url)
-    try container.encode(type, forKey: .type)
-    try container.encode(size, forKey: .size)
-  }
-
-  private enum CodingKeys: String, CodingKey { case name, url, type, size }
 }
