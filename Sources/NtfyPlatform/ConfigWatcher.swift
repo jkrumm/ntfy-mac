@@ -13,16 +13,28 @@ public struct ConfigWatcher: Sendable {
   private let file: URL
   private let debounce: Duration
   private let didRelease: @Sendable () -> Void
+  private let schedule: Schedule
+
+  /// Runs the debounce item on the watch's queue once the window has passed.
+  typealias Schedule = @Sendable (DispatchQueue, DispatchTimeInterval, DispatchWorkItem) -> Void
 
   public init(file: URL = FileConfigStore.defaultURL, debounce: Duration = .milliseconds(150)) {
     self.init(file: file, debounce: debounce, didRelease: {})
   }
 
-  /// `didRelease` runs once per watch, right after its descriptor is closed.
-  init(file: URL, debounce: Duration, didRelease: @escaping @Sendable () -> Void) {
+  /// `didRelease` runs once per watch, right after its descriptor is closed. `schedule` is the
+  /// debounce timer; tests replace it to close the window themselves.
+  init(
+    file: URL, debounce: Duration,
+    didRelease: @escaping @Sendable () -> Void = {},
+    schedule: @escaping Schedule = { queue, delay, item in
+      queue.asyncAfter(deadline: .now() + delay, execute: item)
+    }
+  ) {
     self.file = file
     self.debounce = debounce
     self.didRelease = didRelease
+    self.schedule = schedule
   }
 
   /// One signal per settled change. Each call starts its own watch; it stops, and releases its
@@ -32,7 +44,8 @@ public struct ConfigWatcher: Sendable {
     AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
       guard
         let watch = DirectoryWatch(
-          file: file, debounce: debounce, continuation: continuation, didRelease: didRelease)
+          file: file, debounce: debounce, continuation: continuation, didRelease: didRelease,
+          schedule: schedule)
       else {
         continuation.finish()
         return
@@ -54,6 +67,7 @@ private final class DirectoryWatch: @unchecked Sendable {
   private let file: URL
   private let debounce: DispatchTimeInterval
   private let continuation: AsyncStream<Void>.Continuation
+  private let schedule: ConfigWatcher.Schedule
   private let queue = DispatchQueue(label: "com.jkrumm.ntfy-mac.config-watcher", qos: .utility)
   private var source: (any DispatchSourceFileSystemObject)?
   private var pending: DispatchWorkItem?
@@ -61,7 +75,7 @@ private final class DirectoryWatch: @unchecked Sendable {
 
   init?(
     file: URL, debounce: Duration, continuation: AsyncStream<Void>.Continuation,
-    didRelease: @escaping @Sendable () -> Void
+    didRelease: @escaping @Sendable () -> Void, schedule: @escaping ConfigWatcher.Schedule
   ) {
     let directory = file.deletingLastPathComponent()
     try? FileManager.default.createDirectory(
@@ -75,6 +89,7 @@ private final class DirectoryWatch: @unchecked Sendable {
         debounce.components.seconds * 1000
           + debounce.components.attoseconds / 1_000_000_000_000_000))
     self.continuation = continuation
+    self.schedule = schedule
     self.last = Self.fingerprint(of: file)
 
     let source = DispatchSource.makeFileSystemObjectSource(
@@ -102,7 +117,7 @@ private final class DirectoryWatch: @unchecked Sendable {
     pending?.cancel()
     let item = DispatchWorkItem { [weak self] in self?.settled() }
     pending = item
-    queue.asyncAfter(deadline: .now() + debounce, execute: item)
+    schedule(queue, debounce, item)
   }
 
   private func settled() {
