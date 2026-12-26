@@ -1,7 +1,9 @@
 title: "Delivery, client and socket tests can fail for the reason they name"
 kind: chore
 prio: 5
-after: [sw-ntfy-idle-work, sw-ntfy-attachments, sw-ntfy-dead-code]
+after: [ sw-ntfy-idle-work, sw-ntfy-attachments, sw-ntfy-dead-code ]
+issue: 11744
+outcome: done
 facts:
   why: |-
     A delete test never had the timer it says it stops, a pause test never stored a message, and a race test stays green when the older message is posted.
