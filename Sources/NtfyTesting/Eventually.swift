@@ -17,7 +17,8 @@ public func eventually(
 }
 
 /// Runs `work` and reports whether it finished within `limit`, so a hang fails the test instead of
-/// stalling the suite. The default limit is as generous as `eventually`'s, for the same starved runner. Neither side is awaited: a task group would wait for a child that ignores
+/// stalling the suite. The default limit is as generous as `eventually`'s, for the same starved runner.
+/// Neither side is awaited: a task group would wait for a child that ignores
 /// cancellation, as a lost continuation does.
 public func finishes(
   within limit: Duration = .seconds(30), _ work: @escaping @Sendable () async -> Void
