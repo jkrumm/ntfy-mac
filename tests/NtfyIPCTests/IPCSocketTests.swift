@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import NtfyTesting
 import Testing
 
 @testable import NtfyIPC
@@ -165,7 +166,9 @@ private func mode(_ url: URL) throws -> Int {
 
   @Test func stopDoesNotWaitForAWedgedHandler() async throws {
     let directory = SocketDirectory()
+    let (entries, entered) = AsyncStream<Void>.makeStream()
     let server = IPCServer(path: directory.socket) { request in
+      entered.yield()
       await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
       return .success(id: request.id)
     }
@@ -173,8 +176,13 @@ private func mode(_ url: URL) throws -> Int {
     let pending = Task {
       try? await IPCClient(path: directory.socket).send(Request(id: "a", command: .ping))
     }
-    try await Task.sleep(for: .milliseconds(200))
-    await server.stop()
+    let wedged = await finishes {
+      var iterator = entries.makeAsyncIterator()
+      _ = await iterator.next()
+    }
+    #expect(wedged, "the handler was never entered")
+    let stopped = await finishes { await server.stop() }
+    #expect(stopped, "stop must not wait for a wedged handler")
     pending.cancel()
     #expect(!FileManager.default.fileExists(atPath: directory.socket.path))
   }

@@ -76,7 +76,7 @@ import Testing
     try await rig.receive("a", topic: "pager", priority: 5)
     #expect(await rig.waitForPosts(1))
     await rig.config.update { $0.topicSettings = ["pager": TopicSettings(mute: true)] }
-    _ = await rig.waitForSleepers(1)
+    #expect(await rig.waitForSleepers(1))
     await rig.advance(61)
     await rig.advance(61)
     #expect(await rig.poster.posted.count == 1)

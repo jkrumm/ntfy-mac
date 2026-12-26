@@ -150,9 +150,8 @@ import Testing
     #expect(await rig.delivery.acknowledged == [ref])
   }
 
-  @Test func actionDeniedByTheCurrentConfigNeverRuns() async throws {
+  @Test func anActionWithoutAHostGetsNoButtonAndNeverRuns() async throws {
     let rig = ResponseRig()
-    // Stored with a scheme the policy no longer treats as http: the button is gone and nothing runs.
     let ref = try await rig.store(actions: [httpAction(url: "https:///nohost")])
     guard case .ignored = await rig.respond(ref, .button(id: "http-do-it")) else {
       Issue.record("expected the response to be ignored")

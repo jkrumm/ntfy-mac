@@ -112,6 +112,9 @@ import Testing
     let base = StubURLProtocol.register(image(Self.png))
     let file = try #require(URL(string: "file:///etc/passwd"))
     #expect(await fetcher(server: base).fetch(file) == nil)
+    let ftp = StubURLProtocol.register(image(Self.png), scheme: "ftp")
+    #expect(await fetcher(server: base).fetch(ftp) == nil)
+    #expect(StubURLProtocol.requests(for: ftp).isEmpty)
   }
 
   @Test func errorStatusYieldsNothing() async {

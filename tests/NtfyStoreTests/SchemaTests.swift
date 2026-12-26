@@ -56,7 +56,7 @@ private func text(_ database: OpaquePointer, _ sql: String) -> String? {
     }
   }
 
-  @Test func searchFindsRowsAfterInsertUpdateAndDelete() async throws {
+  @Test func searchFindsAnAppendedRowAndForgetsAPrunedOne() async throws {
     let rig = try HistoryRig(.sqlite)
     try await rig.store.append(rig.message("1", title: "Backup", body: "finished nightly"))
     let hits = try await rig.store.entries(HistoryQuery(text: "nightly"))

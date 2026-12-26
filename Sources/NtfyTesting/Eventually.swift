@@ -15,3 +15,26 @@ public func eventually(
   }
   return await condition()
 }
+
+/// Runs `work` and reports whether it finished within `limit`, so a hang fails the test instead of
+/// stalling the suite. Neither side is awaited: a task group would wait for a child that ignores
+/// cancellation, as a lost continuation does.
+public func finishes(
+  within limit: Duration = .seconds(5), _ work: @escaping @Sendable () async -> Void
+) async -> Bool {
+  let (results, result) = AsyncStream<Bool>.makeStream()
+  let worker = Task {
+    await work()
+    result.yield(true)
+  }
+  let timer = Task {
+    try? await Task.sleep(for: limit)
+    result.yield(false)
+  }
+  defer {
+    worker.cancel()
+    timer.cancel()
+  }
+  var iterator = results.makeAsyncIterator()
+  return await iterator.next() ?? false
+}

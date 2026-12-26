@@ -84,9 +84,11 @@ private func eventually(
   @Test func cancellingTheConsumerEndsIterationAndReleasesDescriptors() async throws {
     let dir = TempDirectory()
     let path = dir.file("config.json")
-    let (releases, release) = AsyncStream<Void>.makeStream()
+    let releases = SignalCounter()
     let count = 30
-    let watcher = ConfigWatcher(file: path, debounce: .milliseconds(50)) { release.yield() }
+    let watcher = ConfigWatcher(file: path, debounce: .milliseconds(50)) {
+      Task { await releases.increment() }
+    }
     var consumers: [Task<Void, Never>] = []
     for _ in 0..<count {
       let stream = watcher.changes()
@@ -94,12 +96,7 @@ private func eventually(
     }
     for consumer in consumers { consumer.cancel() }
     for consumer in consumers { await consumer.value }
-    // Every watch reports its descriptor closed; this suspends until all of them have.
-    var released = 0
-    for await _ in releases {
-      released += 1
-      if released == count { break }
-    }
-    #expect(released == count)
+    // Every watch reports its descriptor closed.
+    #expect(await eventually { await releases.value == count })
   }
 }

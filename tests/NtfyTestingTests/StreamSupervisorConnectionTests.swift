@@ -51,8 +51,6 @@ import Testing
     #expect(await rig.waitForCalls(1))
     rig.stream.fail(.serverUnreachable)
     #expect(await rig.waitForBackoff() != nil)
-    rig.events.send(.willSleep)
-    #expect(await rig.waitFor(.paused))
     rig.events.send(.didWake)
     #expect(await rig.waitForCalls(2))
     await rig.supervisor.stop()

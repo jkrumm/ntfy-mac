@@ -110,7 +110,7 @@ import Testing
   func otherSchemesAreRefused(_ text: String) async throws {
     let server = StubURLProtocol.register(file())
     let url = try #require(URL(string: text))
-    await expectRefusal { () async throws(NtfyError) in
+    await #expect(throws: NtfyError.invalidResponse("the attachment URL is not allowed")) {
       try await fetcher(server: server).fetch(attachment(url))
     }
   }

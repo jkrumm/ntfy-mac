@@ -162,7 +162,7 @@ private let hour: TimeInterval = 3600
     #expect(rig.stream.calls.count == 1)
   }
 
-  @Test func stopWhileBackingOffAndWhileOfflineLeavesNoTimer() async {
+  @Test func stopWhileBackingOffLeavesNoTimer() async {
     let rig = SupervisorRig(cursor: "c0")
     await rig.supervisor.start()
     #expect(await rig.waitForCalls(1))

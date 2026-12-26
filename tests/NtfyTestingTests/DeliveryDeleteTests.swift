@@ -18,10 +18,10 @@ import Testing
   @Test func deletingStopsTheDismissTimerAndTheReAlerts() async throws {
     let rig = DeliveryRig(
       config: Config(
-        dismiss: [5: 0], reAlert: true, reAlertIntervalSeconds: 60, reAlertMaxRepeats: 3))
+        dismiss: [5: 60], reAlert: true, reAlertIntervalSeconds: 60, reAlertMaxRepeats: 3))
     try await rig.receive("u", priority: 5)
     #expect(await rig.waitForPosts(1))
-    #expect(await rig.waitForSleepers(1))
+    #expect(await rig.waitForSleepers(2))
     #expect(try await rig.service.delete(topic: "t", id: "u"))
     #expect(rig.clock.sleeperCount == 0)
     await rig.advance(600)

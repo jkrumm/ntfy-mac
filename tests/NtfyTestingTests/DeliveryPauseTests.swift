@@ -67,6 +67,8 @@ import Testing
     let rig = DeliveryRig()
     await rig.service.start()
     await pause(rig, seconds: 10)
+    try await rig.history.append(rig.message("a"))
+    #expect(await rig.waitForSleepers(1))
     await rig.advance(60)
     #expect(await rig.poster.attempts == 0)
     await rig.service.shutdown()

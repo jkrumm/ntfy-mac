@@ -51,7 +51,7 @@ let package = Package(
       name: "NtfyCoreTests", dependencies: ["NtfyCore"], path: "tests/NtfyCoreTests",
       swiftSettings: strict),
     .testTarget(
-      name: "NtfyIPCTests", dependencies: ["NtfyIPC"], path: "tests/NtfyIPCTests",
+      name: "NtfyIPCTests", dependencies: ["NtfyIPC", "NtfyTesting"], path: "tests/NtfyIPCTests",
       swiftSettings: strict),
     .testTarget(
       name: "NtfyAppLogicTests",

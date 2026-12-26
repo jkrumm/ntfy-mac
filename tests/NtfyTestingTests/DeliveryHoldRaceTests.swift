@@ -83,8 +83,7 @@ private final class GatedMeeting: MeetingStateProviding {
     gate.open()
     #expect(await rig.waitForPosts(1))
     await rig.settle()
-    let ids = await rig.poster.postedIdentifiers
-    #expect(ids.count == 1)
+    #expect(await rig.poster.postedIDs == ["b"])
     await rig.service.shutdown()
   }
 

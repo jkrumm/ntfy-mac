@@ -177,7 +177,7 @@ import Testing
     await rig.service.shutdown()
   }
 
-  @Test func aMeetingThatStartsAgainBeforeTheSummaryKeepsHolding() async throws {
+  @Test func aMeetingThatStartsAgainAfterTheSummaryHoldsAgain() async throws {
     let (rig, meeting) = await rig()
     try await rig.receive("a")
     await rig.settle()
