@@ -37,6 +37,39 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func aSuppressedLiveUpdateRemovesTheNotificationAndItsReAlerts() async throws {
+    let rig = try await showUrgent()
+    var muted = Self.config
+    muted.topicSettings = ["t": TopicSettings(mute: true)]
+    await rig.config.save(muted)
+    try await rig.receive("v1", sequence: "s")
+    await rig.advance(1.5)
+    #expect(await rig.poster.removed == ["t/s"])
+    await rig.advance(600)
+    #expect(await rig.poster.postedIDs == ["v0"])
+    let unnotified = await rig.history.unnotified(limit: 10, offset: 0)
+    #expect(unnotified.isEmpty)
+    await rig.service.shutdown()
+  }
+
+  @Test func aNewerVersionDeliveredWhileASuppressedOneIsDiscardedStays() async throws {
+    var config = Self.config
+    config.topicSettings = ["t": TopicSettings(minPriority: 3)]
+    let rig = DeliveryRig(config: config)
+    let lowered = rig.message("v1", priority: 1, sequence: "s")
+    let newer = rig.message("v2", priority: 5, sequence: "s")
+    for message in [lowered, newer] { try await rig.history.append(message) }
+    let service = rig.service
+    await rig.history.setBeforeMessage { id in
+      if id == "v1" { await service.deliver(newer) }
+    }
+    await rig.service.deliver(lowered)
+    #expect(await rig.waitForPosts(1))
+    #expect(await rig.poster.postedIDs == ["v2"])
+    #expect(await rig.poster.removed.isEmpty)
+    await rig.service.shutdown()
+  }
+
   @Test func anOldVersionDoesNotRetireANewerUrgentOneOfTheSameBatch() async throws {
     let rig = DeliveryRig(config: Self.config)
     let old = rig.message("v1", sequence: "s", age: 2 * 3600)
