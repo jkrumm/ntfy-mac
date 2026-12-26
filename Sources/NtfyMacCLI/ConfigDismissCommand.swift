@@ -42,7 +42,7 @@ struct ConfigDismissSet: CLICommand {
   @OptionGroup var output: OutputOptions
 
   func validate() throws {
-    try validatePriority(priority)
+    try validatePriority(priority, label: "Priority")
     _ = try Self.seconds(from: value)
   }
 
