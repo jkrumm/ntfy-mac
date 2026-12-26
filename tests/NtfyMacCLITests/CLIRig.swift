@@ -4,6 +4,7 @@ import NtfyIPC
 import NtfyPlatform
 import NtfyTesting
 import Synchronization
+import Testing
 
 @testable import NtfyMacCLI
 
@@ -188,7 +189,10 @@ struct CLIRig {
   let clock = FakeClock()
   let store: InMemoryHistoryStore
   var historyAbsent = false
-  var publishFailure: NtfyError?
+  private(set) var publisher: StubPublisher
+  var publishFailure: NtfyError? {
+    didSet { publisher = StubPublisher(failure: publishFailure, time: clock.now()) }
+  }
   var prompter = ScriptedPrompter()
   var terminal = Terminal(stdinIsTTY: false, stdoutIsTTY: false)
   var stdin = Data()
@@ -213,6 +217,7 @@ struct CLIRig {
     self.processes = processes
     store = InMemoryHistoryStore(clock: clock)
     executablePath = scratch.file("Applications/NtfyMac.app/Contents/MacOS/ntfy-mac").path
+    publisher = StubPublisher(time: clock.now())
     let sounds = scratch.file("sounds")
     for name in ["Ping.aiff", "Pop.aiff", "Sosumi.aiff", "Tink.aiff"] {
       try? scratch.write("", to: "sounds/\(name)")
@@ -233,7 +238,7 @@ struct CLIRig {
   var environment: CLIEnvironment {
     let source = topics
     let input = stdin
-    let publisher = StubPublisher(failure: publishFailure, time: clock.now())
+    let publisher = publisher
     var environment = CLIEnvironment(
       paths: paths, variables: variables, terminal: terminal, executablePath: executablePath,
       config: config, secrets: secrets, summaryKeys: summaryKeys,
@@ -305,6 +310,10 @@ extension CLIRig {
         clock.advance(by: step)
       }
       try? await Task.sleep(for: .milliseconds(1))
+    }
+    if !finished.withLock({ $0 }) {
+      Issue.record("\(arguments) did not end after \(rounds) rounds of \(step)")
+      task.cancel()
     }
     return await task.value
   }

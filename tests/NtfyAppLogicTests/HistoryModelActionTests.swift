@@ -1,13 +1,12 @@
 import Foundation
-import NtfyAppLogic
 import NtfyCore
 import NtfyTesting
 import Testing
 
+@testable import NtfyAppLogic
+
 @MainActor @Suite struct HistoryModelActionTests {
   private let alerts = MessageKey(topic: "alerts", id: "a")
-  /// The export page size of `HistoryModel`.
-  private let exportPage = 500
 
   @Test func acknowledgingAcknowledgesAndWithdrawsTheNotification() async {
     let rig = HistoryModelRig()
@@ -175,10 +174,10 @@ import Testing
     rig.model.stop()
   }
 
-  /// 501 messages: one full export page and a second page of one.
+  /// One message more than a page: one full export page and a second page of one.
   private func exportRig() async -> HistoryModelRig {
     let rig = HistoryModelRig()
-    for index in 0..<(exportPage + 1) {
+    for index in 0..<(HistoryModel.exportPageSize + 1) {
       await rig.add("m\(index)", age: 1000 - Double(index))
     }
     await rig.start()
@@ -201,7 +200,7 @@ import Testing
       _ = try? await history.append(late)
     }
     let ids = try exportedIDs(try await rig.model.export(.json))
-    #expect(ids.count == exportPage + 1)
+    #expect(ids.count == HistoryModel.exportPageSize + 1)
     #expect(Set(ids).count == ids.count)
     #expect(!ids.contains("late"))
     rig.model.stop()

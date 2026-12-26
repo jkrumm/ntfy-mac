@@ -79,6 +79,7 @@ import Testing
     let rig = ModelRig(pipeline: PipelineFixture(config: Config(pausedUntil: past)))
     rig.model.start()
     #expect(await rig.eventually { rig.model.connection == .notConfigured })
+    await rig.model.refresh()
     #expect(rig.model.pausedUntil == nil)
     rig.model.stop()
   }

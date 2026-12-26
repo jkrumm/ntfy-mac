@@ -112,7 +112,6 @@ import Testing
     let berlin = calendar("Europe/Berlin")
     let gap = try hours("22:00", "02:30")
     let end = gap.nextEnd(after: try date("2024-03-30T21:30:00Z"), calendar: berlin)
-    #expect(end > (try date("2024-03-30T21:30:00Z")))
-    #expect(end <= (try date("2024-03-31T01:30:00Z")))
+    #expect(end == (try date("2024-03-31T01:00:00Z")))  // 03:00 CEST
   }
 }

@@ -16,6 +16,10 @@ import Testing
     #expect(report["topic"] as? String == "builds")
     #expect(report["time"] is String)
     #expect(result.stderr.isEmpty)
+    let sent = PublishRequest(
+      topic: "builds", message: "done", title: "CI", priority: Priority(clamping: 4),
+      tags: ["ok", "rocket"], click: URL(string: "https://example.com/run/1"))
+    #expect(await rig.publisher.requests == [sent])
   }
 
   @Test func textModePrintsTheKey() async {
@@ -26,16 +30,8 @@ import Testing
   @Test func aDashReadsTheMessageFromStdin() async throws {
     var rig = CLIRig()
     rig.stdin = Data("line one\nline two\n\n".utf8)
-    let probe = ProbePublisher()
-    let environment = rig.environment
-    var wired = environment
-    wired.publisher = { _, _, _ in probe }
-    let capture = Capture()
-    let exit = await CLIEntry.run(["publish", "builds", "-m", "-"], environment: wired) {
-      Output(json: $0, stdout: capture.out, stderr: capture.err)
-    }
-    #expect(exit == .success)
-    let request = try #require(await probe.requests.first)
+    #expect(await rig.run("publish", "builds", "-m", "-").exit == .success)
+    let request = try #require(await rig.publisher.requests.first)
     #expect(request.message == "line one\nline two")
     #expect(request.topic == "builds")
   }
@@ -74,14 +70,5 @@ import Testing
   ])
   func invalidInvocationsAreUsageErrors(arguments: [String]) async {
     #expect(await CLIRig().run(arguments).exit == .usage, "\(arguments)")
-  }
-}
-
-private actor ProbePublisher: NtfyPublishing {
-  private(set) var requests: [PublishRequest] = []
-
-  func publish(_ request: PublishRequest) async throws(NtfyError) -> PublishedMessage {
-    requests.append(request)
-    return PublishedMessage(id: "p", topic: request.topic, time: Date())
   }
 }
