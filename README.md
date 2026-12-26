@@ -1,7 +1,7 @@
 <!-- about:start -->
 # ntfy-mac
 
-Native macOS notifications for your ntfy server.
+Native Mac notifications for your ntfy server.
 
 [![CI](https://github.com/jkrumm/ntfy-mac/actions/workflows/ci.yml/badge.svg)](https://github.com/jkrumm/ntfy-mac/actions/workflows/ci.yml) [![Scan](https://github.com/jkrumm/ntfy-mac/actions/workflows/security.yml/badge.svg)](https://github.com/jkrumm/ntfy-mac/actions/workflows/security.yml) [![Homebrew](https://img.shields.io/homebrew/v/ntfy-mac)](https://github.com/jkrumm/ntfy-mac) [![Licence](https://img.shields.io/github/license/jkrumm/ntfy-mac)](https://github.com/jkrumm/ntfy-mac)
 

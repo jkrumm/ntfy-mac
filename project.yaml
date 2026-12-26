@@ -21,7 +21,7 @@ hygiene:
 # The public record of the project (factory project schema, `about`): what the owner's About line and the product page show.
 about:
   title: "ntfy-mac"
-  line: "Native macOS notifications for your ntfy server."
+  line: "Native Mac notifications for your ntfy server."
   text: "A menu bar app that keeps the stream open, recovers messages missed offline and drops duplicates. A full CLI for scripts and agents."
   state: live
   group: product
