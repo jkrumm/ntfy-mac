@@ -217,7 +217,7 @@ public actor DeliveryService: Delivering {
   /// Messages the topic settings suppress are marked notified and left out of every mode.
   func announce(_ messages: [NtfyMessage], as announcement: Announcement) async {
     let settled = await settleSuppressed(messages)
-    await retire(replacedBy: settled.suppressed, of: messages)
+    await retire(replacedBy: settled.suppressed)
     var fresh = settled.fresh
     // `.each` shows every message anyway.
     if announcement != .each { fresh = await deliverMustAcknowledge(fresh) }
@@ -232,14 +232,14 @@ public actor DeliveryService: Delivering {
       for message in toShow { deliver(message) }
     case .summary(let count, let oldestTopic):
       let covers = fresh.map { MessageRef(topic: $0.topic, id: $0.id) }
-      await retire(replacedBy: fresh, of: messages)
-      let cause: MissedSummaryCause = announcement == .meetingSummary ? .meeting : .away
       guard !stopped else { return }
+      await retire(replacedBy: fresh)
+      let cause: MissedSummaryCause = announcement == .meetingSummary ? .meeting : .away
       queue.enqueue(
         .summary(count: count, oldestTopic: oldestTopic, covers: covers, cause: cause))
       startDraining()
     case .silent:
-      await retire(replacedBy: fresh, of: messages)
+      await retire(replacedBy: fresh)
       for message in fresh { await markNotified(MessageRef(topic: message.topic, id: message.id)) }
     }
   }
@@ -248,16 +248,21 @@ public actor DeliveryService: Delivering {
 
   /// Messages that replace a notification without being shown (in a summary, silenced or
   /// suppressed) take the earlier version with them: queued posts, timers and what is on screen.
-  /// Only the last version of a notification in `batch` counts; a later one is delivered itself.
-  private func retire(replacedBy unshown: [NtfyMessage], of batch: [NtfyMessage]) async {
-    let last = Dictionary(
-      batch.map { ($0.notificationIdentifier, $0.id) }, uniquingKeysWith: { _, later in later })
-    let identifiers = unshown.filter { last[$0.notificationIdentifier] == $0.id }
-      .map(\.notificationIdentifier)
-    guard !identifiers.isEmpty else { return }
-    for identifier in identifiers {
-      forget(identifier: identifier)
-      owedWhileAway.remove(identifier)
+  /// Only the newest version of its sequence does: a newer one, in this batch or live meanwhile,
+  /// is delivered itself. With the history unreadable the earlier notification stays.
+  private func retire(replacedBy unshown: [NtfyMessage]) async {
+    var identifiers: [String] = []
+    for message in unshown {
+      do throws(NtfyError) {
+        guard try await inbox.message(topic: message.topic, id: message.id) != nil else { continue }
+      } catch {
+        log("history not read, keeping the earlier notification: \(error)")
+        continue
+      }
+      // Right after the read, so nothing newer slips in between.
+      forget(identifier: message.notificationIdentifier)
+      owedWhileAway.remove(message.notificationIdentifier)
+      identifiers.append(message.notificationIdentifier)
     }
     await poster.remove(identifiers: identifiers)
   }

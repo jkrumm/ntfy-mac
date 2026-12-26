@@ -49,11 +49,24 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func anOlderVersionAnnouncedAloneLeavesTheNewerNotification() async throws {
+    let rig = DeliveryRig(config: Self.config)
+    let old = rig.message("v1", sequence: "s", age: 2 * 3600)
+    try await rig.history.append(old)
+    try await rig.receive("v2", priority: 5, sequence: "s")
+    #expect(await rig.waitForPosts(1))
+    #expect(await rig.waitForSleepers(1))
+    await rig.service.announceMissed([old])
+    #expect(await rig.poster.removed.isEmpty)
+    #expect(await rig.waitForSleepers(1))
+    await rig.service.shutdown()
+  }
+
   @Test func aReplayedBatchRemovesNothing() async throws {
     let rig = try await showUrgent()
     let ingest = MessageIngest(
       history: rig.history, delivery: rig.service, cursor: InMemoryCursorStore())
-    let shown = rig.message("v0", priority: 5, sequence: "s")
+    let shown = rig.message("v0", priority: 5, sequence: "s", age: 14 * 3600)
     _ = try await ingest.ingestCatchUp([.message(shown)])
     #expect(await rig.poster.removed.isEmpty)
     #expect(await rig.waitForSleepers(1))
@@ -62,7 +75,10 @@ import Testing
 
   private func showUrgent() async throws -> DeliveryRig {
     let rig = DeliveryRig(config: Self.config)
-    try await rig.receive("v0", priority: 5, sequence: "s")
+    // Sent before the gap, so every update in these tests is newer.
+    let shown = rig.message("v0", priority: 5, sequence: "s", age: 14 * 3600)
+    try await rig.history.append(shown)
+    await rig.service.deliver(shown)
     #expect(await rig.waitForPosts(1))
     #expect(await rig.waitForSleepers(1))
     return rig
