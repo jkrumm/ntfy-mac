@@ -9,13 +9,36 @@ private actor SignalCounter {
   func increment() { value += 1 }
 }
 
+/// A debounce timer that never fires by itself: holds what the watch scheduled.
+private final class HeldTimer: @unchecked Sendable {
+  private let lock = NSLock()
+  private var held: [(queue: DispatchQueue, item: DispatchWorkItem)] = []
+
+  private var snapshot: [(queue: DispatchQueue, item: DispatchWorkItem)] { lock.withLock { held } }
+
+  var items: [DispatchWorkItem] { snapshot.map(\.item) }
+
+  func schedule(_ queue: DispatchQueue, _: DispatchTimeInterval, _ item: DispatchWorkItem) {
+    lock.withLock { held.append((queue, item)) }
+  }
+
+  /// Closes the window: runs everything held on the watch's queue (cancelled items do nothing).
+  func fire() {
+    for (queue, item) in snapshot { queue.sync { item.perform() } }
+  }
+}
+
 /// One consumer per watch; counts the signals it sees.
 private struct Watch {
   let counter = SignalCounter()
   let consumer: Task<Void, Never>
 
   init(file: URL, debounce: Duration = .milliseconds(50)) {
-    let stream = ConfigWatcher(file: file, debounce: debounce).changes()
+    self.init(ConfigWatcher(file: file, debounce: debounce))
+  }
+
+  init(_ watcher: ConfigWatcher) {
+    let stream = watcher.changes()
     let counter = counter
     consumer = Task { for await _ in stream { await counter.increment() } }
   }
@@ -72,13 +95,20 @@ private func eventually(
     let dir = TempDirectory()
     let path = dir.file("config.json")
     try dir.write("{}", to: "config.json")
-    let watch = Watch(file: path, debounce: .milliseconds(200))
+    let timer = HeldTimer()
+    let watch = Watch(
+      ConfigWatcher(file: path, debounce: .milliseconds(200), schedule: timer.schedule))
     defer { watch.consumer.cancel() }
     let store = FileConfigStore(url: path)
-    for index in 0..<5 { try await store.save(Config(url: "https://n\(index).example.com")) }
-    #expect(await eventually { await watch.counter.value >= 1 })
-    try await Task.sleep(for: .milliseconds(600))
-    #expect(await watch.counter.value == 1)
+    for index in 0..<5 {
+      let seen = timer.items.count
+      try await store.save(Config(url: "https://n\(index).example.com"))
+      #expect(await eventually { timer.items.count > seen })
+    }
+    // Every later event restarted the window: only the newest item is still due.
+    #expect(timer.items.dropLast().allSatisfy { $0.isCancelled })
+    timer.fire()
+    #expect(await eventually { await watch.counter.value == 1 })
   }
 
   @Test func cancellingTheConsumerEndsIterationAndReleasesDescriptors() async throws {
