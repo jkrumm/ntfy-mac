@@ -164,29 +164,6 @@ private func mode(_ url: URL) throws -> Int {
     await server.stop()
   }
 
-  @Test func stopDoesNotWaitForAWedgedHandler() async throws {
-    let directory = SocketDirectory()
-    let (entries, entered) = AsyncStream<Void>.makeStream()
-    let server = IPCServer(path: directory.socket) { request in
-      entered.yield()
-      await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
-      return .success(id: request.id)
-    }
-    try server.start()
-    let pending = Task {
-      try? await IPCClient(path: directory.socket).send(Request(id: "a", command: .ping))
-    }
-    let wedged = await finishes {
-      var iterator = entries.makeAsyncIterator()
-      _ = await iterator.next()
-    }
-    #expect(wedged, "the handler was never entered")
-    let stopped = await finishes { await server.stop() }
-    #expect(stopped, "stop must not wait for a wedged handler")
-    pending.cancel()
-    #expect(!FileManager.default.fileExists(atPath: directory.socket.path))
-  }
-
   @Test func aHeldLockMakesStartFailWithoutTouchingTheSocket() async throws {
     let directory = SocketDirectory()
     try SocketPath.prepareDirectory(of: directory.socket)
@@ -312,5 +289,30 @@ private func mode(_ url: URL) throws -> Int {
     #expect(try POSIXSocket.connect(descriptor, to: socket.path) == 0)
     try await POSIXSocket.writeAll(descriptor, bytes, timeout: .seconds(2))
     return try await POSIXSocket.readLine(descriptor, limit: 1 << 16, timeout: .seconds(5))
+  }
+}
+
+extension IPCSocketTests {
+  @Test func stopDoesNotWaitForAWedgedHandler() async throws {
+    let directory = SocketDirectory()
+    let (entries, entered) = AsyncStream<Void>.makeStream()
+    let server = IPCServer(path: directory.socket) { request in
+      entered.yield()
+      await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
+      return .success(id: request.id)
+    }
+    try server.start()
+    let pending = Task {
+      try? await IPCClient(path: directory.socket).send(Request(id: "a", command: .ping))
+    }
+    let wedged = await finishes {
+      var iterator = entries.makeAsyncIterator()
+      _ = await iterator.next()
+    }
+    #expect(wedged, "the handler was never entered")
+    let stopped = await finishes { await server.stop() }
+    #expect(stopped, "stop must not wait for a wedged handler")
+    pending.cancel()
+    #expect(!FileManager.default.fileExists(atPath: directory.socket.path))
   }
 }
