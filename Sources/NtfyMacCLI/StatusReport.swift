@@ -160,7 +160,10 @@ struct StatusReport: Encodable {
       configUnreadable
       ? "unknown (config unreadable; run: ntfy-mac doctor)"
       : "not configured (run: ntfy-mac setup)"
-    lines.append("  Server:      \(server ?? missing)")
+    let address = server.map {
+      configured ? $0 : "\($0) (not configured: no token; run: ntfy-mac setup)"
+    }
+    lines.append("  Server:      \(address ?? missing)")
     lines.append("  Paused:      \(pauseText)")
     lines.append("  Meeting:     \(meeting.text)")
     lines.append("  Permissions: \(permissionText)")

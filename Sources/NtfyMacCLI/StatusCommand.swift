@@ -34,11 +34,14 @@ struct StatusCommand: CLICommand {
     let unknown = unreadable && environment.serverVariable == nil
     let history = unknown ? .empty : try await historyStats(environment)
     let server = unknown ? nil : try await environment.configuredServer()
+    // An address alone is not configured: the app's rule, as for the history key.
+    var configured = false
+    if server != nil { configured = try await environment.historyServer() != ServerOrigin.local }
     let local = Set(config.extraTopics)
       .union(ConfigResolver.topics(from: environment.variables["NTFY_TOPICS"]) ?? [])
     var report = StatusReport(
       running: info != nil, appVersion: info?.appVersion, connection: info?.connection,
-      configured: server != nil, server: server,
+      configured: configured, server: server,
       topics: local.union(history.topics.map(\.topic)).sorted(), paused: pausedUntil != nil,
       pausedUntil: pausedUntil, permission: info?.permission,
       meeting: MeetingStatus(
