@@ -216,7 +216,9 @@ public actor DeliveryService: Delivering {
 
   /// Messages the topic settings suppress are marked notified and left out of every mode.
   func announce(_ messages: [NtfyMessage], as announcement: Announcement) async {
-    var fresh = await settleSuppressed(messages)
+    let settled = await settleSuppressed(messages)
+    await retire(replacedBy: settled.suppressed, of: messages)
+    var fresh = settled.fresh
     // `.each` shows every message anyway.
     if announcement != .each { fresh = await deliverMustAcknowledge(fresh) }
     let decision =
@@ -230,33 +232,55 @@ public actor DeliveryService: Delivering {
       for message in toShow { deliver(message) }
     case .summary(let count, let oldestTopic):
       let covers = fresh.map { MessageRef(topic: $0.topic, id: $0.id) }
-      guard !stopped else { return }
+      await retire(replacedBy: fresh, of: messages)
       let cause: MissedSummaryCause = announcement == .meetingSummary ? .meeting : .away
+      guard !stopped else { return }
       queue.enqueue(
         .summary(count: count, oldestTopic: oldestTopic, covers: covers, cause: cause))
       startDraining()
     case .silent:
+      await retire(replacedBy: fresh, of: messages)
       for message in fresh { await markNotified(MessageRef(topic: message.topic, id: message.id)) }
     }
   }
 
   // MARK: Shared helpers
 
-  /// The messages that are not already pending; those the topic settings suppress are marked
-  /// notified instead.
-  private func settleSuppressed(_ messages: [NtfyMessage]) async -> [NtfyMessage] {
+  /// Messages that replace a notification without being shown (in a summary, silenced or
+  /// suppressed) take the earlier version with them: queued posts, timers and what is on screen.
+  /// Only the last version of a notification in `batch` counts; a later one is delivered itself.
+  private func retire(replacedBy unshown: [NtfyMessage], of batch: [NtfyMessage]) async {
+    let last = Dictionary(
+      batch.map { ($0.notificationIdentifier, $0.id) }, uniquingKeysWith: { _, later in later })
+    let identifiers = unshown.filter { last[$0.notificationIdentifier] == $0.id }
+      .map(\.notificationIdentifier)
+    guard !identifiers.isEmpty else { return }
+    for identifier in identifiers {
+      forget(identifier: identifier)
+      owedWhileAway.remove(identifier)
+    }
+    await poster.remove(identifiers: identifiers)
+  }
+
+  /// The messages that are not already pending, split by whether the topic settings suppress
+  /// them; the suppressed ones are marked notified.
+  private func settleSuppressed(
+    _ messages: [NtfyMessage]
+  ) async -> (fresh: [NtfyMessage], suppressed: [NtfyMessage]) {
     let config = await currentConfig()
     var fresh: [NtfyMessage] = []
+    var suppressed: [NtfyMessage] = []
     for message in messages {
       let ref = MessageRef(topic: message.topic, id: message.id)
       guard !isPending(ref) else { continue }
       if config.suppresses(message) {
         await markNotified(ref)
+        suppressed.append(message)
       } else {
         fresh.append(message)
       }
     }
-    return fresh
+    return (fresh, suppressed)
   }
 
   /// Delivers the messages that need an acknowledgement and are younger than

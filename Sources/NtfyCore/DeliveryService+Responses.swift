@@ -80,7 +80,7 @@ extension DeliveryService {
   }
 
   /// Drops everything pending for one notification, whichever message of it.
-  private func forget(identifier: String) {
+  func forget(identifier: String) {
     queue.removeAll { $0.identifier == identifier }
     timers.cancel(identifier: identifier)
     if inFlight?.identifier == identifier { inFlight?.fate = .withdrawn }
