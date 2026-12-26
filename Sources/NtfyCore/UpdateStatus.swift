@@ -1,8 +1,6 @@
 /// Why this copy does not update itself. The raw values are the stable names of the wire format
 /// and of `ntfy-mac update --json`.
 public enum UpdateUnavailableReason: String, Sendable, Codable, Hashable, CaseIterable {
-  /// The old Homebrew formula copy (Cellar or `opt`); `brew update` moves it to the cask.
-  case homebrew
   /// Not Developer-ID signed (a development or ad-hoc build): Sparkle would refuse the update.
   case unsigned
   /// `NTFY_MAC_NO_SELF_UPDATE=1`, or the recorded team could not be read or saved
@@ -46,9 +44,8 @@ public protocol UpdateControlling: Sendable {
   func startInteractive() async -> UpdateStatus
 }
 
-/// Whether updating is possible, from what the install and its signature say.
+/// Whether updating is possible, from what the signature and the environment say.
 public struct UpdateEligibility: Sendable, Hashable {
-  public let channel: InstallChannel
   public let signing: SigningInfo
   public let pin: TeamPin.Verdict
   /// Nil when updating is possible.
@@ -63,14 +60,12 @@ public struct UpdateEligibility: Sendable, Hashable {
   }
 
   public static func evaluate(
-    channel: InstallChannel, disabled: Bool, signing: SigningInfo, recordedTeam: String?
+    disabled: Bool, signing: SigningInfo, recordedTeam: String?
   ) -> UpdateEligibility {
     let pin = TeamPin.evaluate(
       recorded: recordedTeam, current: signing.developerID ? signing.teamID : nil)
     let reason: UpdateUnavailableReason? =
-      if channel == .homebrew {
-        .homebrew
-      } else if disabled {
+      if disabled {
         .disabled
       } else if pin == .unsigned {
         .unsigned
@@ -79,15 +74,14 @@ public struct UpdateEligibility: Sendable, Hashable {
       } else {
         nil
       }
-    return UpdateEligibility(
-      channel: channel, signing: signing, pin: pin, reason: reason, pinFailed: false)
+    return UpdateEligibility(signing: signing, pin: pin, reason: reason, pinFailed: false)
   }
 
   /// `evaluate` against the stored pin, recording the Team ID of a first signed run. Fails
   /// closed: a pin that cannot be read is never written over, and one that cannot be read or
   /// saved turns updating off.
   public static func pinned(
-    channel: InstallChannel, disabled: Bool, signing: SigningInfo, pins: any TeamPinStoring,
+    disabled: Bool, signing: SigningInfo, pins: any TeamPinStoring,
     log: (String) -> Void
   ) -> UpdateEligibility {
     var recorded: String?
@@ -98,8 +92,7 @@ public struct UpdateEligibility: Sendable, Hashable {
       log("team pin not read: \(error)")
       readFailed = true
     }
-    let result = evaluate(
-      channel: channel, disabled: disabled, signing: signing, recordedTeam: recorded)
+    let result = evaluate(disabled: disabled, signing: signing, recordedTeam: recorded)
     guard result.reason == nil else { return result }
     if readFailed { return result.pinFailure() }
     guard let team = result.teamToRecord else { return result }
@@ -114,7 +107,6 @@ public struct UpdateEligibility: Sendable, Hashable {
   }
 
   private func pinFailure() -> UpdateEligibility {
-    UpdateEligibility(
-      channel: channel, signing: signing, pin: pin, reason: .disabled, pinFailed: true)
+    UpdateEligibility(signing: signing, pin: pin, reason: .disabled, pinFailed: true)
   }
 }

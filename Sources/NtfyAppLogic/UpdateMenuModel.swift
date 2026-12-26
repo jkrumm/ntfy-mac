@@ -30,7 +30,6 @@ public final class UpdateMenuModel {
   ) -> State {
     switch reason {
     case .unsigned: .hidden
-    case .homebrew: .blocked("Old Homebrew formula copy: run brew update to move to the cask")
     case .disabled:
       .blocked(
         pinFailed

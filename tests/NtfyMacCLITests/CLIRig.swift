@@ -151,16 +151,6 @@ struct FakeHistory: HistoryOpening {
   func writer(server: String) throws(NtfyError) -> any HistoryInbox { store }
 }
 
-struct FakeReleases: ReleaseLookup {
-  var tag = "v2.0.0"
-  var failure: NtfyError?
-
-  func latest() async throws(NtfyError) -> LatestRelease {
-    if let failure { throw failure }
-    return LatestRelease(tag: tag)
-  }
-}
-
 final class ScriptedPrompter: Prompting {
   private let answers: Mutex<[String]>
   private let secrets: Mutex<[String]>
@@ -199,7 +189,6 @@ struct CLIRig {
   let store: InMemoryHistoryStore
   var historyAbsent = false
   var publishFailure: NtfyError?
-  var releases = FakeReleases()
   var prompter = ScriptedPrompter()
   var terminal = Terminal(stdinIsTTY: false, stdoutIsTTY: false)
   var stdin = Data()
@@ -251,7 +240,7 @@ struct CLIRig {
       summarizerMake: { [summarizer] _, _, _, _ in summarizer }, app: app,
       topicSource: { _, _, _ in source }, publisher: { _, _, _ in publisher },
       history: FakeHistory(store: store, absent: historyAbsent), clock: clock,
-      runUntilInterrupted: { try await $0() }, processes: processes, releases: releases,
+      runUntilInterrupted: { try await $0() }, processes: processes,
       signing: FixedSigning(signing), teamPins: InMemoryTeamPinStore(recordedTeam),
       legacy: LegacyInstallCleanup(
         layout: LegacyInstallLayout(

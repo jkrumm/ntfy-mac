@@ -6,7 +6,7 @@ import Testing
 @Suite struct UpdateMenuModelTests {
   @Test func aDevelopmentBuildShowsNoRowAndTheOthersExplainThemselves() {
     #expect(UpdateMenuModel.state(for: .unsigned) == .hidden)
-    for reason in [UpdateUnavailableReason.homebrew, .disabled, .teamMismatch] {
+    for reason in [UpdateUnavailableReason.disabled, .teamMismatch] {
       guard case .blocked(let text) = UpdateMenuModel.state(for: reason) else {
         Issue.record("\(reason) should be blocked")
         continue

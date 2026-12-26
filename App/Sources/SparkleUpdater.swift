@@ -6,9 +6,9 @@ import Sparkle
 
 /// Sparkle behind `UpdateControlling`, for the direct (Developer ID) channel.
 ///
-/// Sparkle only starts when `UpdateEligibility` allows it: a Homebrew copy, a development build
-/// (not Developer-ID signed), `NTFY_MAC_NO_SELF_UPDATE=1`, a Team ID that is not the recorded one
-/// and a record that cannot be read or saved all leave it off, so those never show a Sparkle error.
+/// Sparkle only starts when `UpdateEligibility` allows it: a development build (not Developer-ID
+/// signed), `NTFY_MAC_NO_SELF_UPDATE=1`, a Team ID that is not the recorded one and a record that
+/// cannot be read or saved all leave it off, so those never show a Sparkle error.
 /// Scheduled finds are shown as a menu row (gentle reminders), never as a window out of nowhere.
 @MainActor
 final class SparkleUpdater: NSObject, UpdateControlling {
@@ -23,11 +23,11 @@ final class SparkleUpdater: NSObject, UpdateControlling {
 
   /// Reads the signature and the recorded Team ID, and records the Team ID of a first signed run.
   init(
-    channel: InstallChannel, disabled: Bool, signing: any SigningInspecting,
+    disabled: Bool, signing: any SigningInspecting,
     pins: any TeamPinStoring, log: @escaping @Sendable (String) -> Void
   ) {
     let eligibility = UpdateEligibility.pinned(
-      channel: channel, disabled: disabled, signing: signing.inspect(), pins: pins, log: log)
+      disabled: disabled, signing: signing.inspect(), pins: pins, log: log)
     self.eligibility = eligibility
     menu = UpdateMenuModel()
     super.init()
@@ -71,7 +71,7 @@ final class SparkleUpdater: NSObject, UpdateControlling {
 
   private func currentStatus() -> UpdateStatus {
     UpdateStatus(
-      channel: eligibility.channel, latestVersion: latestVersion,
+      channel: .direct, latestVersion: latestVersion,
       updateAvailable: latestVersion != nil, reason: eligibility.reason)
   }
 

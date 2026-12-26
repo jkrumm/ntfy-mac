@@ -42,7 +42,7 @@ import Testing
   }
 
   @Test(arguments: [
-    ("unsigned", "Developer ID"), ("homebrew", "brew update"),
+    ("unsigned", "Developer ID"),
     ("disabled", "NTFY_MAC_NO_SELF_UPDATE"), ("disabled", "could not be read or saved"),
     ("team-mismatch", "different team"),
   ])
@@ -83,12 +83,17 @@ import Testing
     #expect(result.exit == .appUnavailable)
   }
 
-  @Test func aHomebrewCopyNeverTalksToTheApp() async {
+  @Test(arguments: [["update"], ["update", "--check"]])
+  func aReasonOnlyAnOlderAppSendsIsNamedAndNeverReadsAsUpToDate(arguments: [String]) async throws {
     let app = FakeApp()
-    var rig = CLIRig(app: app)
-    rig.executablePath = "/opt/homebrew/Cellar/ntfy-mac/2.0.0/NtfyMac.app/Contents/MacOS/ntfy-mac"
-    _ = await rig.run("update")
-    _ = await rig.run("update", "--check")
-    #expect(await app.calls.isEmpty)
+    await reply(
+      UpdateStatusPayload(channel: "homebrew", currentVersion: "2.0.0", reason: "homebrew"),
+      to: app)
+    let text = await CLIRig(app: app).run(arguments)
+    #expect(text.exit == .success && text.stdout.contains("(homebrew)"))
+    #expect(!text.stdout.contains("Up to date") && !text.stdout.contains("follow the prompt"))
+    let json = try await CLIRig(app: app).run(arguments + ["--json"]).json()
+    #expect(json["reason"] as? String == "homebrew" && json["channel"] as? String == "direct")
+    #expect(json["started"] as? Bool == false)
   }
 }

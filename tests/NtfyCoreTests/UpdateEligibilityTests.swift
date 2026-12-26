@@ -20,23 +20,12 @@ import Testing
     #expect(TeamPin.evaluate(recorded: recorded, current: current) == expected)
   }
 
-  @Test(arguments: [
-    ("/opt/homebrew/Cellar/ntfy-mac/2.0.0/NtfyMac.app/Contents/MacOS/ntfy-mac", "homebrew"),
-    ("/usr/local/opt/ntfy-mac/NtfyMac.app/Contents/MacOS/ntfy-mac", "homebrew"),
-    ("/Applications/NtfyMac.app/Contents/MacOS/ntfy-mac", "direct"),
-    ("/Users/me/Applications/NtfyMac.app/Contents/MacOS/NtfyMac", "direct"),
-    ("/opt/homebrew/Cellar/other/1.0/bin/tool", "direct"),
-  ])
-  func channelDetection(path: String, expected: String) {
-    #expect(InstallChannel.detect(executablePath: path).rawValue == expected)
-  }
-
   private func evaluate(
-    channel: InstallChannel = .direct, disabled: Bool = false,
+    disabled: Bool = false,
     signing: SigningInfo = SigningInfo(teamID: team, hardenedRuntime: true, developerID: true),
     recorded: String? = nil
   ) -> UpdateEligibility {
-    .evaluate(channel: channel, disabled: disabled, signing: signing, recordedTeam: recorded)
+    .evaluate(disabled: disabled, signing: signing, recordedTeam: recorded)
   }
 
   @Test func aSignedDirectCopyUpdatesAndRecordsItsTeamOnTheFirstRun() {
@@ -45,11 +34,6 @@ import Testing
     #expect(first.teamToRecord == Self.team)
     let later = evaluate(recorded: Self.team)
     #expect(later.reason == nil && later.teamToRecord == nil)
-  }
-
-  @Test func aHomebrewCopyNeverUpdatesItself() {
-    #expect(evaluate(channel: .homebrew).reason == .homebrew)
-    #expect(evaluate(channel: .homebrew, disabled: true).reason == .homebrew)
   }
 
   @Test func theEnvironmentSwitchDisables() {
@@ -99,7 +83,7 @@ import Testing
 
   private func pinned(_ pins: Pins, disabled: Bool = false) -> UpdateEligibility {
     .pinned(
-      channel: .direct, disabled: disabled,
+      disabled: disabled,
       signing: SigningInfo(teamID: Self.team, hardenedRuntime: true, developerID: true),
       pins: pins, log: { _ in })
   }
@@ -133,6 +117,6 @@ import Testing
   @Test func reasonsHaveStableWireNames() {
     #expect(
       UpdateUnavailableReason.allCases.map(\.rawValue)
-        == ["homebrew", "unsigned", "disabled", "team-mismatch"])
+        == ["unsigned", "disabled", "team-mismatch"])
   }
 }

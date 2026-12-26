@@ -16,7 +16,7 @@ struct DoctorCommand: CLICommand {
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let checks = await DoctorChecks(environment: environment).run(sendTest: sendTest)
     let report = DoctorReport(
-      installChannel: InstallChannel.detect(executablePath: environment.executablePath),
+      installChannel: .direct,
       checks: checks)
     out.result(report, text: report.text())
     if report.exit != .success { throw ExitRequest(exit: report.exit) }

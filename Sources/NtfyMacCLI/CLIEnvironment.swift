@@ -45,7 +45,6 @@ struct CLIEnvironment: Sendable {
   var clock: any NtfyCore.Clock
   var runUntilInterrupted: InterruptibleRunner
   var processes: any ProcessRunning
-  var releases: any ReleaseLookup
   var signing: any SigningInspecting
   var teamPins: any TeamPinStoring
   var legacy: LegacyInstallCleanup

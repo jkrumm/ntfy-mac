@@ -142,10 +142,9 @@ extension CommandSpec {
       "logs", errors: ["logs-failed"], domains: ["--last": .duration],
       examples: ["ntfy-mac logs --last 1h", "ntfy-mac logs --error --follow"]),
     CommandSpec(
-      "update", app: .launches, note: "An old Homebrew formula copy runs brew update instead.",
+      "update", app: .launches,
       errors: [
-        "app-unavailable", "app-outdated", "internal", "invalid-response", "update-failed",
-        "server-unreachable",
+        "app-unavailable", "app-outdated", "internal", "invalid-response", "server-unreachable",
       ],
       examples: ["ntfy-mac update --check", "ntfy-mac update", "ntfy-mac update --check --json"]),
     CommandSpec(
@@ -278,7 +277,6 @@ enum ErrorCatalog {
     Entry(code: "cancelled", exitCode: 1, meaning: "The user declined the confirmation."),
     Entry(code: "setup-cancelled", exitCode: 1, meaning: "The setup wizard was cancelled."),
     Entry(code: "logs-failed", exitCode: 1, meaning: "The log tool failed."),
-    Entry(code: "update-failed", exitCode: 1, meaning: "The upgrade failed."),
     Entry(code: "error", exitCode: 1, meaning: "Any other failure."),
   ]
 }

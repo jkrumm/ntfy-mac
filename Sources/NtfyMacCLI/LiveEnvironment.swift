@@ -33,7 +33,6 @@ extension CLIEnvironment {
       clock: SystemClock(),
       runUntilInterrupted: Interrupt.runUntilInterrupted,
       processes: SystemProcessRunner(),
-      releases: GitHubReleases(),
       signing: BundleSigningInspector(bundle: AppBundle.enclosing()),
       teamPins: FileTeamPinStore(url: paths.teamPinFile),
       legacy: .live(

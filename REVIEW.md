@@ -20,7 +20,7 @@ A public app on other people's Macs, so a bad change cannot be rolled back on a 
   `allowInsecure` is set: no redirects, no cross-origin attachment or image fetch with it, never in a log, a CLI output or an IPC
   reply.
 - **An update bricks or weakens an install.** Sparkle (in the app only) verifies the EdDSA signature and the code signature and swaps
-  the bundle; the app refuses to start it for a Homebrew copy, an unsigned build or another Team ID than the recorded one. `install.sh` stays checksum-verified, codesign-checked and atomic. A Homebrew install stays
+  the bundle; the app refuses to start it for an unsigned build or another Team ID than the recorded one. `install.sh` stays checksum-verified, codesign-checked and atomic. A Homebrew install stays
   owned by Homebrew.
 - **Migration eats user data.** `LegacyInstallCleanup` removes only the listed 1.x leftovers and never touches `config.json` or
   `state.json`. The AGENTS.md compatibility contract holds: config keys, env vars, every 1.x command and flag, the formula name, the

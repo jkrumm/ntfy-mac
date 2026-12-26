@@ -64,12 +64,13 @@ public struct UpdatePayload: Codable, Sendable, Hashable {
 
 /// Mirrors `NtfyCore.UpdateStatus`; the raw strings are the stable names.
 public struct UpdateStatusPayload: Codable, Sendable, Hashable {
-  /// `homebrew` or `direct`.
+  /// `direct`; an app up to 2.1 can send `homebrew`.
   public let channel: String
   public let currentVersion: String
   public let latestVersion: String?
   public let updateAvailable: Bool
-  /// Why updating is not possible: `homebrew`, `unsigned`, `disabled` or `team-mismatch`.
+  /// Why updating is not possible: `unsigned`, `disabled` or `team-mismatch`; an app up to 2.1
+  /// can also send `homebrew`.
   public let reason: String?
 
   public init(

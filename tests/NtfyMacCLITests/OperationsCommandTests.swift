@@ -5,64 +5,6 @@ import Testing
 @testable import NtfyMacCLI
 
 @Suite struct OperationsCommandTests {
-  // MARK: update
-
-  private let brewPath = "/opt/homebrew/Cellar/ntfy-mac/2.0.0/NtfyMac.app/Contents/MacOS/ntfy-mac"
-
-  @Test func aFormulaCopyRunsBrewUpdate() async {
-    var rig = CLIRig()
-    rig.executablePath = "/opt/homebrew/Cellar/ntfy-mac/2.0.0/NtfyMac.app/Contents/MacOS/ntfy-mac"
-    let result = await rig.run("update")
-    #expect(result.exit == .success)
-    let runs = await rig.processes.runs
-    #expect(
-      runs == [
-        .init(executable: "/usr/bin/env", arguments: ["brew", "update"])
-      ])
-  }
-
-  @Test func aFailedBrewUpdateIsAnError() async {
-    var rig = CLIRig(processes: FakeProcesses(status: 1))
-    rig.executablePath = "/opt/homebrew/Cellar/ntfy-mac/2.0.0/bin/ntfy-mac"
-    let result = await rig.run("update")
-    #expect(result.exit == .runtime)
-    #expect(result.stderr.contains("brew update failed"))
-  }
-
-  @Test func checkReportsANewerRelease() async throws {
-    var rig = CLIRig()
-    rig.executablePath = brewPath
-    rig.releases = FakeReleases(tag: "v9.0.0")
-    let result = await rig.run("update", "--check", "--json")
-    #expect(result.exit == .success)
-    #expect(try result.json()["updateAvailable"] as? Bool == true)
-    #expect(try result.json()["latest"] as? String == "9.0.0")
-    #expect(await rig.processes.runs.isEmpty)
-  }
-
-  @Test func checkReportsUpToDate() async {
-    var rig = CLIRig()
-    rig.executablePath = brewPath
-    rig.releases = FakeReleases(tag: "v\(Version.current)")
-    #expect(await rig.run("update", "--check").stdout.contains("Up to date"))
-  }
-
-  @Test func checkFailsWithSevenWhenGitHubIsUnreachable() async {
-    var rig = CLIRig()
-    rig.executablePath = brewPath
-    rig.releases = FakeReleases(failure: .serverUnreachable)
-    #expect(await rig.run("update", "--check").exit == .serverUnreachable)
-  }
-
-  @Test(arguments: [
-    ("2.0.1", "2.0.0", true), ("v2.1.0", "2.0.9", true), ("2.0.0", "2.0.0-dev", true),
-    ("2.0.0", "2.0.0", false), ("1.9.9", "2.0.0", false), ("10.0.0", "9.9.9", true),
-    ("junk", "2.0.0", false),
-  ])
-  func versionComparison(latest: String, current: String, newer: Bool) {
-    #expect(SemanticVersion.isNewer(latest, than: current) == newer)
-  }
-
   // MARK: logs
 
   @Test func logsShowTheAppSubsystem() async {

@@ -53,7 +53,6 @@ Every command takes --json for machine-readable output on stdout.
 | cancelled | 1 | The user declined the confirmation. |
 | setup-cancelled | 1 | The setup wizard was cancelled. |
 | logs-failed | 1 | The log tool failed. |
-| update-failed | 1 | The upgrade failed. |
 | error | 1 | Any other failure. |
 
 ## UI actions and their CLI equivalents
@@ -801,7 +800,7 @@ Update ntfy-mac to the latest release (the app's own updater).
 ntfy-mac update [--check]
 ```
 
-A copy of the old Homebrew formula runs brew update, which moves it to the cask. Any other copy (a Homebrew cask included) asks the running app (started if needed) to update itself: --check only looks, without any window; without it the app opens its own update prompt and the command returns at once. A development build, one signed by another team than the first signed install, and NTFY_MAC_NO_SELF_UPDATE=1 all leave updating off; the command then says why and exits 0. An app from before this command exists answers with the error code app-outdated.
+Asks the running app (started if needed) to update itself: --check only looks, without any window; without it the app opens its own update prompt and the command returns at once. A development build, one signed by another team than the first signed install, and NTFY_MAC_NO_SELF_UPDATE=1 all leave updating off; the command then says why and exits 0. An app from before this command exists answers with the error code app-outdated.
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
@@ -811,9 +810,8 @@ A copy of the old Homebrew formula runs brew update, which moves it to the cask.
 **Needs**
 
 - Starts the app when it is down.
-- An old Homebrew formula copy runs brew update instead.
 
-**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `internal`, `invalid-response`, `server-unreachable`, `update-failed`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `internal`, `invalid-response`, `server-unreachable`. See [Error codes](#error-codes).
 
 **Examples**
 

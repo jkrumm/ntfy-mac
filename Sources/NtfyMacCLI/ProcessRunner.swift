@@ -5,7 +5,7 @@ import NtfyCore
 enum ChildOutput: Sendable {
   /// Our stdout; for commands whose output is the result (`log`).
   case inherit
-  /// Our stderr; for progress of a command whose stdout must stay clean (`brew`).
+  /// Our stderr; for a command whose stdout must stay clean (`afplay`).
   case stderr
 }
 

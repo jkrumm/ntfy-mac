@@ -33,7 +33,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     responder = NotificationResponder(
       handler: { await router.handle($0) }, onSummary: { await windows.showHistory() })
     let updater = SparkleUpdater(
-      channel: InstallChannel.detect(executablePath: Bundle.main.executablePath ?? ""),
       disabled: ProcessInfo.processInfo.environment["NTFY_MAC_NO_SELF_UPDATE"] == "1",
       signing: BundleSigningInspector(bundle: Bundle.main.bundleURL),
       pins: FileTeamPinStore(
