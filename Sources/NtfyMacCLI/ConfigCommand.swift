@@ -65,13 +65,6 @@ struct ConfigOverview: Encodable, Sendable {
   }
 }
 
-/// The priority argument of the `set` subcommands.
-func validatePriority(_ value: Int) throws {
-  guard Priority.range.contains(value) else {
-    throw ValidationError("Priority must be 1-5 (got \(value)).")
-  }
-}
-
 /// Applies a change to the config and returns the resulting table.
 func updatePriorityTable(
   _ environment: CLIEnvironment, _ change: @Sendable (inout Config) -> Void

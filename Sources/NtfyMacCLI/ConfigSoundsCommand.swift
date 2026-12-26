@@ -65,7 +65,7 @@ struct ConfigSoundsSet: CLICommand {
   @OptionGroup var output: OutputOptions
 
   func validate() throws {
-    try validatePriority(priority)
+    try validatePriority(priority, label: "Priority")
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
