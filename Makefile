@@ -2,7 +2,7 @@ APP := .build/xcode/Build/Products/Release/NtfyMac.app
 SWIFT_FILES := Sources tests App/Sources Package.swift
 TOOLS := scripts/tools.sh
 
-.PHONY: ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment apple-slot-test release-notes-test release-dry toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment apple-slot-test release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment ci-select-test apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -28,7 +28,11 @@ check-fast:
 		$(MAKE) check-fast-run; \
 	fi
 
-check-fast-run: check-fragment ci-select-test apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test
+# The linters come first: they need no build and fail most red runs.
+check-fast-run: preflight check-fragment ci-select-test apple-slot-test release-notes-test toolchain build docs-check test
+
+# The linters of `check-fast` alone, run before taking a test slot (AGENTS.md "Gate").
+preflight: lint-format lint lint-sh
 
 # Release-notes gate: a feat or fix commit under the product paths needs a changie fragment (AGENTS.md "Release
 # notes"). It compares with origin/master, so in CI on a push the range is empty and the release backstops it.
