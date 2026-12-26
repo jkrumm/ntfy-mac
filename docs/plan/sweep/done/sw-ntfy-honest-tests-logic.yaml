@@ -1,7 +1,9 @@
 title: "App and command tests can fail for the reason they name"
 kind: chore
 prio: 5
-after: [sw-ntfy-window-and-launch, sw-ntfy-one-copy]
+after: [ sw-ntfy-window-and-launch, sw-ntfy-one-copy ]
+issue: 11926
+outcome: done
 facts:
   why: |-
     These tests pass when the behaviour in their name is broken: they check before the work has run, accept both outcomes, or hang instead of failing.
