@@ -78,6 +78,20 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func aSuppressedUpdateAlsoRetiresTheOlderVersionOfItsBatch() async throws {
+    var config = Self.config
+    config.topicSettings = ["t": TopicSettings(minPriority: 3)]
+    let rig = DeliveryRig(config: config)
+    try await rig.occupyTheSlot()
+    let urgent = rig.message("v1", priority: 5, sequence: "s", age: 2 * 3600)
+    let lowered = rig.message("v2", priority: 1, sequence: "s")
+    for message in [urgent, lowered] { try await rig.history.append(message) }
+    await rig.service.announceMissed([urgent, lowered])
+    await rig.advance(600)
+    #expect(await rig.poster.postedIDs == ["blocker"])
+    await rig.service.shutdown()
+  }
+
   @Test func aReplayedBatchRemovesNothing() async throws {
     let rig = try await showUrgent()
     let ingest = MessageIngest(

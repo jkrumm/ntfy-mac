@@ -220,7 +220,6 @@ public actor DeliveryService: Delivering {
   /// Messages the topic settings suppress are marked notified and left out of every mode.
   func announce(_ messages: [NtfyMessage], as announcement: Announcement) async {
     let settled = await settleSuppressed(messages)
-    await retire(replacedBy: settled.suppressed)
     var fresh = settled.fresh
     // `.each` shows every message anyway.
     if announcement != .each { fresh = await deliverMustAcknowledge(fresh) }
@@ -245,6 +244,8 @@ public actor DeliveryService: Delivering {
       await retire(replacedBy: fresh)
       for message in fresh { await markNotified(MessageRef(topic: message.topic, id: message.id)) }
     }
+    // Last, so it also drops an older version of the batch that was delivered above.
+    await retire(replacedBy: settled.suppressed)
   }
 
   // MARK: Shared helpers
