@@ -87,8 +87,6 @@ public enum SettingKind: String, Sendable, Hashable {
   case settable
   /// Shown by the UI, reported by a CLI command, changed by macOS.
   case readOnly
-  /// Exists only in the UI; `note` says why.
-  case uiOnly
 }
 
 public struct SettingEntry: Sendable, Hashable {
@@ -98,13 +96,13 @@ public struct SettingEntry: Sendable, Hashable {
   /// The path in `config.json` (`quietHours.start`; `<topic>` stands for a topic name), nil for
   /// the Keychain and system items.
   public let configKey: String?
-  /// The command path without the program name (`config quiet-hours set`); nil only for `uiOnly`.
+  /// The command path without the program name (`config quiet-hours set`).
   public let command: String?
-  /// One complete command line that parses; nil only for `uiOnly`.
+  /// One complete command line that parses.
   public let example: String?
   public let storage: SettingStorage
   public let kind: SettingKind
-  /// Required for `uiOnly`; otherwise how to undo or complete the setting.
+  /// How to undo or complete the setting.
   public let note: String?
 
   init(

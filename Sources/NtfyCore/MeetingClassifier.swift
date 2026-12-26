@@ -35,8 +35,7 @@ enum MeetingClassifier {
   }
 
   private static func counts(_ process: AudioProcessState, in snapshot: MeetingSnapshot) -> Bool {
-    if let own = snapshot.ownPID, process.pid == own { return false }
-    return !MeetingAppCatalog.isExcluded(process.bundleID)
+    process.pid != snapshot.ownPID
   }
 
   /// What the matching processes were seen doing so far.

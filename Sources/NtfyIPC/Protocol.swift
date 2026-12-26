@@ -86,15 +86,6 @@ public struct ErrorCode: RawRepresentable, Codable, Sendable, Hashable {
 
   public init(rawValue: String) { self.rawValue = rawValue }
 
-  public init(from decoder: any Decoder) throws {
-    rawValue = try decoder.singleValueContainer().decode(String.self)
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    var container = encoder.singleValueContainer()
-    try container.encode(rawValue)
-  }
-
   /// The pipeline is not running (not configured, or being rebuilt).
   public static let appUnavailable = ErrorCode(rawValue: "app-unavailable")
   public static let permissionDenied = ErrorCode(rawValue: "permission-denied")

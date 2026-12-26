@@ -36,7 +36,7 @@ public final class NotificationResponder: NSObject, UNUserNotificationCenterDele
     let kind: NotificationResponse.Kind
     switch actionIdentifier {
     case UNNotificationDefaultActionIdentifier: kind = .body
-    case UNNotificationDismissActionIdentifier: kind = .dismissed
+    case UNNotificationDismissActionIdentifier: return nil
     default: kind = .button(id: actionIdentifier)
     }
     return NotificationResponse(ref: ref, kind: kind)

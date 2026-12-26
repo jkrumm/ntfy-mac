@@ -45,7 +45,6 @@ import Testing
     #expect(await rig.secrets.token() == "tk_old")
     #expect(await rig.current.url == "https://old.example.com")
     #expect(rig.model.tokenText == "tk_new")
-    #expect(rig.model.hasUnsavedServerChanges)
   }
 
   @Test func anEmptyTokenFieldTestsWithTheStoredToken() async {

@@ -39,7 +39,7 @@ import Testing
     }
   }
 
-  @Test func aMessageDeleteForAQueuedMessageDropsItBeforeItIsShown() async {
+  @Test func aMessageDeleteForAQueuedMessageDropsItBeforeItIsShown() async throws {
     let wiring = Wiring()
     let rig = wiring.rig
     #expect(await rig.connect())
@@ -48,7 +48,8 @@ import Testing
     rig.stream.send(rig.message("m2"))
     #expect(await rig.eventually { await rig.cursor.load() == "m2" })
     rig.stream.send(.messageDelete(topic: "alpha", sequenceID: "m2"))
-    #expect(await rig.eventually { await rig.history.recent(limit: 10).map(\.id) == ["m1"] })
+    #expect(
+      await rig.eventually { (try? await rig.history.newestMessages(10))?.map(\.id) == ["m1"] })
     wiring.clock.advance(by: .seconds(1.5))
     await rig.settle()
     #expect(await wiring.poster.postedIDs == ["m1"])

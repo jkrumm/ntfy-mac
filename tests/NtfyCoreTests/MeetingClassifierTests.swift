@@ -126,7 +126,6 @@ import Testing
 
   @Test func theAppItselfNeverCounts() {
     #expect(verdict([process("us.zoom.xos", pid: 42, input: true)], own: 42) == .none)
-    #expect(verdict([process("com.jkrumm.ntfy-mac", pid: 7, input: true)]) == .none)
   }
 
   @Test func anUnrelatedProcessWithoutABundleIsIgnored() {

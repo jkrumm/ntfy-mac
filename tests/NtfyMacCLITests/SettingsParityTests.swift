@@ -10,7 +10,6 @@ import Testing
   private static let readOnly: Set<SettingID> = [
     .soundList, .soundPreview, .notificationPermission,
   ]
-  private static let uiOnly: Set<SettingID> = []
 
   private func commandPaths() throws -> Set<String> {
     let document = try SchemaBuilder.build(root: NtfyMac.self)
@@ -53,7 +52,7 @@ import Testing
   }
 
   @Test func everySettableExampleRunsSuccessfully() async {
-    for entry in SettingsCatalog.entries where entry.kind != .uiOnly {
+    for entry in SettingsCatalog.entries {
       guard let example = entry.example else { continue }
       var rig = CLIRig()
       rig.stdin = Data("sk-example\n".utf8)
@@ -64,13 +63,9 @@ import Testing
     }
   }
 
-  @Test func uiOnlyEntriesHaveAReasonAndNothingElseDoes() {
+  @Test func everyEntryHasACommandAndOnlyListedOnesAreReadOnly() {
     for entry in SettingsCatalog.entries {
       switch entry.kind {
-      case .uiOnly:
-        #expect(Self.uiOnly.contains(entry.id), "\(entry.id) must have a CLI command")
-        #expect(entry.note?.isEmpty == false, "\(entry.id): uiOnly needs a reason")
-        #expect(entry.command == nil && entry.example == nil)
       case .readOnly:
         #expect(Self.readOnly.contains(entry.id), "\(entry.id) must be settable")
         #expect(entry.command != nil && entry.example != nil)
@@ -78,7 +73,6 @@ import Testing
         #expect(entry.command != nil && entry.example != nil, "\(entry.id)")
       }
     }
-    #expect(Set(SettingsCatalog.entries.filter { $0.kind == .uiOnly }.map(\.id)) == Self.uiOnly)
   }
 
   @Test func everyUserSettableConfigKeyIsInTheCatalog() {

@@ -8,13 +8,13 @@ struct SettingSchema: Encodable, Sendable {
   let label: String
   /// The path in config.json; absent for the Keychain and system items.
   let configKey: String?
-  /// The command path without the program name; absent for UI-only settings.
+  /// The command path without the program name.
   let command: String?
   let example: String?
   /// `config`, `keychain` or `system`.
   let storage: String
   let storageTitle: String
-  /// `settable`, `readOnly` or `uiOnly`.
+  /// `settable` or `readOnly`.
   let kind: String
   let note: String?
 

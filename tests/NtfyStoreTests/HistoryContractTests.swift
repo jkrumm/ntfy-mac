@@ -10,7 +10,7 @@ import Testing
     #expect(try await rig.store.append(rig.message("1")) == true)
     #expect(try await rig.store.append(rig.message("1")) == false)
     #expect(try await rig.store.append(rig.message("1", topic: "other")) == true)
-    #expect(try await rig.store.recent(limit: 10).count == 2)
+    #expect(try await rig.store.newestMessages(10).count == 2)
   }
 
   @Test(arguments: Backend.allCases)
@@ -19,8 +19,8 @@ import Testing
     for (index, id) in ["a", "b", "c"].enumerated() {
       try await rig.store.append(rig.message(id, at: Double(index)))
     }
-    #expect(try await rig.store.recent(limit: 2).map(\.id) == ["c", "b"])
-    #expect(try await rig.store.recent(limit: 0).isEmpty)
+    #expect(try await rig.store.newestMessages(2).map(\.id) == ["c", "b"])
+    #expect(try await rig.store.newestMessages(0).isEmpty)
     #expect(try await rig.store.lastMessageID() == "c")
   }
 
@@ -36,7 +36,7 @@ import Testing
     try await rig.store.append(rig.message("1", at: 0, body: "first", sequenceID: "seq"))
     try await rig.store.append(rig.message("2", at: 5, body: "second", sequenceID: "seq"))
     try await rig.store.append(rig.message("3", topic: "other", at: 6, sequenceID: "seq"))
-    #expect(try await rig.store.recent(limit: 10).map(\.id) == ["3", "2"])
+    #expect(try await rig.store.newestMessages(10).map(\.id) == ["3", "2"])
     #expect(try await rig.store.entries(HistoryQuery(topic: "alerts")).map(\.message.id) == ["2"])
   }
 
@@ -45,7 +45,7 @@ import Testing
     let rig = try HistoryRig(backend)
     try await rig.store.append(rig.message("1", at: 0))
     try await rig.store.append(rig.message("2", at: 1, sequenceID: "1"))
-    #expect(try await rig.store.recent(limit: 10).map(\.id) == ["2"])
+    #expect(try await rig.store.newestMessages(10).map(\.id) == ["2"])
   }
 
   @Test(arguments: Backend.allCases)
@@ -55,7 +55,7 @@ import Testing
     try await rig.store.append(rig.message("2", at: 1, sequenceID: "seq"))
     try await rig.store.append(rig.message("3", at: 2))
     try await rig.store.withdraw(topic: "alerts", sequenceID: "seq")
-    #expect(try await rig.store.recent(limit: 10).map(\.id) == ["3"])
+    #expect(try await rig.store.newestMessages(10).map(\.id) == ["3"])
     #expect(try await rig.store.unnotified(limit: 10, offset: 0).map(\.id) == ["3"])
     #expect(try await rig.store.append(rig.message("1", at: 0, sequenceID: "seq")) == false)
     #expect(try await rig.store.lastMessageID() == "3")
@@ -271,7 +271,7 @@ import Testing
     try await rig.store.append(rig.message("new", at: 0))
     let removed = try await rig.store.prune(policy: RetentionPolicy(), now: rig.clock.now())
     #expect(removed == 1)
-    #expect(try await rig.store.recent(limit: 10).map(\.id) == ["new", "edge"])
+    #expect(try await rig.store.newestMessages(10).map(\.id) == ["new", "edge"])
     #expect(try await rig.store.prune(policy: RetentionPolicy(), now: rig.clock.now()) == 0)
   }
 

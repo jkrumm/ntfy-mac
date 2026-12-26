@@ -32,24 +32,18 @@ public struct ConfigTokenMigration: Sendable {
       !plaintext.isEmpty
     else { return hasExisting ? .alreadyMigrated : .nothingToMigrate }
 
-    if hasExisting {
-      try await config.update { stored in
-        if stored.token?.trimmingCharacters(in: .whitespacesAndNewlines) == plaintext {
-          stored.token = nil
-        }
+    if !hasExisting {
+      try await secrets.setToken(plaintext)
+      guard try await secrets.token() == plaintext else {
+        throw .storage("secret store did not return the migrated token; config left untouched")
       }
-      return .alreadyMigrated
     }
-    try await secrets.setToken(plaintext)
-    guard try await secrets.token() == plaintext else {
-      throw .storage("secret store did not return the migrated token; config left untouched")
-    }
-    // Only the token the store now holds may go; a token a concurrent writer put there stays.
+    // Only the token read above may go; a token a concurrent writer put there stays.
     try await config.update { stored in
       if stored.token?.trimmingCharacters(in: .whitespacesAndNewlines) == plaintext {
         stored.token = nil
       }
     }
-    return .migrated
+    return hasExisting ? .alreadyMigrated : .migrated
   }
 }

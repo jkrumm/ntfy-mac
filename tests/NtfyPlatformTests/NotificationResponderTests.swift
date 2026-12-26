@@ -14,10 +14,10 @@ import UserNotifications
     #expect(response == NotificationResponse(ref: ref, kind: .body))
   }
 
-  @Test func dismissActionIsDismissed() {
-    let response = NotificationResponder.response(
-      actionIdentifier: UNNotificationDismissActionIdentifier, userInfo: info)
-    #expect(response == NotificationResponse(ref: ref, kind: .dismissed))
+  @Test func dismissActionIsNoResponse() {
+    #expect(
+      NotificationResponder.response(
+        actionIdentifier: UNNotificationDismissActionIdentifier, userInfo: info) == nil)
   }
 
   @Test func anythingElseIsAButton() {

@@ -71,10 +71,4 @@ import Testing
       Self.permission(.denied).problems.first?.hint
         == "Allow notifications for ntfy-mac in System Settings > Notifications")
   }
-
-  @Test func roundTripsThroughCodable() throws {
-    let value = Self.permission(.provisional, alerts: .alert, summary: .enabled)
-    let data = try JSONEncoder().encode(value)
-    #expect(try JSONDecoder().decode(NotificationPermission.self, from: data) == value)
-  }
 }

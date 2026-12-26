@@ -42,15 +42,6 @@ import Testing
     #expect(await rig.presenter.shown == [ref])
   }
 
-  @Test func dismissedDoesNothing() async throws {
-    let rig = ResponseRig()
-    let ref = try await rig.store(click: link)
-    #expect(await rig.respond(ref, .dismissed) == .ignored("dismissed"))
-    #expect(await rig.opener.opened.isEmpty)
-    #expect(await rig.delivery.opened.isEmpty)
-    #expect(await rig.delivery.acknowledged.isEmpty)
-  }
-
   // MARK: Tampered ids
 
   @Test func unknownMessageIsALoggedNoOp() async {

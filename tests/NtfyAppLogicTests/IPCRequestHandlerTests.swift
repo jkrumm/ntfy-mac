@@ -15,7 +15,7 @@ import Testing
     #expect(await rig.waitForPosts(1))
     let posted = try #require(await rig.poster.posted.first)
     #expect(posted.messageRef.topic == IPCRequestHandler.localTopic)
-    #expect(await rig.history.recent(limit: 5).count == 1)
+    #expect(try await rig.history.newestMessages(5).count == 1)
   }
 
   @Test func deniedPermissionIsPermissionDenied() async {
@@ -26,7 +26,7 @@ import Testing
     #expect(await rig.poster.attempts == 0)
   }
 
-  @Test func pausedNotifyIsStoredButNotPosted() async {
+  @Test func pausedNotifyIsStoredButNotPosted() async throws {
     var config = Config()
     config.pausedUntil = FakeClock().now().addingTimeInterval(3600)
     let rig = HandlerRig(config: config)
@@ -34,7 +34,7 @@ import Testing
 
     #expect(response.status == .success)
     #expect(response.result?.notify?.posted == false)
-    #expect(await rig.history.recent(limit: 5).count == 1)
+    #expect(try await rig.history.newestMessages(5).count == 1)
     #expect(await rig.poster.attempts == 0)
   }
 
@@ -52,11 +52,11 @@ import Testing
     #expect(response.code == .notFound)
   }
 
-  @Test func ackRemindAndAckAllWorkOnLocalMessages() async {
+  @Test func ackRemindAndAckAllWorkOnLocalMessages() async throws {
     let rig = HandlerRig()
     _ = await rig.notify(NotifyPayload(body: "one", priority: 5))
     _ = await rig.notify(NotifyPayload(body: "two", priority: 5))
-    let stored = await rig.history.recent(limit: 5)
+    let stored = try await rig.history.newestMessages(5)
     #expect(stored.count == 2)
     let first = stored[0]
 
@@ -74,24 +74,24 @@ import Testing
     #expect(all.result?.ackAll?.acknowledged == 1)
   }
 
-  @Test func deleteRemovesOneMessageAndItsNotification() async {
+  @Test func deleteRemovesOneMessageAndItsNotification() async throws {
     let rig = HandlerRig()
     _ = await rig.notify(NotifyPayload(body: "one"))
     _ = await rig.notify(NotifyPayload(body: "two"))
     #expect(await rig.waitForPosts(1))
-    let stored = await rig.history.recent(limit: 5)
+    let stored = try await rig.history.newestMessages(5)
     let first = stored[0]
     let response = await rig.send(
       Request(id: "1", command: .delete, delete: DeletePayload(topic: first.topic, id: first.id)))
     #expect(response.status == .success)
     #expect(response.result?.delete?.deleted == 1)
-    #expect(await rig.history.recent(limit: 5).map(\.id) == [stored[1].id])
+    #expect(try await rig.history.newestMessages(5).map(\.id) == [stored[1].id])
     let again = await rig.send(
       Request(id: "2", command: .delete, delete: DeletePayload(topic: first.topic, id: first.id)))
     #expect(again.code == .notFound)
   }
 
-  @Test func deleteWithoutAnIdClearsTheTopic() async {
+  @Test func deleteWithoutAnIdClearsTheTopic() async throws {
     let rig = HandlerRig()
     _ = await rig.notify(NotifyPayload(body: "one"))
     _ = await rig.notify(NotifyPayload(body: "two"))
@@ -99,7 +99,7 @@ import Testing
       Request(id: "1", command: .delete, delete: DeletePayload(topic: IPCRequestHandler.localTopic))
     )
     #expect(response.result?.delete?.deleted == 2)
-    #expect(await rig.history.recent(limit: 5).isEmpty)
+    #expect(try await rig.history.newestMessages(5).isEmpty)
     let empty = await rig.send(
       Request(id: "2", command: .delete, delete: DeletePayload(topic: "nothing")))
     #expect(empty.status == .success)

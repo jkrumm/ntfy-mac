@@ -20,23 +20,23 @@ private let hour: TimeInterval = 3600
     await rig.supervisor.stop()
   }
 
-  @Test func startupReplayOfOlderMessagesIsOneBatch() async {
+  @Test func startupReplayOfOlderMessagesIsOneBatch() async throws {
     let batch = (0..<3).map { SupervisorRig.message("m\($0)", age: 3 * hour - Double($0)) }
     let rig = SupervisorRig(cursor: "c0", polls: [.messages(batch)])
     #expect(await rig.connect())
     #expect(await rig.recorder.delivered.isEmpty)
     #expect(await rig.recorder.announced.map { $0.map(\.id) } == [["m0", "m1", "m2"]])
-    #expect(await rig.history.recent(limit: 10).count == 3)
+    #expect(try await rig.history.newestMessages(10).count == 3)
     await rig.supervisor.stop()
   }
 
-  @Test func startupReplayOfAncientMessagesIsStillHandedToDelivery() async {
+  @Test func startupReplayOfAncientMessagesIsStillHandedToDelivery() async throws {
     let rig = SupervisorRig(
       cursor: "c0", polls: [.messages([SupervisorRig.message("old", age: 15 * hour)])])
     #expect(await rig.connect())
     #expect(await rig.recorder.delivered.isEmpty)
     #expect(await rig.recorder.announced.map { $0.map(\.id) } == [["old"]])
-    #expect(await rig.history.recent(limit: 10).count == 1)
+    #expect(try await rig.history.newestMessages(10).count == 1)
     #expect(await rig.cursor.load() == "old")
     await rig.supervisor.stop()
   }
@@ -74,13 +74,13 @@ private let hour: TimeInterval = 3600
 }
 
 @Suite struct SupervisorIngestTests {
-  @Test func liveMessagesAreStoredPostedAndAdvanceTheCursor() async {
+  @Test func liveMessagesAreStoredPostedAndAdvanceTheCursor() async throws {
     let rig = SupervisorRig(cursor: "c0")
     #expect(await rig.connect())
     rig.stream.send(rig.message("m1"))
     #expect(await rig.eventually { await rig.cursor.load() == "m1" })
     #expect(await rig.recorder.delivered.map(\.id) == ["m1"])
-    #expect(await rig.history.recent(limit: 5).map(\.id) == ["m1"])
+    #expect(try await rig.history.newestMessages(5).map(\.id) == ["m1"])
     await rig.supervisor.stop()
   }
 

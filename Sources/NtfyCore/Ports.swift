@@ -88,13 +88,6 @@ public protocol NotificationPoster: Sendable {
   func deliveredIdentifiers() async -> Set<String>
 }
 
-extension NotificationPoster {
-  /// A summary of messages missed while away.
-  public func postMissedSummary(count: Int, oldestTopic: String) async throws(NtfyError) {
-    try await postMissedSummary(count: count, oldestTopic: oldestTopic, cause: .away)
-  }
-}
-
 /// Persistent message history as the ingest and delivery layers use it.
 ///
 /// A message with the same `sequenceID` (falling back to `id`) as an earlier one in its topic
@@ -103,9 +96,7 @@ public protocol HistoryStore: Sendable {
   /// Returns `true` if the message was new; the dedup key is topic + id.
   @discardableResult
   func append(_ message: NtfyMessage) async throws(NtfyError) -> Bool
-  /// Newest first.
-  func recent(limit: Int) async throws(NtfyError) -> [NtfyMessage]
-  /// Id of the newest stored message, used as the stream resume cursor.
+  /// Id of the newest stored message, as `doctor` reports it. The stream resumes from `CursorStore`.
   func lastMessageID() async throws(NtfyError) -> String?
 
   /// Records that the message was shown.

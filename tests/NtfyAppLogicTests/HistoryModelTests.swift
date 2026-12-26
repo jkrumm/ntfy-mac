@@ -16,11 +16,10 @@ import Testing
     #expect(rig.model.topics.map(\.topic) == ["builds", "alerts"])
     #expect(rig.model.topics.map(\.unread) == [1, 1])
     #expect(rig.model.totalUnread == 2)
-    #expect(rig.model.totalMessages == 3)
     #expect(rig.ids() == ["b1", "a2", "a1"])
     #expect(rig.model.resultCount == 3)
     #expect(!rig.model.hasMore)
-    #expect(!rig.model.isFiltering)
+    #expect(!rig.model.isNarrowing)
     rig.model.stop()
   }
 
@@ -43,7 +42,6 @@ import Testing
     await rig.model.refresh()
     #expect(rig.ids() == ["a2", "a1"])
     #expect(rig.model.resultCount == 2)
-    #expect(rig.model.isFiltering)
     #expect(rig.model.topics.count == 2)
     rig.model.selectedTopic = nil
     await rig.model.refresh()
@@ -121,7 +119,7 @@ import Testing
     #expect(await rig.eventually { rig.ids() == ["1"] })
     rig.model.searchText = "  "
     #expect(await rig.eventually { rig.ids() == ["2", "1"] })
-    #expect(!rig.model.isFiltering)
+    #expect(!rig.model.isNarrowing)
     rig.model.stop()
   }
 
@@ -150,7 +148,7 @@ import Testing
     rig.model.resetFilters()
     await rig.model.refresh()
     #expect(rig.ids() == ["1"])
-    #expect(!rig.model.isFiltering)
+    #expect(!rig.model.isNarrowing)
     rig.model.stop()
   }
 }
@@ -331,7 +329,6 @@ import Testing
     #expect(detail.title == "Hello" && detail.hasTitle)
     #expect(detail.body == "# Heading")
     #expect(detail.isMarkdown)
-    #expect(detail.tags == ["warning", "mine"])
     #expect(detail.tagLabels == [TagEmoji.emoji(for: "warning") ?? "warning", "mine"])
     #expect(detail.priority == .high)
     #expect(detail.time == rig.pipeline.clock.now())

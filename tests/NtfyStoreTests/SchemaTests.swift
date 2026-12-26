@@ -68,7 +68,7 @@ private func text(_ database: OpaquePointer, _ sql: String) -> String? {
   @Test func sameTimestampsFallBackToArrivalOrder() async throws {
     let rig = try HistoryRig(.sqlite)
     for id in ["b", "a", "c"] { try await rig.store.append(rig.message(id, at: 0)) }
-    #expect(try await rig.store.recent(limit: 10).map(\.id) == ["c", "a", "b"])
+    #expect(try await rig.store.newestMessages(10).map(\.id) == ["c", "a", "b"])
     #expect(try await rig.store.lastMessageID() == "c")
   }
 

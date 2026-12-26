@@ -1,14 +1,14 @@
 /// What the system lets this app do with notifications, as far as it can tell.
-public struct NotificationPermission: Sendable, Hashable, Codable {
-  public enum Authorization: String, Sendable, Hashable, Codable {
+public struct NotificationPermission: Sendable, Hashable {
+  public enum Authorization: String, Sendable, Hashable {
     case notDetermined, denied, authorized, provisional, ephemeral
   }
 
-  public enum AlertStyle: String, Sendable, Hashable, Codable {
+  public enum AlertStyle: String, Sendable, Hashable {
     case none, banner, alert
   }
 
-  public enum Setting: String, Sendable, Hashable, Codable {
+  public enum Setting: String, Sendable, Hashable {
     case enabled, disabled, notSupported
   }
 
@@ -66,7 +66,7 @@ public struct NotificationPermission: Sendable, Hashable, Codable {
 }
 
 /// One reason notifications are not as the user expects, with a stable code for scripts.
-public struct PermissionProblem: Sendable, Hashable, Codable {
+public struct PermissionProblem: Sendable, Hashable {
   public let code: String
   public let hint: String
 

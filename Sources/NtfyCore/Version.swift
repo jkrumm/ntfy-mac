@@ -4,7 +4,7 @@ public enum Version {
   public static let current = "2.0.0-dev"
 
   /// Formats the user-facing version line.
-  public static func banner(name: String = "ntfy-mac") -> String {
-    "\(name) \(current)"
+  public static func banner() -> String {
+    "ntfy-mac \(current)"
   }
 }

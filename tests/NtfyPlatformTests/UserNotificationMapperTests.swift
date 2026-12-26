@@ -82,11 +82,13 @@ import UserNotifications
     #expect(content.categoryIdentifier.isEmpty)
   }
 
-  @Test func categoryRoundTripsThroughUserNotifications() {
-    let spec = NotificationCategorySpec(
-      identifier: "ntfy:x", actions: [NotificationActionSpec(id: "a", title: "A")])
-    #expect(
-      UserNotificationMapper.spec(from: UserNotificationMapper.category(from: spec)) == spec)
+  @Test func categoryCarriesTheSpecFields() {
+    let category = UserNotificationMapper.category(
+      from: NotificationCategorySpec(
+        identifier: "ntfy:x", actions: [NotificationActionSpec(id: "a", title: "A")]))
+    #expect(category.identifier == "ntfy:x")
+    #expect(category.actions.map(\.identifier) == ["a"])
+    #expect(category.actions.map(\.title) == ["A"])
   }
 
   @Test func validImageIsAttached() throws {

@@ -184,7 +184,7 @@ extension FakeClock {
     #expect(result.exit == .success)
     #expect(await pipeline.asked == 3)
     #expect(await eventually { await pipeline.poster.posted.count == 1 })
-    #expect(await pipeline.history.recent(limit: 5).count == 1)
+    #expect(try await pipeline.history.newestMessages(5).count == 1)
     #expect(await launches.count == 0)
     await server.stop()
   }
@@ -206,7 +206,7 @@ extension FakeClock {
     let result = await pending.value
     #expect(result.exit == .appUnavailable)
     #expect(result.stderr.contains("restarting"))
-    #expect(await pipeline.history.recent(limit: 5).isEmpty)
+    #expect(try await pipeline.history.newestMessages(5).isEmpty)
     await server.stop()
   }
 

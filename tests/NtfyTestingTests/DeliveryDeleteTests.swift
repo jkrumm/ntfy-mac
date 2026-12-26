@@ -10,7 +10,7 @@ import Testing
     #expect(await rig.waitForPosts(1))
     #expect(try await rig.service.delete(topic: "t", id: "a"))
     #expect(await rig.poster.removed == ["t/s"])
-    #expect(await rig.history.recent(limit: 10).isEmpty)
+    #expect(try await rig.history.newestMessages(10).isEmpty)
     #expect(try await rig.history.message(topic: "t", id: "a") == nil)
     await rig.service.shutdown()
   }
@@ -47,7 +47,7 @@ import Testing
     #expect(try await rig.service.delete(topic: "t", id: "missing") == false)
     #expect(try await rig.service.delete(topic: "other", id: "a") == false)
     #expect(await rig.poster.removed.isEmpty)
-    #expect(await rig.history.recent(limit: 10).count == 1)
+    #expect(try await rig.history.newestMessages(10).count == 1)
     await rig.service.shutdown()
   }
 
@@ -86,7 +86,8 @@ import Testing
       try await rig.service.deleteAll(topic: "t")
     }
     #expect(await rig.poster.removed.isEmpty)
-    #expect(await rig.history.recent(limit: 10).count == 1)
+    await rig.history.setReadFailure(nil)
+    #expect(try await rig.history.newestMessages(10).count == 1)
     await rig.service.shutdown()
   }
 

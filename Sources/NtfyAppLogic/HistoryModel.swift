@@ -104,19 +104,11 @@ public final class HistoryModel {
   public var totalUnread: Int {
     topics.reduce(0) { $0 + (hiddenTopics.contains($1.topic) ? 0 : $1.unread) }
   }
-  public var totalMessages: Int {
-    topics.reduce(0) { $0 + (hiddenTopics.contains($1.topic) ? 0 : $1.total) }
-  }
   /// The topics "All messages" lists.
   public var shownInAll: [TopicSummary] { topics.filter { !hiddenTopics.contains($0.topic) } }
   /// The topics kept out of "All messages" (`TopicSettings.isHiddenFromAll`).
   public var hiddenTopics: Set<String> {
     Set(topicSettings.filter { $0.value.isHiddenFromAll }.keys)
-  }
-  /// Any filter narrows the list (a topic counts).
-  public var isFiltering: Bool {
-    selectedTopic != nil || needsAcknowledgementOnly || !trimmedSearch.isEmpty
-      || minPriority != nil || dateFilter != .all || unreadOnly
   }
 
   // MARK: Collaborators

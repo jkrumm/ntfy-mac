@@ -55,7 +55,6 @@ struct DeliveryQueue {
 
   var isEmpty: Bool { items.isEmpty }
   var count: Int { items.count }
-  var payloads: [Payload] { items.map(\.payload) }
 
   mutating func enqueue(_ payload: Payload) {
     arrivals += 1

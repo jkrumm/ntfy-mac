@@ -158,7 +158,7 @@ import Testing
 
   @Test func summaryIsAddedOnceWithoutUserInfo() async throws {
     let center = FakeNotificationCenter()
-    try await poster(center).postMissedSummary(count: 4, oldestTopic: "alerts")
+    try await poster(center).postMissedSummary(count: 4, oldestTopic: "alerts", cause: .away)
     let added = await center.added
     #expect(added.count == 1)
     #expect(added.first?.body == "4 notifications while you were away (alerts)")
@@ -178,7 +178,7 @@ import Testing
   @Test func deliveredIdentifiersLeaveOutASummaryAndADigestButNotATopicNamedSummary() async throws {
     let center = FakeNotificationCenter()
     let poster = poster(center)
-    try await poster.postMissedSummary(count: 4, oldestTopic: "alerts")
+    try await poster.postMissedSummary(count: 4, oldestTopic: "alerts", cause: .away)
     try await poster.postDigest(title: "While you were away", body: "Two builds failed.")
     await center.setShown(
       await center.delivered() + [

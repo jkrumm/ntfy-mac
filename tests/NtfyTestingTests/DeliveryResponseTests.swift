@@ -58,7 +58,7 @@ import Testing
     await rig.nextSlot()
     await rig.settle()
     #expect(await rig.poster.postedIDs == ["blocker"])
-    #expect(await rig.history.recent(limit: 10).map(\.id) == ["blocker"])
+    #expect(try await rig.history.newestMessages(10).map(\.id) == ["blocker"])
     await rig.service.shutdown()
   }
 
@@ -69,7 +69,7 @@ import Testing
     await rig.service.withdraw(topic: "t", sequenceID: "s")
     #expect(await rig.poster.removed == ["t/s"])
     #expect(await rig.poster.deliveredIdentifiers().isEmpty)
-    #expect(await rig.history.recent(limit: 10).isEmpty)
+    #expect(try await rig.history.newestMessages(10).isEmpty)
     await rig.service.shutdown()
   }
 

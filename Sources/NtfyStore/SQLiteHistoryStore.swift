@@ -56,12 +56,6 @@ public final class SQLiteHistoryStore: HistoryStore, HistoryObserving, Sendable 
   /// Fires after every committed write made through this object.
   public func changes() -> AsyncStream<Void> { signal.stream() }
 
-  public func recent(limit: Int) async throws(NtfyError) -> [NtfyMessage] {
-    var select = HistorySelect(server: server)
-    select.ordered("m.time DESC, m.pk DESC", limit: limit)
-    return try await fetchMessages(select)
-  }
-
   public func lastMessageID() async throws(NtfyError) -> String? {
     let server = server
     return try await read { database in

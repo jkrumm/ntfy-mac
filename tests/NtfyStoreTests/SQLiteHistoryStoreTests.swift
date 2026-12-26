@@ -16,7 +16,7 @@ import Testing
     let rig = try HistoryRig(.sqlite)
     try await rig.store.append(rig.message("1", body: "kept"))
     let second = try reopen(rig)
-    #expect(try await second.recent(limit: 10).map(\.id) == ["1"])
+    #expect(try await second.newestMessages(10).map(\.id) == ["1"])
     #expect(try await second.append(rig.message("1")) == false)
     #expect(try await second.entries(HistoryQuery(text: "kept")).count == 1)
   }
@@ -25,7 +25,7 @@ import Testing
     let rig = try HistoryRig(.sqlite)
     try await rig.store.append(rig.message("1"))
     let other = try reopen(rig, server: "https://other.example.com")
-    #expect(try await other.recent(limit: 10).isEmpty)
+    #expect(try await other.newestMessages(10).isEmpty)
     #expect(try await other.lastMessageID() == nil)
     #expect(try await other.append(rig.message("1")) == true)
   }
@@ -35,10 +35,10 @@ import Testing
     try await rig.store.append(rig.message("1"))
     let reader = try SQLiteHistoryStore.openReadOnly(
       at: rig.directory.databaseURL, server: HistoryRig.server, clock: rig.clock)
-    #expect(try await reader.recent(limit: 10).map(\.id) == ["1"])
+    #expect(try await reader.newestMessages(10).map(\.id) == ["1"])
 
     try await rig.store.append(rig.message("2", at: 1))
-    #expect(try await reader.recent(limit: 10).map(\.id) == ["2", "1"])
+    #expect(try await reader.newestMessages(10).map(\.id) == ["2", "1"])
     #expect(try await reader.entries(HistoryQuery(text: "body")).count == 2)
 
     await #expect {
@@ -47,7 +47,7 @@ import Testing
       guard case .storage = error as? NtfyError else { return false }
       return true
     }
-    #expect(try await reader.recent(limit: 10).count == 2)
+    #expect(try await reader.newestMessages(10).count == 2)
   }
 
   @Test func readOnlyOpenFailsWithoutAnInitialisedDatabase() throws {
@@ -97,6 +97,6 @@ import Testing
       at: rig.directory.databaseURL, server: HistoryRig.server, clock: rig.clock)
     try await store.append(rig.message("1"))
     try store.close()
-    await #expect(throws: NtfyError.self) { try await store.recent(limit: 1) }
+    await #expect(throws: NtfyError.self) { try await store.newestMessages(1) }
   }
 }

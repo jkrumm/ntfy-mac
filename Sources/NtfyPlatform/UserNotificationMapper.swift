@@ -113,12 +113,6 @@ public enum UserNotificationMapper {
       identifier: spec.identifier, actions: actions, intentIdentifiers: [], options: [])
   }
 
-  public static func spec(from category: UNNotificationCategory) -> NotificationCategorySpec {
-    NotificationCategorySpec(
-      identifier: category.identifier,
-      actions: category.actions.map { NotificationActionSpec(id: $0.identifier, title: $0.title) })
-  }
-
   static func level(_ level: InterruptionLevel) -> UNNotificationInterruptionLevel {
     switch level {
     case .passive: .passive

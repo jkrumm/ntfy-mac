@@ -81,10 +81,6 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
     return true
   }
 
-  public func recent(limit: Int) -> [NtfyMessage] {
-    Array(visible().reversed().prefix(max(limit, 0))).map(\.stored.message)
-  }
-
   public func lastMessageID() -> String? { rows.last?.stored.message.id }
 
   public func markNotified(topic: String, id: String, at time: Date) {

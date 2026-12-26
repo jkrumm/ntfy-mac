@@ -24,7 +24,6 @@ import Testing
     #expect(rig.ids() == ["a1"])
     #expect(rig.model.resultCount == 1)
     #expect(rig.model.totalUnread == 1)
-    #expect(rig.model.totalMessages == 1)
     // The topic keeps its own row and its own numbers in the sidebar.
     #expect(rig.model.topics.first { $0.topic == "updates" }?.unread == 2)
     rig.model.stop()
@@ -69,7 +68,6 @@ import Testing
     #expect(rig.model.settings(for: "updates").hideFromAll == false)
     #expect(rig.ids() == ["a1"])
     #expect(rig.model.totalUnread == 1)
-    #expect(rig.model.totalMessages == 1)
     rig.model.show(.topic("updates"))
     await rig.model.refresh()
     #expect(rig.ids() == ["u2", "u1"])

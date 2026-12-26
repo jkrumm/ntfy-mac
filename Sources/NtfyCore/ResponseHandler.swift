@@ -8,8 +8,6 @@ public struct NotificationResponse: Sendable, Hashable {
     case body
     /// A button was pressed.
     case button(id: String)
-    /// The user swiped the notification away; nothing happens.
-    case dismissed
   }
 
   public let ref: MessageRef
@@ -24,7 +22,7 @@ public struct NotificationResponse: Sendable, Hashable {
 /// How a response ended; the handler never throws.
 public enum ResponseOutcome: Sendable, Hashable {
   case completed
-  /// Nothing to do: dismissed, or the message or button is unknown.
+  /// Nothing to do: the message or button is unknown.
   case ignored(String)
   /// The user said no to the confirmation.
   case declined
@@ -73,7 +71,6 @@ public struct ResponseHandler: Sendable {
 
   @discardableResult
   public func handle(_ response: NotificationResponse) async -> ResponseOutcome {
-    if case .dismissed = response.kind { return .ignored("dismissed") }
     let ref = response.ref
     guard let stored = await storedMessage(ref) else {
       return ignored("unknown message \(ref.topic)/\(ref.id)")
@@ -81,8 +78,6 @@ public struct ResponseHandler: Sendable {
     let settings = await currentConfig()
     let content = DeliveryPolicy.content(for: stored.message, config: settings)
     switch response.kind {
-    case .dismissed:
-      return .ignored("dismissed")
     case .body:
       return await open(content)
     case .button(let id):

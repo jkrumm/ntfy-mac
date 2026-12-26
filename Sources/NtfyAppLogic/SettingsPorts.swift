@@ -7,7 +7,7 @@ public protocol SoundListing: Sendable {
   func names() -> [String]
 }
 
-/// Plays a system sound once. UI only: it is the one catalog entry the CLI does not have.
+/// Plays a system sound once.
 @MainActor
 public protocol SoundPreviewing: Sendable {
   func play(_ name: String)

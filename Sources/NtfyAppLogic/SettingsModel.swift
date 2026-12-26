@@ -136,11 +136,6 @@ public final class SettingsModel {
     hasStoredToken ? "Saved in the Keychain" : "tk_..."
   }
 
-  /// The typed address or token differs from what is saved.
-  public var hasUnsavedServerChanges: Bool {
-    !tokenText.isEmpty || urlText != (config.url ?? "")
-  }
-
   public var loginItemNote: String? {
     switch loginItem {
     case .requiresApproval: "Approve ntfy-mac in System Settings, General, Login Items."

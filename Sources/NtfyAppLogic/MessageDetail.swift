@@ -32,8 +32,6 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
   public let body: String
   /// The body is markdown (`content_type: text/markdown`); otherwise show it as plain text.
   public let isMarkdown: Bool
-  /// The tag names as sent.
-  public let tags: [String]
   /// The tags as emoji where a name is known, else the name itself.
   public let tagLabels: [String]
   public let priority: Priority
@@ -61,7 +59,6 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
     hasTitle = !(message.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
     body = message.body
     isMarkdown = message.isMarkdown
-    tags = message.tags
     tagLabels = message.tags.map { TagEmoji.emoji(for: $0) ?? $0 }
     priority = message.priority
     time = message.time

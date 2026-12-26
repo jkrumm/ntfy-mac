@@ -103,7 +103,6 @@ import Testing
     let rig = await rig()
     rig.model.show(.needsAcknowledgement)
     #expect(!rig.model.isNarrowing)
-    #expect(rig.model.isFiltering)
     rig.model.unreadOnly = true
     rig.model.clearNarrowing()
     #expect(rig.model.scope == .needsAcknowledgement)

@@ -75,8 +75,6 @@ import Testing
     await rig.model.setMinPriority(nil, topic: "builds")
     await rig.model.setEmoji("   ", topic: "builds")
     #expect(await rig.current.topicSettings["builds"] == nil)
-    await rig.model.setMute(true, topic: "other")
-    await rig.model.resetTopic("other")
     #expect(await rig.current.topicSettings.isEmpty)
   }
 

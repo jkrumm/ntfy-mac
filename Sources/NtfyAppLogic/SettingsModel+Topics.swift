@@ -96,11 +96,6 @@ extension SettingsModel {
     await updateTopic(topic) { $0.hideFromAll = hide }
   }
 
-  /// Like `config topic reset <topic>`.
-  public func resetTopic(_ topic: String) async {
-    await write { $0.topicSettings[topic] = nil }
-  }
-
   private func updateTopic(
     _ topic: String, _ change: @escaping @Sendable (inout TopicSettings) -> Void
   ) async {

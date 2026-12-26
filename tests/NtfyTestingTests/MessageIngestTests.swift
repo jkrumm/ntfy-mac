@@ -43,7 +43,7 @@ private struct Parts {
   @Test func storesDeliversAndThenMovesTheCursor() async throws {
     let parts = Parts()
     try await parts.ingest.ingest(message("1"))
-    #expect(await parts.history.recent(limit: 5).map(\.id) == ["1"])
+    #expect(try await parts.history.newestMessages(5).map(\.id) == ["1"])
     #expect(await parts.recorder.delivered.map(\.id) == ["1"])
     #expect(await parts.cursor.load() == "1")
   }
@@ -70,7 +70,7 @@ private struct Parts {
     let service = parts.failingService()
     try await parts.ingest(delivering: service).ingest(message("1"))
     #expect(await parts.cursor.load() == "1")
-    #expect(await parts.history.recent(limit: 5).count == 1)
+    #expect(try await parts.history.newestMessages(5).count == 1)
     await service.shutdown()
   }
 
@@ -89,7 +89,7 @@ private struct Parts {
     let cursor = try await parts.ingest.ingestCatchUp(batch)
     #expect(await parts.recorder.announced.map { $0.map(\.id) } == [["1", "2"]])
     #expect(await parts.recorder.delivered.isEmpty)
-    #expect(await parts.history.recent(limit: 5).count == 2)
+    #expect(try await parts.history.newestMessages(5).count == 2)
     #expect(cursor == "2")
     #expect(await parts.cursor.load() == "2")
   }
@@ -99,7 +99,7 @@ private struct Parts {
     let batch = (0..<4).map { message("\($0)", topic: "t\($0)", age: 3 * hour - Double($0)) }
     _ = try await parts.ingest.ingestCatchUp(batch)
     #expect(await parts.recorder.announced.map(\.count) == [4])
-    #expect(await parts.history.recent(limit: 10).count == 4)
+    #expect(try await parts.history.newestMessages(10).count == 4)
   }
 
   @Test func messagesAlreadyKnownAreLeftOutOfTheBatch() async throws {
@@ -143,7 +143,7 @@ private struct Parts {
     }
     #expect(await parts.cursor.load() == "old")
     #expect(await parts.recorder.announced.map { $0.map(\.id) } == [["1"]])
-    #expect(await parts.history.recent(limit: 5).map(\.id) == ["1"])
+    #expect(try await parts.history.newestMessages(5).map(\.id) == ["1"])
 
     await parts.history.setAppendFailure(nil)
     #expect(try await parts.ingest.ingestCatchUp(batch) == "2")
@@ -178,7 +178,7 @@ private struct Parts {
     #expect(await rig.waitForPosts(1))
     await rig.advance(600)
     #expect(await rig.poster.postedIDs == ["other"])
-    #expect(await rig.history.recent(limit: 5).map(\.id) == ["other"])
+    #expect(try await rig.history.newestMessages(5).map(\.id) == ["other"])
     await rig.service.shutdown()
   }
 

@@ -13,7 +13,4 @@ public enum TagEmoji {
   public static func render(_ tags: [String]) -> String {
     tags.map { table[$0] ?? $0 }.joined(separator: " ")
   }
-
-  /// Number of known aliases.
-  public static var count: Int { table.count }
 }

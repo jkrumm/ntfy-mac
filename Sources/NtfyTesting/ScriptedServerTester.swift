@@ -15,13 +15,9 @@ public actor ScriptedServerTester: ServerTesting {
   }
 
   public private(set) var calls: [Call] = []
-  private var result: ServerTestResult
+  private let result: ServerTestResult
 
   public init(_ result: ServerTestResult = .ok(topics: [])) {
-    self.result = result
-  }
-
-  public func setResult(_ result: ServerTestResult) {
     self.result = result
   }
 

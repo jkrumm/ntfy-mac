@@ -54,17 +54,8 @@ enum MeetingAppCatalog {
     Entry("Helium", .browser, ["net.imput.helium"]),
   ]
 
-  /// Processes that hold the microphone for the system, not for a meeting.
-  static let excluded: [String] = [
-    "com.apple.CoreSpeech", "com.apple.Siri", "com.apple.assistantd", "com.jkrumm.ntfy-mac",
-  ]
-
   static func matches(_ bundleID: String, prefix: String) -> Bool {
     bundleID == prefix || bundleID.hasPrefix(prefix + ".")
-  }
-
-  static func isExcluded(_ bundleID: String) -> Bool {
-    excluded.contains { matches(bundleID, prefix: $0) }
   }
 
   /// The entry a process belongs to, nil for any other process.

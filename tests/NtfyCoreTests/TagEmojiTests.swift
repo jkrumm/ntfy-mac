@@ -22,8 +22,4 @@ import Testing
   @Test func emptyIsEmpty() {
     #expect(TagEmoji.render([]).isEmpty)
   }
-
-  @Test func tableMatchesTheGemojiAliasCountOf1x() {
-    #expect(TagEmoji.count == 1913)
-  }
 }

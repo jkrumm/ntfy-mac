@@ -22,7 +22,7 @@ struct AppLink: Sendable {
   private let updateCheckClient: IPCClient
 
   init(
-    socket: URL = AppLink.defaultSocket, app: URL? = AppBundle.enclosing(),
+    socket: URL, app: URL? = AppBundle.enclosing(),
     launch: @escaping Launcher = AppLink.openWithLaunchServices,
     launchTimeout: Duration = .seconds(10), responseTimeout: Duration = .seconds(10),
     updateCheckTimeout: Duration = .seconds(30),
@@ -35,14 +35,6 @@ struct AppLink: Sendable {
     self.clock = clock
     client = IPCClient(path: socket, responseTimeout: responseTimeout)
     updateCheckClient = IPCClient(path: socket, responseTimeout: updateCheckTimeout)
-  }
-
-  static var defaultSocket: URL {
-    let support =
-      FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-      ?? FileManager.default.homeDirectoryForCurrentUser.appending(
-        path: "Library/Application Support", directoryHint: .isDirectory)
-    return SocketPath.default(applicationSupport: support)
   }
 
   /// The app's answer, which may itself be an error response (`Response.status == .error`).
