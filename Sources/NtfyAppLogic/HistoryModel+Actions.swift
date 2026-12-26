@@ -177,16 +177,13 @@ extension HistoryModel {
   }
 
   /// Starts downloading the selected message's attachment; `attachments[key]` follows. Does nothing
-  /// without one, or while its download runs. An expired attachment fails without a request.
+  /// without one, or while its download runs. An expired attachment is still handed to the
+  /// fetcher, which answers from its cache and fails it without a request when the file is gone.
   public func loadAttachment(for key: MessageKey) {
     guard let file = detail.flatMap({ $0.key == key ? $0.attachment : nil }),
       let fetcher = handles?.attachments
     else { return }
     if case .loading = attachmentState(for: key) { return }
-    if file.isExpired {
-      attachments[key] = .failed("The server no longer has this attachment.")
-      return
-    }
     attachments[key] = .loading
     attachmentTasks[key] = Task {
       let outcome: AttachmentState

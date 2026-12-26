@@ -38,10 +38,6 @@ struct AttachmentPreview: View {
       } label: {
         Label(file.isImage ? "Load Image" : "Download", systemImage: "arrow.down.circle")
       }
-      .disabled(file.isExpired)
-      if file.isExpired {
-        Text("The server no longer has this attachment.").font(.caption).foregroundStyle(.secondary)
-      }
     case .loading:
       HStack {
         ProgressView().controlSize(.small)

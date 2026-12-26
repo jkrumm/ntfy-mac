@@ -290,6 +290,35 @@ import Testing
   }
 }
 
+// MARK: Expiry
+
+extension URLSessionAttachmentFetcherTests {
+  private func expired(_ url: URL) -> MessageAttachment {
+    MessageAttachment(
+      url: url, name: "report.pdf", mimeType: "application/pdf",
+      expires: Date(timeIntervalSince1970: 1))
+  }
+
+  @Test func anExpiredAttachmentWithACachedFileLoadsWithoutARequest() async throws {
+    let base = StubURLProtocol.register(file())
+    let cached = try await fetcher(server: base).fetch(attachment(base))
+    let fetched = try await fetcher(server: base).fetch(expired(base))
+    #expect(fetched == cached)
+    #expect(StubURLProtocol.requests(for: base).count == 1)
+  }
+
+  @Test func anExpiredAttachmentWithoutACachedFileFailsWithoutARequest() async throws {
+    let base = StubURLProtocol.register(file())
+    do {
+      _ = try await fetcher(server: base).fetch(expired(base))
+      Issue.record("an expired attachment without a cached file must fail")
+    } catch {
+      #expect(error == .invalidResponse("the server no longer has this attachment"))
+    }
+    #expect(StubURLProtocol.requests(for: base).isEmpty)
+  }
+}
+
 // MARK: Offline and disk failures
 
 extension URLSessionAttachmentFetcherTests {

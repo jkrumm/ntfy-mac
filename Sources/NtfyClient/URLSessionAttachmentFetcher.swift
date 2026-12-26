@@ -16,6 +16,8 @@ import NtfyCore
 /// - A file lands atomically at `<directory>/<hash of the URL>/<sanitised name>` (folder `0700`,
 ///   file `0600`) and is reused on the next fetch. `prune` removes old folders and runs before
 ///   every fetch.
+/// - An attachment past its expiry is served from the cache when the file is there; without a
+///   cached file it fails without a request.
 /// - A downloaded file carries the quarantine mark, as a browser's download does, so macOS checks
 ///   it before opening it. The mark goes on each file, not on the app (`LSFileQuarantineEnabled`
 ///   would mark everything the app writes).
@@ -85,6 +87,9 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
     if FileManager.default.fileExists(atPath: file.path) {
       try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: folder.path)
       return file
+    }
+    if let expires = attachment.expires, expires <= Date() {
+      throw .invalidResponse("the server no longer has this attachment")
     }
     guard await FetchRules.isReachable(url, server: server, resolver: resolver) else {
       throw .invalidResponse("the attachment host is on a private network")

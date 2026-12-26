@@ -333,18 +333,17 @@ extension MessageKey {
     rig.model.stop()
   }
 
-  @Test func anExpiredAttachmentFailsWithoutARequest() async {
-    var expired = file
-    expired = MessageAttachment(
+  @Test func anExpiredAttachmentIsHandedToTheFetcher() async {
+    let expired = MessageAttachment(
       url: file.url, name: file.name, mimeType: file.mimeType, size: file.size,
       expires: Date(timeIntervalSince1970: 1))
     let rig = await rig(attachment: expired)
+    await rig.pipeline.attachments.set(file: local)
     await rig.model.select(MessageKey(topic: "alerts", id: "a"))
     #expect(rig.model.detail?.attachment?.isExpired == true)
     rig.model.loadAttachment(for: key)
-    #expect(
-      rig.model.attachmentState(for: key) == .failed("The server no longer has this attachment."))
-    #expect(await rig.pipeline.attachments.requested.isEmpty)
+    #expect(await rig.eventually { rig.model.attachmentState(for: key) == .ready(local) })
+    #expect(await rig.pipeline.attachments.requested == [expired])
     rig.model.stop()
   }
 }

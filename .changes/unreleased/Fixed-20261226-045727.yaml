@@ -1,0 +1,3 @@
+kind: Fixed
+body: An attachment that is still on disk opens after the server's expiry time has passed.
+time: 2026-12-26T04:57:27.489845+01:00
