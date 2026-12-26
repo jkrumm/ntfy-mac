@@ -105,11 +105,17 @@ extension DeliveryService {
   }
 
   /// A suppressed message is settled without a notification: marked notified (a re-alert already
-  /// was) and, if it was a snoozed reminder, cleared.
+  /// was) and, if it was a snoozed reminder, cleared. A suppressed update also takes the shown
+  /// notification of its sequence with it, unless a newer version is queued; a re-alert or a
+  /// reminder is not an update.
   private func discard(_ message: NtfyMessage, ref: MessageRef, repeating: Bool) async {
-    log("notification \(message.notificationIdentifier) suppressed by the topic settings")
+    let identifier = message.notificationIdentifier
+    log("notification \(identifier) suppressed by the topic settings")
+    let isUpdate = !repeating && !queuedReminders.contains(ref)
     if !repeating { await markNotified(ref) }
     await settleReminder(ref)
+    guard isUpdate, !queue.contains(where: { $0.identifier == identifier }) else { return }
+    await retire(replacedBy: [message])
   }
 
   private func postSummary(

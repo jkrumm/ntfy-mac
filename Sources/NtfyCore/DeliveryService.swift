@@ -254,7 +254,7 @@ public actor DeliveryService: Delivering {
   /// suppressed) take the earlier version with them: queued posts, timers and what is on screen.
   /// Only the newest version of its sequence does: a newer one, in this batch or live meanwhile,
   /// is delivered itself. With the history unreadable the earlier notification stays.
-  private func retire(replacedBy unshown: [NtfyMessage]) async {
+  func retire(replacedBy unshown: [NtfyMessage]) async {
     for message in unshown {
       let identifier = message.notificationIdentifier
       let delivered = deliveries[identifier]

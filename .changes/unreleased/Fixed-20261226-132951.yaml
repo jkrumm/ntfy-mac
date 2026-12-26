@@ -1,0 +1,3 @@
+kind: Fixed
+body: An update that is muted or below a topic's minimum priority now removes the older notification it replaces.
+time: 2026-12-26T13:29:51.984392+01:00
