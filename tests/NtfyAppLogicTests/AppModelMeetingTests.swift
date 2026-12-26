@@ -5,11 +5,19 @@ import NtfyIPC
 import NtfyTesting
 import Testing
 
-private actor UnwritableConfigStore: ConfigStore {
-  func load() -> Config { Config() }
-  func save(_ config: Config) throws(NtfyError) { throw .storage("read-only") }
+/// Refuses the first update and takes the ones after it.
+private actor FailsOnceConfigStore: ConfigStore {
+  private var config = Config()
+  private var failed = false
+
+  func load() -> Config { config }
+  func save(_ config: Config) { self.config = config }
   func update(_ change: @Sendable (inout Config) -> Void) throws(NtfyError) {
-    throw .storage("read-only")
+    guard failed else {
+      failed = true
+      throw .storage("read-only")
+    }
+    change(&config)
   }
 }
 
@@ -91,12 +99,15 @@ private actor UnwritableConfigStore: ConfigStore {
     let pipeline = PipelineFixture()
     let source = ManualPipelineSource()
     let model = AppModel(
-      source: source, meeting: ManualMeetingState(), config: UnwritableConfigStore(),
+      source: source, meeting: ManualMeetingState(), config: FailsOnceConfigStore(),
       permissions: InMemoryNotificationPermission(.allowed), clock: pipeline.clock,
       configChanges: { AsyncStream { $0.finish() } })
     await model.setPresenting(true)
     #expect(model.presentingError != nil)
     #expect(!model.isPresentingOverride)
+    await model.setPresenting(true)
+    #expect(model.presentingError == nil)
+    #expect(model.isPresentingOverride)
   }
 
   @Test func theReasonFollowsTheSharedEffectiveState() async {

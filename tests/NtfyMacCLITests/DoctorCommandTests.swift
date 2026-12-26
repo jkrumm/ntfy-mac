@@ -168,7 +168,6 @@ private struct UnreadableTeamPins: TeamPinStoring {
   @Test func textModeShowsTheVerdict() async {
     let result = await CLIRig().run("doctor")
     #expect(result.stdout.contains("ntfy-mac doctor ("))
-    #expect(
-      result.stdout.contains("Everything looks good.") || result.stdout.contains("suggestion"))
+    #expect(result.stdout.contains("All good, 1 suggestion(s)."))
   }
 }

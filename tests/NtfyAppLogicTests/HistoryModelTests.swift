@@ -100,7 +100,8 @@ import Testing
     rig.model.searchText = "deploy"
     #expect(await rig.eventually { rig.pipeline.clock.sleeperCount == 1 })
     rig.pipeline.clock.advance(by: .milliseconds(200))
-    await Task.yield()
+    // The first keystroke's 300 ms are over; only the second one's wait is left.
+    #expect(rig.pipeline.clock.sleeperCount == 1)
     #expect(rig.ids() == ["2", "1"])
     rig.pipeline.clock.advance(by: .milliseconds(100))
     #expect(await rig.eventually { rig.ids() == ["1"] })
@@ -220,10 +221,13 @@ import Testing
     let rig = HistoryModelRig()
     await rig.add("a")
     await rig.start()
+    let witness = HistoryModelRig(pipeline: rig.pipeline)
+    await witness.start()
     rig.model.stop()
     await rig.add("b")
-    for _ in 0..<500 { await Task.yield() }
+    #expect(await witness.eventually { witness.ids().contains("b") })
     #expect(rig.ids() == ["a"])
+    witness.model.stop()
   }
 }
 

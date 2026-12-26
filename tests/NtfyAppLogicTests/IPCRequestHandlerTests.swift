@@ -85,6 +85,7 @@ import Testing
       Request(id: "1", command: .delete, delete: DeletePayload(topic: first.topic, id: first.id)))
     #expect(response.status == .success)
     #expect(response.result?.delete?.deleted == 1)
+    #expect(await rig.poster.removed == ["local/\(first.id)"])
     #expect(try await rig.history.newestMessages(5).map(\.id) == [stored[1].id])
     let again = await rig.send(
       Request(id: "2", command: .delete, delete: DeletePayload(topic: first.topic, id: first.id)))
