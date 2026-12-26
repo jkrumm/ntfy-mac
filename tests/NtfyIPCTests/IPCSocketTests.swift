@@ -296,7 +296,10 @@ extension IPCSocketTests {
   @Test func stopDoesNotWaitForAWedgedHandler() async throws {
     let directory = SocketDirectory()
     let (entries, entered) = AsyncStream<Void>.makeStream()
-    let server = IPCServer(path: directory.socket) { request in
+    // Far past the wait below, so only `stop` can end the connection in time.
+    var limits = IPCServer.Limits()
+    limits.handlerTimeout = .seconds(600)
+    let server = IPCServer(path: directory.socket, limits: limits) { request in
       entered.yield()
       await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
       return .success(id: request.id)
