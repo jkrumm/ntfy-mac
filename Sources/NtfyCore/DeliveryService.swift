@@ -95,6 +95,8 @@ public actor DeliveryService: Delivering {
   var queue: DeliveryQueue
   var timers = DeliveryTimers()
   var inFlight: InFlight?
+  /// How often `deliver` queued each notification, so a suspended `retire` sees a newer version.
+  private var deliveries: [String: Int] = [:]
   var drainTask: Task<Void, Never>?
   var reminderTask: Task<Void, Never>?
   var meetingTask: Task<Void, Never>?
@@ -194,6 +196,7 @@ public actor DeliveryService: Delivering {
   public func deliver(_ message: NtfyMessage) {
     guard !stopped, !isPending(MessageRef(topic: message.topic, id: message.id)) else { return }
     dropSuperseded(by: message)
+    deliveries[message.notificationIdentifier, default: 0] += 1
     queue.enqueue(.message(message, repeatsLeft: nil))
     startDraining()
   }
@@ -251,20 +254,21 @@ public actor DeliveryService: Delivering {
   /// Only the newest version of its sequence does: a newer one, in this batch or live meanwhile,
   /// is delivered itself. With the history unreadable the earlier notification stays.
   private func retire(replacedBy unshown: [NtfyMessage]) async {
-    var identifiers: [String] = []
     for message in unshown {
+      let identifier = message.notificationIdentifier
+      let delivered = deliveries[identifier]
       do throws(NtfyError) {
         guard try await inbox.message(topic: message.topic, id: message.id) != nil else { continue }
       } catch {
         log("history not read, keeping the earlier notification: \(error)")
         continue
       }
-      // Right after the read, so nothing newer slips in between.
-      forget(identifier: message.notificationIdentifier)
-      owedWhileAway.remove(message.notificationIdentifier)
-      identifiers.append(message.notificationIdentifier)
+      // The read suspends: a newer version delivered meanwhile keeps its notification.
+      guard deliveries[identifier] == delivered else { continue }
+      forget(identifier: identifier)
+      owedWhileAway.remove(identifier)
+      await poster.remove(identifiers: [identifier])
     }
-    await poster.remove(identifiers: identifiers)
   }
 
   /// The messages that are not already pending, split by whether the topic settings suppress

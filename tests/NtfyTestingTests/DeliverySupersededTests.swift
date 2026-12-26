@@ -62,6 +62,22 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func aNewerVersionDeliveredDuringTheHistoryReadStays() async throws {
+    let rig = DeliveryRig(config: Self.config)
+    let old = rig.message("v1", sequence: "s", age: 2 * 3600)
+    try await rig.history.append(old)
+    let newer = rig.message("v2", priority: 5, sequence: "s")
+    let service = rig.service
+    await rig.history.setBeforeMessage { id in
+      if id == "v1" { await service.deliver(newer) }
+    }
+    await rig.service.announceMissed([old])
+    #expect(await rig.waitForPosts(1))
+    #expect(await rig.poster.postedIDs.first == "v2")
+    #expect(await rig.poster.removed.isEmpty)
+    await rig.service.shutdown()
+  }
+
   @Test func aReplayedBatchRemovesNothing() async throws {
     let rig = try await showUrgent()
     let ingest = MessageIngest(
