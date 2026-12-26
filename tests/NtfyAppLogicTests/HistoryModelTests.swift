@@ -102,6 +102,8 @@ import Testing
     rig.pipeline.clock.advance(by: .milliseconds(200))
     // The first keystroke's 300 ms are over; only the second one's wait is left.
     #expect(rig.pipeline.clock.sleeperCount == 1)
+    // A stale search that did wake gets a turn to show itself.
+    for _ in 0..<500 { await Task.yield() }
     #expect(rig.ids() == ["2", "1"])
     rig.pipeline.clock.advance(by: .milliseconds(100))
     #expect(await rig.eventually { rig.ids() == ["1"] })
@@ -226,6 +228,7 @@ import Testing
     rig.model.stop()
     await rig.add("b")
     #expect(await witness.eventually { witness.ids().contains("b") })
+    for _ in 0..<500 { await Task.yield() }
     #expect(rig.ids() == ["a"])
     witness.model.stop()
   }
