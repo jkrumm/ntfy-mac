@@ -1,7 +1,9 @@
 title: "One message format and one topic rule serve the app and the command line"
 kind: chore
 prio: 0
-after: [sw-ntfy-formula-gone]
+after: [ sw-ntfy-formula-gone ]
+issue: 11766
+outcome: done
 facts:
   why: |-
     The JSON export of the app and ls --json write the same fields from two hand-written types that no test compares. The rule for a topic name and its message are copied over the commands.
