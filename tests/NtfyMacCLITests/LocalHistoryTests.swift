@@ -35,6 +35,11 @@ import Testing
     var rig = try await rig(configured: false)
     rig.variables["NTFY_URL"] = CLIRig.serverURL
     #expect(await rig.run("ls", "--json").stdout.contains("\"l1\""))
+    let report = try await rig.run("status", "--json").json()
+    #expect(report["configured"] as? Bool == false)
+    #expect(report["server"] as? String == CLIRig.serverURL)
+    #expect((report["history"] as? [String: Any])?["total"] as? Int == 1)
+    #expect(await rig.run("status").stdout.contains("not configured: no token"))
   }
 
   @Test(arguments: [true, false])
@@ -47,6 +52,8 @@ import Testing
       await rig.secrets.setToken("tk_keychain")
     }
     #expect(await rig.run("ls", "--json").stdout == "[]\n")
+    let report = try await rig.run("status", "--json").json()
+    #expect(report["configured"] as? Bool == true)
   }
 
   @Test func withAnAddressTheLocalMessagesStayOut() async throws {
