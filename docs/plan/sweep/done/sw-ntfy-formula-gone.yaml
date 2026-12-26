@@ -1,7 +1,9 @@
 title: "The update path of the old Homebrew formula goes"
 kind: chore
 prio: 0
-after: [sw-ntfy-cli-truth, sw-ntfy-release-tools]
+after: [ sw-ntfy-cli-truth, sw-ntfy-release-tools ]
+issue: 11400
+outcome: done
 facts:
   why: |-
     No formula has been published since 2.1.0; a copy from it runs its own old program. The branch that updates such a copy, with its lookup on GitHub, can never run in a build of this tree.
