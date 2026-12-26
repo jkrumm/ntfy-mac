@@ -43,19 +43,11 @@ struct NotifyCommand: CLICommand {
     guard let message, !message.isEmpty else {
       throw ValidationError("-m / --message is required (or --json with a payload on stdin).")
     }
-    if let priority, !Priority.range.contains(priority) {
-      throw ValidationError("Priority must be 1-5 (got \(priority)).")
-    }
+    if let priority { try validatePriority(priority, label: "Priority") }
     if let dismissAfter, !dismissAfter.isFinite || dismissAfter < 0 {
       throw ValidationError("-d / --dismiss-after must be a number of seconds, 0 or more.")
     }
-    if let url {
-      do {
-        _ = try NotifyInput.clickURL(url)
-      } catch let failure as CLIFailure {
-        throw ValidationError(failure.message)
-      }
-    }
+    if let url { try validateClickURL(url) }
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {

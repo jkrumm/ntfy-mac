@@ -18,9 +18,7 @@ struct ReadCommand: CLICommand {
   @OptionGroup var output: OutputOptions
 
   func validate() throws {
-    guard TopicResolver.isValid(topic) else {
-      throw ValidationError("Invalid topic name \"\(topic)\": use 1-64 letters, digits, - or _.")
-    }
+    try validateTopic(topic)
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
@@ -68,9 +66,7 @@ struct AckCommand: CLICommand {
       }
       guard onlyTopic == nil else { throw ValidationError("--topic only goes with --all.") }
     }
-    if let name = topic ?? onlyTopic, !TopicResolver.isValid(name) {
-      throw ValidationError("Invalid topic name \"\(name)\": use 1-64 letters, digits, - or _.")
-    }
+    if let name = topic ?? onlyTopic { try validateTopic(name) }
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {

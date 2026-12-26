@@ -14,15 +14,7 @@ extension Priority {
     }
   }
 
-  var name: String {
-    switch rawValue {
-    case 5: "Urgent"
-    case 4: "High"
-    case 3: "Default"
-    case 2: "Low"
-    default: "Min"
-    }
-  }
+  var name: String { label.capitalized }
 
   var tint: Color {
     switch rawValue {

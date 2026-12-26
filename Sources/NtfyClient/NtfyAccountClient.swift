@@ -64,11 +64,6 @@ public struct NtfyAccountClient: TopicSource {
   private func isOurs(_ subscription: AccountSubscription) -> Bool {
     guard let raw = subscription.baseURL else { return true }
     guard let url = URL(string: raw) else { return false }
-    return Self.origin(url) == Self.origin(base)
-  }
-
-  private static func origin(_ url: URL) -> [String?] {
-    let scheme = url.scheme?.lowercased()
-    return [scheme, url.host()?.lowercased(), String(url.port ?? (scheme == "https" ? 443 : 80))]
+    return ServerResponse.sameOrigin(url, base)
   }
 }

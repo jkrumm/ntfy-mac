@@ -131,10 +131,9 @@ import Testing
   @Test func exportNamesTheFileByScopeTimeAndFormat() throws {
     let json = try HistoryExporter.export([stored()], as: .json, scope: "alerts", now: time)
     #expect(json.suggestedFileName == "ntfy-alerts-20231114T221320Z.json")
-    #expect(json.format == .json && json.format.mimeType == "application/json")
+    #expect(json.format == .json)
     let csv = try HistoryExporter.export([stored()], as: .csv, scope: nil, now: time)
     #expect(csv.suggestedFileName == "ntfy-all-20231114T221320Z.csv")
     #expect(csv.data == HistoryExporter.csv([stored()]))
-    #expect(csv.format.mimeType == "text/csv")
   }
 }

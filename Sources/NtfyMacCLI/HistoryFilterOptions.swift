@@ -20,12 +20,8 @@ struct HistoryFilterOptions: ParsableArguments {
   var limit: Int = Self.defaultLimit
 
   func validate() throws {
-    if let topic, !TopicResolver.isValid(topic) {
-      throw ValidationError("Invalid topic name \"\(topic)\": use 1-64 letters, digits, - or _.")
-    }
-    if let minPriority, !Priority.range.contains(minPriority) {
-      throw ValidationError("--min-priority must be 1-5 (got \(minPriority)).")
-    }
+    if let topic { try validateTopic(topic) }
+    if let minPriority { try validatePriority(minPriority, label: "--min-priority") }
     if let since, TimePoint.parse(since, now: Date()) == nil {
       throw ValidationError(
         "--since must be a duration like 30m, 2h, 1d or an ISO 8601 time (got \(since)).")
@@ -39,24 +35,14 @@ struct HistoryFilterOptions: ParsableArguments {
     HistoryQuery(
       topic: topic, unreadOnly: unread, text: text,
       minPriority: minPriority.flatMap(Priority.init(rawValue:)),
-      since: since.flatMap { TimePoint.parse($0, now: now) }, limit: limit)
+      since: since.flatMap { TimePoint.parse($0, now: now) }, limit: limit,
+      unacknowledgedFrom: unacked ? Priority.min : nil)
   }
 
-  /// Newest first. `--unacked` is not a store filter, so it is applied page by page.
+  /// Newest first.
   func fetch(
     _ inbox: any HistoryInbox, text: String? = nil, now: Date
   ) async throws(NtfyError) -> [StoredMessage] {
-    var query = query(text: text, now: now)
-    guard unacked else { return try await inbox.entries(query) }
-    let wanted = query.limit
-    query.limit = 200
-    var result: [StoredMessage] = []
-    while result.count < wanted {
-      let page = try await inbox.entries(query)
-      result += page.filter { !$0.isAcknowledged }
-      if page.count < query.limit { break }
-      query.offset += query.limit
-    }
-    return Array(result.prefix(wanted))
+    try await inbox.entries(query(text: text, now: now))
   }
 }
