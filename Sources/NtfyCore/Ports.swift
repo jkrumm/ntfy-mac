@@ -131,7 +131,7 @@ public protocol HistoryInbox: Sendable {
   /// Newest first.
   func entries(_ query: HistoryQuery) async throws(NtfyError) -> [StoredMessage]
 
-  /// One visible message by its key, nil when unknown or withdrawn. Callbacks from outside the
+  /// One visible message by its key, nil when unknown, withdrawn or superseded. Callbacks from outside the
   /// process (a notification click) go through this, never through ids they carry.
   func message(topic: String, id: String) async throws(NtfyError) -> StoredMessage?
 
