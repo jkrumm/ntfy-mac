@@ -1,0 +1,3 @@
+kind: Fixed
+body: The command line now shows local messages when a server URL is set without a token.
+time: 2026-12-26T06:28:33.330869+01:00

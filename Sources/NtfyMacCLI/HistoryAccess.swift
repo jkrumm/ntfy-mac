@@ -42,22 +42,38 @@ extension CLIEnvironment {
   }
 
   /// The configured address: the file, then `NTFY_URL`, as the app resolves it.
-  private func serverAddress() async throws(NtfyError) -> String? {
-    let stored = try await historyConfig().url
-    return [stored, serverVariable].compactMap { $0 }.first { !$0.isEmpty }
+  private func serverAddress(in config: Config) -> String? {
+    [config.url, serverVariable].compactMap { $0 }.first { !$0.isEmpty }
   }
 
   /// The origin of the configured server. Nil when no usable URL is configured.
   func configuredServer() async throws(NtfyError) -> String? {
-    guard let raw = try await serverAddress() else { return nil }
+    guard let raw = serverAddress(in: try await historyConfig()) else { return nil }
     return Self.origin(of: raw)
   }
 
   /// The key the history rows are stored under: the configured origin, or the app's local one
-  /// when there is no address. Nil when the address is unusable.
+  /// while the app counts as not configured. Nil when the address is unusable.
   func historyServer() async throws(NtfyError) -> String? {
-    guard let raw = try await serverAddress() else { return ServerOrigin.local }
+    let stored = try await historyConfig()
+    guard let raw = serverAddress(in: stored), await !isNotConfigured(stored) else {
+      return ServerOrigin.local
+    }
     return Self.origin(of: raw)
+  }
+
+  /// The app's own rule (`ConfigResolver`). An unreadable Keychain or an unusable value is not
+  /// "not configured": the history then stays with the address, which over SSH (locked Keychain)
+  /// is where a set-up app stores.
+  private func isNotConfigured(_ config: Config) async -> Bool {
+    do {
+      let resolution = try ConfigResolver.resolve(
+        config: config, keychainToken: try await secrets.token(),
+        environment: ConfigEnvironment(variables))
+      return resolution == .notConfigured
+    } catch {
+      return false
+    }
   }
 
   private static func origin(of raw: String) -> String? {

@@ -30,6 +30,25 @@ import Testing
     #expect((report["history"] as? [String: Any])?["total"] as? Int == 1)
   }
 
+  /// The app counts a URL without a token as not configured and stores under `local`.
+  @Test func withAnAddressButNoTokenTheLocalMessagesAreListed() async throws {
+    var rig = try await rig(configured: false)
+    rig.variables["NTFY_URL"] = CLIRig.serverURL
+    #expect(await rig.run("ls", "--json").stdout.contains("\"l1\""))
+  }
+
+  @Test(arguments: [true, false])
+  func aTokenKeepsTheLocalMessagesOut(fromEnvironment: Bool) async throws {
+    var rig = try await rig(configured: false)
+    rig.variables["NTFY_URL"] = CLIRig.serverURL
+    if fromEnvironment {
+      rig.variables["NTFY_TOKEN"] = "tk_env"
+    } else {
+      await rig.secrets.setToken("tk_keychain")
+    }
+    #expect(await rig.run("ls", "--json").stdout == "[]\n")
+  }
+
   @Test func withAnAddressTheLocalMessagesStayOut() async throws {
     let rig = try await rig(configured: true)
     #expect(await rig.run("ls", "--json").stdout == "[]\n")
