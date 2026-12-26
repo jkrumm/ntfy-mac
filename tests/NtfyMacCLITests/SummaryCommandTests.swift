@@ -230,6 +230,16 @@ import Testing
     #expect(await rig.summaryKeys.token() == nil)
   }
 
+  @Test func clearWithNoStoredKeySaysSo() async throws {
+    let rig = CLIRig()
+    let result = await rig.run("config", "summary-key", "clear")
+    #expect(result.exit == .success, "\(result.stderr)")
+    #expect(result.stdout.contains("No key was stored."))
+    #expect(!result.stdout.contains("Key removed."))
+    let document = try await rig.run("config", "summary-key", "clear", "--json").json()
+    #expect(document["stored"] as? Bool == false)
+  }
+
   @Test func theEnvironmentKeyWinsOverTheKeychainForARun() async throws {
     let base = InMemorySecretStore(token: "stored")
     let store = EnvironmentSecretStore(override: "from-env", base: base)

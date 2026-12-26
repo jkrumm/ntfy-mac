@@ -173,8 +173,9 @@ struct SummaryKeyClear: CLICommand {
   @OptionGroup var output: OutputOptions
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
-    try await environment.summaryKeys.deleteToken()
-    out.result(SummaryKeyReport(stored: false), text: "Key removed.")
+    let removed = try await environment.summaryKeys.deleteToken()
+    out.result(
+      SummaryKeyReport(stored: false), text: removed ? "Key removed." : "No key was stored.")
   }
 }
 
