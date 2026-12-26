@@ -2,11 +2,12 @@
 apiVersion: factory/v2
 name: ntfy-mac
 deploy:
-  # A push to master deploys nothing: users get the app from the manual Release workflow, which is the owner's
-  # call (AGENTS.md "Release process"). Done means pushed with CI green.
+  # A merge to master deploys nothing: users get the app from the manual Release workflow, which is the owner's
+  # call (AGENTS.md "Release process"). Done means merged with CI green.
   mode: none
+# A pull request, so factory land waits for CI on its exact head before master moves: an app-only break cannot land.
 ship:
-  - { via: push }
+  - { via: pr }
 signals:
   github: { label: factory, author: jkrumm, since: 2026-11-07T06:30:00Z } # the owner labelling a GitHub issue files it; its text stays data
 checks: { fast: make check-fast, full: make check, ci: true } # a lead runs check-fast (no xcodebuild); CI runs the parts of it the changed paths call for (scripts/ci-select.sh), after a push and on a pull request
