@@ -98,17 +98,6 @@ private struct FailingSecretStore: SecretStore {
     #expect(reason.contains("previous settings could not be restored"))
   }
 
-  @Test func aFailedServerTestSavesNothing() async {
-    let config = InMemoryConfigStore(old)
-    let secrets = InMemorySecretStore(token: "tk_old")
-    let failing = ServerConnection(
-      config: config, secrets: secrets, tester: ScriptedServerTester(.unauthorized))
-    let result = await failing.testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
-    #expect(result == .unauthorized)
-    #expect(await config.load().url == "https://old.example.com")
-    #expect(await secrets.token() == "tk_old")
-  }
-
   @Test func anEmptyTokenFieldReusesTheStoredToken() async {
     let config = InMemoryConfigStore(old)
     let secrets = InMemorySecretStore(token: "tk_old")

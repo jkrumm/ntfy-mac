@@ -15,11 +15,7 @@ import Testing
 
   /// Polls in real time: yielding a fixed number of times proves nothing on a busy pool.
   private func eventually(_ condition: () async -> Bool) async -> Bool {
-    let deadline = ContinuousClock.now.advanced(by: .seconds(30))
-    while !(await condition()), ContinuousClock.now < deadline {
-      try? await Task.sleep(for: .milliseconds(2))
-    }
-    return await condition()
+    await NtfyTesting.eventually(condition)
   }
 
   private func withButtons(id: String = "abc12345") -> NotificationContent {

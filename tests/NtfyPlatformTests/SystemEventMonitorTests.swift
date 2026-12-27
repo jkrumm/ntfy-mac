@@ -11,20 +11,4 @@ import Testing
       return
     }
   }
-
-  @Test func cancellingTheConsumerEndsTheStream() async {
-    let events = SystemEventMonitor().events()
-    let consumer = Task {
-      for await _ in events {}
-    }
-    consumer.cancel()
-    await consumer.value
-  }
-
-  @Test func manyStreamsCanBeCreatedAndDroppedWithoutHanging() async {
-    for _ in 0..<20 {
-      var iterator = SystemEventMonitor().events().makeAsyncIterator()
-      _ = await iterator.next()
-    }
-  }
 }

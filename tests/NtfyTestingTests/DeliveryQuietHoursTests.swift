@@ -125,7 +125,9 @@ import Testing
     #expect(await rig.poster.attempts == 0)
     await rig.advance(rig.untilMorning + 3601)
     #expect(await rig.waitForPosts(1))
-    await rig.nextSlot()
+    // The re-alert of the urgent one, and the drain waiting for its slot.
+    #expect(await rig.waitForSleepers(2))
+    await rig.advance(1.5)
     #expect(await rig.eventually { await rig.poster.summaries.count == 1 })
     #expect(await rig.poster.summaries.first?.count == 1)
     #expect(await rig.poster.postedIDs == ["urgent"])

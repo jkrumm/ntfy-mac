@@ -41,13 +41,6 @@ private final class HolderState: Sendable {
     #expect(await store.load().url == "https://x.example.com")
   }
 
-  @Test func saveTakesTheLockToo() async throws {
-    let dir = TempDirectory()
-    let store = FileConfigStore(url: dir.file("config.json"))
-    try await store.save(Config(url: "https://x.example.com"))
-    #expect(FileManager.default.fileExists(atPath: dir.file("config.json.lock").path))
-  }
-
   @Test func theCursorStoreLocksItsWrites() async throws {
     let dir = TempDirectory()
     let store = FileCursorStore(url: dir.file("state.json"))

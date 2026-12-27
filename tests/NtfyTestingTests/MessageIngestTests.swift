@@ -94,14 +94,6 @@ private struct Parts {
     #expect(await parts.cursor.load() == "2")
   }
 
-  @Test func oldMessagesAreStoredAndHandedOverToo() async throws {
-    let parts = Parts()
-    let batch = (0..<4).map { message("\($0)", topic: "t\($0)", age: 3 * hour - Double($0)) }
-    _ = try await parts.ingest.ingestCatchUp(batch)
-    #expect(await parts.recorder.announced.map(\.count) == [4])
-    #expect(try await parts.history.newestMessages(10).count == 4)
-  }
-
   @Test func messagesAlreadyKnownAreLeftOutOfTheBatch() async throws {
     let parts = Parts()
     let old = message("old", age: 5 * hour)

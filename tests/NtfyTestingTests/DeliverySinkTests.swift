@@ -74,10 +74,6 @@ import Testing
 
 extension RecordingNotificationPoster {
   fileprivate func waitForPost(count: Int) async -> Bool {
-    for _ in 0..<200_000 {
-      if posted.count >= count { return true }
-      await Task.yield()
-    }
-    return false
+    await eventually { posted.count >= count }
   }
 }

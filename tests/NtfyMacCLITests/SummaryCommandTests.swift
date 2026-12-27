@@ -186,6 +186,9 @@ import Testing
     #expect(await rig.summaryKeys.token() == "sk-secret")
     #expect(!result.stdout.contains("sk-secret"))
     #expect(await rig.secrets.token() == "tk_secret")
+    let file = try #require(
+      String(bytes: try await rig.config.load().serialized(), encoding: .utf8))
+    #expect(!file.contains("sk-secret"))
     let status = try await rig.run("config", "summary-key", "--json").json()
     #expect(status["stored"] as? Bool == true)
   }

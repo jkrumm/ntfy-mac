@@ -79,7 +79,7 @@ import Testing
     try await rig.receive("a")
     for attempts in 1...3 {
       #expect(await rig.waitForAttempts(attempts))
-      await rig.nextSlot()
+      if attempts < 3 { await rig.nextSlot() }
     }
     await rig.settle()
     #expect(await rig.poster.attempts == 3)

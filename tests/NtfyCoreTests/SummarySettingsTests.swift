@@ -53,13 +53,6 @@ import Testing
     #expect(settings.minMessages == 1)
   }
 
-  @Test func theKeyIsNeverInTheFile() throws {
-    var config = Config()
-    config.summary = SummarySettings(enabled: true, endpoint: "https://x.example.com")
-    let text = try #require(String(bytes: config.serialized(), encoding: .utf8))
-    #expect(!text.contains("key"))
-  }
-
   @Test(arguments: [
     ("https://api.anthropic.com", "https://api.anthropic.com"),
     ("https://api.anthropic.com/", "https://api.anthropic.com"),

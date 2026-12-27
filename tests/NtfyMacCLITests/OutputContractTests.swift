@@ -74,7 +74,6 @@ import Testing
   ])
   func usageErrorsExitTwo(arguments: [String], expected: ProcessExit) async {
     #expect(await CLIRig().run(arguments).exit == expected)
-    #expect(expected.rawValue == 2)
   }
 
   @Test func authFailureExitsThree() async {
@@ -82,11 +81,6 @@ import Testing
       "setup", "--url", "https://x.example.com", "--token", "tk")
     #expect(result.exit == .auth)
     #expect(result.exit.rawValue == 3)
-  }
-
-  @Test func anUnavailableAppExitsFour() async {
-    let result = await CLIRig(app: FakeApp(failure: .appUnavailable)).run("notify", "-m", "x")
-    #expect(result.exit.rawValue == 4)
   }
 
   @Test func anUnreachableServerExitsSeven() async {

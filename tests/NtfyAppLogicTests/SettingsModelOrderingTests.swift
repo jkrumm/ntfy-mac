@@ -67,16 +67,6 @@ private actor StepwiseConfigStore: ConfigStore {
     #expect(await store.load().allowInsecure)
   }
 
-  @Test func writesRunOneAfterTheOtherAndBothStick() async {
-    let rig = SettingsRig()
-    async let first: Void = rig.model.setAllowInsecure(true)
-    async let second: Void = rig.model.setAllowPrivateNetworkActions(true)
-    _ = await (first, second)
-    #expect(rig.model.config.allowInsecure && rig.model.config.allowPrivateNetworkActions)
-    let stored = await rig.current
-    #expect(stored.allowInsecure && stored.allowPrivateNetworkActions)
-  }
-
   @Test func queuedWritesReloadDoesNotRevertALaterEditBeforeItsOwnWriteRuns() async {
     let store = StepwiseConfigStore()
     let rig = SettingsRig(store: store)

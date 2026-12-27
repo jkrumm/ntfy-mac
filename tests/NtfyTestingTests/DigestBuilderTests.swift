@@ -1,6 +1,7 @@
 import Foundation
 import NtfyCore
 import NtfyTesting
+import Synchronization
 import Testing
 
 private let now = Date(timeIntervalSince1970: 1_700_000_000)
@@ -127,22 +128,17 @@ private final class LogBox: @unchecked Sendable {
 /// The digest builds a summarizer only for a configuration that can use one, so a disabled digest
 /// or a missing endpoint or key sends nothing anywhere.
 @Suite struct SummarizerProviderTests {
-  private actor Made {
-    var calls: [[String]] = []
-    func record(_ call: [String]) { calls.append(call) }
+  private final class Made: Sendable {
+    let calls = Mutex<[[String]]>([])
   }
 
   private func provider(key: String?, made: Made) -> SummarizerProvider {
     SummarizerProvider(
       keys: InMemorySecretStore(token: key),
       make: { endpoint, key, model, insecure in
-        Task { await made.record([endpoint, key, model, String(insecure)]) }
+        made.calls.withLock { $0.append([endpoint, key, model, String(insecure)]) }
         return ScriptedSummarizer()
       })
-  }
-
-  private func settle() async {
-    for _ in 0..<50 { await Task.yield() }
   }
 
   @Test func aDisabledDigestBuildsNothing() async {
@@ -150,8 +146,7 @@ private final class LogBox: @unchecked Sendable {
     var config = Config()
     config.summary = SummarySettings(enabled: false, endpoint: "https://x.example.com")
     #expect(await provider(key: "k", made: made).summarizer(for: config) == nil)
-    await settle()
-    #expect(await made.calls.isEmpty)
+    #expect(made.calls.withLock { $0 }.isEmpty)
   }
 
   @Test func anEnabledDigestWithoutAnEndpointBuildsNothing() async {
@@ -159,8 +154,7 @@ private final class LogBox: @unchecked Sendable {
     var config = Config()
     config.summary.enabled = true
     #expect(await provider(key: "k", made: made).summarizer(for: config) == nil)
-    await settle()
-    #expect(await made.calls.isEmpty)
+    #expect(made.calls.withLock { $0 }.isEmpty)
   }
 
   @Test func withoutAKeyNothingIsBuilt() async {
@@ -169,8 +163,7 @@ private final class LogBox: @unchecked Sendable {
     config.summary = SummarySettings(enabled: true, endpoint: "https://x.example.com")
     #expect(await provider(key: nil, made: made).summarizer(for: config) == nil)
     #expect(await provider(key: "", made: made).summarizer(for: config) == nil)
-    await settle()
-    #expect(await made.calls.isEmpty)
+    #expect(made.calls.withLock { $0 }.isEmpty)
   }
 
   @Test func aConfiguredDigestGetsItsEndpointKeyAndModel() async {
@@ -179,7 +172,7 @@ private final class LogBox: @unchecked Sendable {
     config.summary = SummarySettings(
       enabled: true, endpoint: "https://gw.example.com/anthropic", model: "haiku")
     #expect(await provider(key: "door", made: made).summarizer(for: config) != nil)
-    await settle()
-    #expect(await made.calls == [["https://gw.example.com/anthropic", "door", "haiku", "true"]])
+    #expect(
+      made.calls.withLock { $0 } == [["https://gw.example.com/anthropic", "door", "haiku", "true"]])
   }
 }

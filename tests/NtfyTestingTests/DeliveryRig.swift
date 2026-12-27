@@ -2,8 +2,8 @@ import Foundation
 import NtfyCore
 import NtfyTesting
 
-/// A delivery service wired to fakes, with helpers that wait deterministically: no real
-/// sleeping, only bounded yield loops and a hand-driven clock.
+/// A delivery service wired to fakes, with a hand-driven clock and helpers that wait for it,
+/// up to a wall-clock deadline.
 struct DeliveryRig {
   let clock = FakeClock()
   let poster: RecordingNotificationPoster
@@ -60,11 +60,7 @@ struct DeliveryRig {
   // MARK: Waiting
 
   func eventually(_ condition: () async -> Bool) async -> Bool {
-    for _ in 0..<200_000 {
-      if await condition() { return true }
-      await Task.yield()
-    }
-    return false
+    await NtfyTesting.eventually(condition)
   }
 
   /// Lets every runnable task run; for asserting that nothing more happens.

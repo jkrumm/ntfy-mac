@@ -40,10 +40,6 @@ struct HandlerRig {
   }
 
   func waitForPosts(_ count: Int) async -> Bool {
-    for _ in 0..<200_000 {
-      if await poster.posted.count >= count { return true }
-      await Task.yield()
-    }
-    return false
+    await eventually { await poster.posted.count >= count }
   }
 }

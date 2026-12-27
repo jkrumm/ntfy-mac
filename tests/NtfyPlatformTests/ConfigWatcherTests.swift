@@ -1,5 +1,6 @@
 import Foundation
 import NtfyCore
+import NtfyTesting
 import Testing
 
 @testable import NtfyPlatform
@@ -44,16 +45,11 @@ private struct Watch {
   }
 }
 
-/// Polls `condition` every 20 ms; false once `cap` has passed.
+/// Polls `condition`; false once `cap` has passed.
 private func eventually(
   within cap: Duration = .seconds(10), _ condition: () async -> Bool
 ) async -> Bool {
-  let deadline = ContinuousClock.now + cap
-  while ContinuousClock.now < deadline {
-    if await condition() { return true }
-    try? await Task.sleep(for: .milliseconds(20))
-  }
-  return await condition()
+  await NtfyTesting.eventually(timeout: cap, condition)
 }
 
 @Suite(.serialized) struct ConfigWatcherTests {

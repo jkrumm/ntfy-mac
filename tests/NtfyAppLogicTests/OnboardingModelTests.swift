@@ -165,12 +165,7 @@ private struct OnboardingRig {
     let rig = OnboardingRig(permission: .allowed)
     await rig.model.permission.sendTestNotification()
     #expect(rig.model.permission.testState == .sent)
-    var posted = 0
-    for _ in 0..<2000 where posted == 0 {
-      posted = await rig.pipeline.poster.posted.count
-      await Task.yield()
-    }
-    #expect(posted == 1)
+    #expect(await eventually { await rig.pipeline.poster.posted.count == 1 })
   }
 
   @Test func aTestNotificationWithoutAPipelineSaysSo() async {
