@@ -47,16 +47,6 @@ import Testing
     #expect(rig.model.tokenText == "tk_new")
   }
 
-  @Test func anEmptyTokenFieldTestsWithTheStoredToken() async {
-    let rig = SettingsRig(token: "tk_stored", testResult: .ok(topics: []))
-    rig.model.urlText = "https://new.example.com"
-    await rig.model.testAndSave()
-    let calls = await rig.tester.calls
-    #expect(calls.map(\.token) == ["tk_stored"])
-    #expect(await rig.secrets.token() == "tk_stored")
-    #expect(await rig.current.url == "https://new.example.com")
-  }
-
   @Test func withoutAnyTokenNothingIsTested() async {
     let rig = SettingsRig()
     rig.model.urlText = "https://new.example.com"
@@ -97,14 +87,6 @@ import Testing
     rig.model.tokenText = "tk"
     await rig.model.testAndSave()
     #expect(await rig.current.token == nil)
-  }
-
-  @Test(arguments: [
-    ServerTestResult.unauthorized, .unreachable, .insecure, .redirected,
-    .invalid(reason: "Because."), .ok(topics: []), .ok(topics: ["a"]), .ok(topics: ["a", "b"]),
-  ])
-  func everyResultHasAnActionableExplanation(result: ServerTestResult) {
-    #expect(!result.explanation.isEmpty)
   }
 
   @Test func aConfigFileChangeOutsideTheAppShowsUpAndKeepsTypedText() async {

@@ -107,8 +107,7 @@ import Testing
     try await rig.receive("v2", sequence: "s")
     await rig.nextSlot()
     #expect(await rig.waitForPosts(2))
-    await rig.nextSlot()
-    await rig.settle()
+    await rig.advance(1.5)
     #expect(await rig.poster.postedIDs == ["blocker", "v2"])
     await rig.service.shutdown()
   }
@@ -148,8 +147,7 @@ import Testing
     await rig.service.deliver(message)
     await rig.nextSlot()
     #expect(await rig.waitForPosts(2))
-    await rig.nextSlot()
-    await rig.settle()
+    await rig.advance(1.5)
     #expect(await rig.poster.postedIDs == ["blocker", "queued"])
     await rig.service.shutdown()
   }
@@ -190,11 +188,7 @@ private actor GatedPoster: NotificationPoster {
   }
 
   private func waitForArrivals(_ count: Int, _ poster: GatedPoster) async -> Bool {
-    for _ in 0..<200_000 {
-      if await poster.arrivals >= count { return true }
-      await Task.yield()
-    }
-    return false
+    await eventually { await poster.arrivals >= count }
   }
 
   @Test func aWithdrawalDuringThePostRemovesTheNotificationOnceItIsShown() async throws {
@@ -209,7 +203,7 @@ private actor GatedPoster: NotificationPoster {
 
     await service.withdraw(topic: "t", sequenceID: "s")
     await poster.release()
-    for _ in 0..<200_000 where await poster.removed.count < 2 { await Task.yield() }
+    #expect(await eventually { await poster.removed.count >= 2 })
     #expect(await poster.removed == ["t/s", "t/s"])
     #expect(clock.sleeperCount == 0)
     await service.shutdown()

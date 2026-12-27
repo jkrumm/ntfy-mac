@@ -18,11 +18,7 @@ import Testing
   }
 
   private func eventually(_ condition: () async -> Bool) async -> Bool {
-    for _ in 0..<200_000 {
-      if await condition() { return true }
-      await Task.yield()
-    }
-    return false
+    await NtfyTesting.eventually(condition)
   }
 
   private func settle() async {
@@ -50,8 +46,10 @@ import Testing
 
   /// The debounce has passed and the reading it triggered was taken.
   private func debounced(reads: Int) async {
+    // The poll timer and the debounce: advancing before both are armed would not fire it.
+    #expect(await eventually { clock.sleeperCount == 2 })
     await advance(0.5)
-    _ = await eventually { source.snapshotCount == reads }
+    #expect(await eventually { source.snapshotCount == reads })
     await settle()
   }
 

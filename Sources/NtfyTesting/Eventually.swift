@@ -1,4 +1,4 @@
-/// Polls `condition` between short sleeps until it holds or `timeout` of wall-clock time has passed;
+/// Polls `condition` until it holds or `timeout` of wall-clock time has passed;
 /// the result says which. The deadline is generous, so a starved runner does not fail a test, and
 /// a test that waits for something that never comes fails instead of hanging. Runs on the
 /// caller's actor, so a main-actor condition can read main-actor state.
@@ -7,11 +7,18 @@ public func eventually(
   _ condition: () async -> Bool
 ) async -> Bool {
   let deadline = ContinuousClock.now + timeout
+  var yields = 1_000
   while ContinuousClock.now < deadline {
     if await condition() { return true }
-    // A sleep, not a yield: spinning holds a cooperative-pool thread for the whole timeout. On a
-    // 3-core runner that starved every dispatch queue and stalled the test process.
-    try? await Task.sleep(for: .milliseconds(1))
+    // Yields first, so what only needs a turn is seen at once. Then sleeps: spinning holds a
+    // cooperative-pool thread for the whole timeout, and on a 3-core runner that starved every
+    // dispatch queue and stalled the test process.
+    if yields > 0 {
+      yields -= 1
+      await Task.yield()
+    } else {
+      try? await Task.sleep(for: .milliseconds(1))
+    }
   }
   return await condition()
 }

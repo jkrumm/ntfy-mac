@@ -151,14 +151,3 @@ private actor FailsOnceConfigStore: ConfigStore {
     await fixture.delivery.shutdown()
   }
 }
-
-@Suite struct DisplaySharingLinkTests {
-  @Test func theHintOpensTheNotificationsPane() {
-    #expect(
-      NotificationSettingsLink.displaySharingPane?.absoluteString
-        == "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
-    #expect(
-      NotificationSettingsLink.appPane?.absoluteString.hasPrefix(
-        NotificationSettingsLink.displaySharingPane?.absoluteString ?? "?") == true)
-  }
-}

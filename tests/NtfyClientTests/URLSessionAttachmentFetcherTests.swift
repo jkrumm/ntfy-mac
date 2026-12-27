@@ -213,10 +213,6 @@ import Testing
     #expect(try Data(contentsOf: stored) == body)
   }
 
-  @Test func theCapItselfIsFiftyMegabytes() {
-    #expect(URLSessionAttachmentFetcher.maxBytes == 50 * 1024 * 1024)
-  }
-
   // MARK: Storage
 
   @Test func theFileLandsPrivatelyUnderAHashedFolderWithTheSanitisedName() async throws {

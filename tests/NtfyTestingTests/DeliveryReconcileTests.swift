@@ -61,8 +61,7 @@ private let hour: TimeInterval = 3600
     await rig.service.reconcile()
     await rig.nextSlot()
     #expect(await rig.waitForPosts(2))
-    await rig.nextSlot()
-    await rig.settle()
+    await rig.advance(1.5)
     #expect(await rig.poster.postedIDs == ["blocker", "queued"])
     await rig.service.shutdown()
   }
@@ -208,7 +207,7 @@ private let hour: TimeInterval = 3600
     await rig.service.reconcile()
     for attempts in 1...3 {
       #expect(await rig.waitForAttempts(attempts))
-      await rig.nextSlot()
+      if attempts < 3 { await rig.nextSlot() }
     }
     await rig.settle()
     #expect(await rig.poster.posted.isEmpty)

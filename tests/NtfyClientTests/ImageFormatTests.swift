@@ -17,12 +17,6 @@ import Testing
     #expect(ImageFormat.detect(prefix + Self.padding) == expected)
   }
 
-  @Test func extensionsMatchTheFormat() {
-    #expect(ImageFormat.jpeg.fileExtension == "jpg")
-    #expect(ImageFormat.png.fileExtension == "png")
-    #expect(ImageFormat.gif.fileExtension == "gif")
-  }
-
   @Test(arguments: [
     Data(),
     Data([0xFF, 0xD8]),

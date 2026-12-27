@@ -23,7 +23,7 @@ private actor Fired {
   }
 
   private func waitForSleepers(_ count: Int) async {
-    for _ in 0..<100_000 where clock.sleeperCount != count { await Task.yield() }
+    _ = await eventually { clock.sleeperCount == count }
   }
 
   private let dismiss = DeliveryTimers.Key(kind: .dismiss, identifier: "t/a")
@@ -51,7 +51,7 @@ private actor Fired {
     schedule(&timers, dismiss)
     await waitForSleepers(1)
     clock.advance(by: .seconds(10))
-    for _ in 0..<1000 where await fired.generations.isEmpty { await Task.yield() }
+    _ = await eventually { await !fired.generations.isEmpty }
     #expect(await fired.generations == [1])
   }
 

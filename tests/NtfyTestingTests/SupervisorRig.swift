@@ -7,8 +7,7 @@ actor SinkRecorder {
   func record(_ event: StreamEvent) { events.append(event) }
 }
 
-/// A supervisor wired to fakes, with helpers to wait for it deterministically: no real sleeping,
-/// only a bounded yield loop.
+/// A supervisor wired to fakes, with helpers to wait for it, up to a wall-clock deadline.
 struct SupervisorRig {
   let clock = FakeClock()
   let stream = ManualMessageStream()
@@ -56,13 +55,9 @@ struct SupervisorRig {
 
   // MARK: Waiting
 
-  /// Polls `condition` between yields, up to a hard cap.
+  /// Polls `condition`, up to a wall-clock deadline.
   func eventually(_ condition: () async -> Bool) async -> Bool {
-    for _ in 0..<200_000 {
-      if await condition() { return true }
-      await Task.yield()
-    }
-    return false
+    await NtfyTesting.eventually(condition)
   }
 
   /// Gives every runnable task a chance to run; for asserting that nothing more happens.

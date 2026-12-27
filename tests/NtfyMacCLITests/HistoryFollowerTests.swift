@@ -79,11 +79,11 @@ import Testing
     await waitForSleeper()
     await add("m1")
     clock.advance(by: .milliseconds(500))
-    try await eventually { received.withLock { $0 } == ["m1"] }
+    await eventually { received.withLock { $0 } == ["m1"] }
     await waitForSleeper()
     await add("m2")
     clock.advance(by: .milliseconds(500))
-    try await eventually { received.withLock { $0 } == ["m1", "m2"] }
+    await eventually { received.withLock { $0 } == ["m1", "m2"] }
     task.cancel()
     await #expect(throws: CancellationError.self) { try await task.value }
   }
@@ -155,9 +155,7 @@ import Testing
   // MARK: Helpers
 
   private func waitForSleeper() async {
-    for _ in 0..<2000 where clock.sleeperCount == 0 {
-      try? await Task.sleep(for: .milliseconds(1))
-    }
+    _ = await NtfyTesting.eventually { clock.sleeperCount > 0 }
   }
 
   private func waitForSleeper<T: Sendable>(or task: Task<T, any Error>) async {
@@ -166,15 +164,10 @@ import Testing
       _ = try? await task.value
       finished.withLock { $0 = true }
     }
-    for _ in 0..<2000 where clock.sleeperCount == 0 && !finished.withLock({ $0 }) {
-      try? await Task.sleep(for: .milliseconds(1))
-    }
+    _ = await NtfyTesting.eventually { clock.sleeperCount > 0 || finished.withLock { $0 } }
   }
 
-  private func eventually(_ condition: () -> Bool) async throws {
-    for _ in 0..<2000 where !condition() {
-      try await Task.sleep(for: .milliseconds(1))
-    }
-    #expect(condition())
+  private func eventually(_ condition: () -> Bool) async {
+    #expect(await NtfyTesting.eventually { condition() })
   }
 }

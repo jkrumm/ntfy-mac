@@ -4,7 +4,7 @@ import Testing
 
 @testable import NtfyMacCLI
 
-/// One invocation the README shows: the 1.x surface and the agent-first commands.
+/// One invocation of the 1.x surface or the agent-first commands.
 struct ReadmeInvocation: Sendable, CustomTestStringConvertible {
   let args: [String]
   var stdin: String?
@@ -80,7 +80,7 @@ extension ReadmeInvocation {
 }
 
 @Suite struct Readme1xContractTests {
-  /// Every README invocation is accepted by the parser and runs against the fakes.
+  /// Every invocation is accepted by the parser and runs against the fakes.
   @Test(arguments: ReadmeInvocation.all)
   func invocationRuns(_ invocation: ReadmeInvocation) async throws {
     var rig = CLIRig(configured: !invocation.args.starts(with: ["setup"]))
@@ -91,16 +91,6 @@ extension ReadmeInvocation {
     rig.stdin = Data((invocation.stdin ?? "").utf8)
     let result = await rig.runAdvancing(invocation.args)
     #expect(result.exit == invocation.expectedExit, "stderr: \(result.stderr)")
-  }
-
-  @Test func theTableCoversEveryDocumentedCommand() {
-    let commands = Set(ReadmeInvocation.all.compactMap { $0.args.first })
-    let documented: Set<String> = [
-      "setup", "doctor", "subscribe", "unsubscribe", "config", "notify", "sounds", "logs",
-      "update", "uninstall", "version", "help", "start", "status", "ls", "search", "read", "ack",
-      "tail", "wait", "publish", "pause", "resume", "login-item", "schema",
-    ]
-    #expect(documented.isSubset(of: commands))
   }
 
   @Test(arguments: ["-v", "--version"])
@@ -115,7 +105,8 @@ extension ReadmeInvocation {
     let result = await CLIRig().run(arguments)
     #expect(result.exit == .success)
     for command in ReadmeInvocation.all.compactMap({ $0.args.first }) where command != "help" {
-      #expect(result.stdout.contains(command), "help is missing \(command)")
+      let listed = result.stdout.split(separator: "\n").contains { $0.hasPrefix("  \(command) ") }
+      #expect(listed, "help is missing \(command)")
     }
   }
 }

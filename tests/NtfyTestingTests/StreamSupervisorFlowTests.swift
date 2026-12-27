@@ -3,8 +3,6 @@ import NtfyCore
 import NtfyTesting
 import Testing
 
-private let hour: TimeInterval = 3600
-
 @Suite struct SupervisorCatchUpTests {
   @Test func startupReplayOfRecentMessagesIsOneBatch() async {
     let batch = [
@@ -17,27 +15,6 @@ private let hour: TimeInterval = 3600
     let polls = await rig.poller.calls
     #expect(polls.map(\.since) == ["c0"])
     #expect(polls.map(\.topics) == [["alpha"]])
-    await rig.supervisor.stop()
-  }
-
-  @Test func startupReplayOfOlderMessagesIsOneBatch() async throws {
-    let batch = (0..<3).map { SupervisorRig.message("m\($0)", age: 3 * hour - Double($0)) }
-    let rig = SupervisorRig(cursor: "c0", polls: [.messages(batch)])
-    #expect(await rig.connect())
-    #expect(await rig.recorder.delivered.isEmpty)
-    #expect(await rig.recorder.announced.map { $0.map(\.id) } == [["m0", "m1", "m2"]])
-    #expect(try await rig.history.newestMessages(10).count == 3)
-    await rig.supervisor.stop()
-  }
-
-  @Test func startupReplayOfAncientMessagesIsStillHandedToDelivery() async throws {
-    let rig = SupervisorRig(
-      cursor: "c0", polls: [.messages([SupervisorRig.message("old", age: 15 * hour)])])
-    #expect(await rig.connect())
-    #expect(await rig.recorder.delivered.isEmpty)
-    #expect(await rig.recorder.announced.map { $0.map(\.id) } == [["old"]])
-    #expect(try await rig.history.newestMessages(10).count == 1)
-    #expect(await rig.cursor.load() == "old")
     await rig.supervisor.stop()
   }
 

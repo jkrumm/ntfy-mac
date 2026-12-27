@@ -125,18 +125,6 @@ private func mode(_ url: URL) throws -> Int {
     await server.stop()
   }
 
-  @Test func aLiveServerIsNotReplaced() async throws {
-    let directory = SocketDirectory()
-    let first = IPCServer(path: directory.socket, handler: echo)
-    try first.start()
-    let second = IPCServer(path: directory.socket, handler: echo)
-    #expect(throws: IPCError.alreadyRunning) { try second.start() }
-    let response = try await IPCClient(path: directory.socket).send(
-      Request(id: "a", command: .ping))
-    #expect(response.status == .success)
-    await first.stop()
-  }
-
   @Test func aWedgedHandlerIsAnsweredWithInternalAndFreesItsSlot() async throws {
     let directory = SocketDirectory()
     var limits = IPCServer.Limits()
@@ -184,6 +172,9 @@ private func mode(_ url: URL) throws -> Int {
     try first.start()
     let second = IPCServer(path: directory.socket, handler: echo)
     #expect(throws: IPCError.alreadyRunning) { try second.start() }
+    let response = try await IPCClient(path: directory.socket).send(
+      Request(id: "a", command: .ping))
+    #expect(response.status == .success)
     await first.stop()
     try second.start()
     await second.stop()
