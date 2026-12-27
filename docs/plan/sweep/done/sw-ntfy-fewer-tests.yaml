@@ -1,7 +1,9 @@
 title: "Tests of the fakes and repeated tests go, and one helper waits"
 kind: chore
 prio: 0
-after: [sw-ntfy-gap-withdraws, sw-ntfy-honest-tests-logic, sw-ntfy-honest-tests-delivery]
+after: [ sw-ntfy-gap-withdraws, sw-ntfy-honest-tests-logic, sw-ntfy-honest-tests-delivery ]
+issue: 11937
+outcome: done
 facts:
   why: |-
     About 400 lines test the in-memory fakes, constants or a case that another test holds. The rigs wait by a count of turns, which gives up early on a loaded runner, although a helper with a real deadline exists.
