@@ -6,17 +6,55 @@ import NtfyCore
 struct SummaryReport: Encodable, Sendable {
   let since: Date
   let count: Int
-  /// `model`, `deterministic`, or `none` when there was nothing to summarize.
+  /// `deterministic`, or `none` when there was nothing to summarize.
   let source: String
   let summary: String
-  /// Why the model's text is missing although the digest is configured.
+  /// Why a model's text is missing. No model is asked, so it is always null.
   let failure: String?
+  let open: [GlanceReport.Group]
+  let recovered: [GlanceReport.Group]
+  let rest: [GlanceReport.Group]
+
+  init(since: Date, digest: AwayDigest) {
+    self.since = since
+    count = digest.count
+    source = "deterministic"
+    summary = digest.text
+    failure = nil
+    open = digest.glance.open.map(GlanceReport.Group.init)
+    recovered = digest.glance.recovered.map(GlanceReport.Group.init)
+    rest = digest.glance.rest.map(GlanceReport.Group.init)
+  }
+
+  init(since: Date, nothing summary: String) {
+    self.since = since
+    count = 0
+    source = "none"
+    self.summary = summary
+    failure = nil
+    open = []
+    recovered = []
+    rest = []
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case since, count, source, summary, failure, open, recovered, rest
+  }
+
+  func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(since, forKey: .since)
+    try container.encode(count, forKey: .count)
+    try container.encode(source, forKey: .source)
+    try container.encode(summary, forKey: .summary)
+    try container.encode(failure, forKey: .failure)
+    try container.encode(open, forKey: .open)
+    try container.encode(recovered, forKey: .recovered)
+    try container.encode(rest, forKey: .rest)
+  }
 
   var text: String {
-    guard count > 0 else { return summary }
-    var lines = ["While you were away · \(count) \(count == 1 ? "message" : "messages")", summary]
-    if let failure { lines.append("(model unavailable: \(failure))") }
-    return lines.joined(separator: "\n")
+    count > 0 ? "\(AwayDigest.title)\n\(summary)" : summary
   }
 }
 
@@ -32,11 +70,11 @@ struct SummaryCommand: CLICommand {
     commandName: "summary",
     abstract: "Summarize the notifications of a time window, as the away digest does.",
     discussion: """
-      Reads the history read-only and prints the digest of the messages that were shown as
-      notifications since --since (default 1h). With the digest on, an endpoint and a key (see
-      config summary-key) the model writes it; otherwise, or when the endpoint fails, it is the
-      counts per topic. Nothing is posted. NTFY_SUMMARY_KEY replaces the stored key for this run.
-      --test sends one tiny request to the endpoint and prints the model's answer.
+      Reads the history read-only and prints what the away digest says about the time since
+      --since (default 1h): what is open, what recovered and how much else came. The count is the
+      messages that were shown as notifications. No model is asked and nothing is posted. --test
+      sends one tiny request to the summary endpoint (see config summary-key) and prints the
+      model's answer; NTFY_SUMMARY_KEY replaces the stored key for this run.
 
         ntfy-mac summary --since 1h
         ntfy-mac summary --test
@@ -62,25 +100,12 @@ struct SummaryCommand: CLICommand {
     let config = try await environment.historyConfig()
     let now = environment.clock.now()
     guard let start = TimePoint.parse(since, now: now) else { return }
-    guard let inbox = try await environment.openHistory() else {
-      return report(
-        SummaryReport(since: start, count: 0, source: "none", summary: empty, failure: nil), out)
-    }
-    let builder = DigestBuilder(inbox: inbox)
-    let messages = try await builder.collect(since: start, config: config)
-    guard !messages.isEmpty else {
-      return report(
-        SummaryReport(since: start, count: 0, source: "none", summary: empty, failure: nil), out)
-    }
-    let summarizer = await environment.summarizers.summarizer(for: config)
-    let digest = await builder.digest(of: messages, config: config, summarizer: summarizer)
-    report(
-      SummaryReport(
-        since: start, count: digest.count, source: digest.usedModel ? "model" : "deterministic",
-        summary: digest.text, failure: digest.failure), out)
+    let nothing = SummaryReport(since: start, nothing: "No notified messages since \(since).")
+    guard let inbox = try await environment.openHistory() else { return report(nothing, out) }
+    let digest = try await DigestBuilder(inbox: inbox).digest(
+      since: start, config: config, now: now, calendar: .autoupdatingCurrent)
+    report(digest.count > 0 ? SummaryReport(since: start, digest: digest) : nothing, out)
   }
-
-  private var empty: String { "No notified messages since \(since)." }
 
   private func report(_ report: SummaryReport, _ out: Output) {
     out.result(report, text: report.text)

@@ -40,8 +40,8 @@ private final class ManualStatus: Sendable {
     rig = DigestRig(status: { [status] in status.stream() })
   }
 
-  private var titles: [String] {
-    get async { await rig.poster.digests.map(\.title) }
+  private var counts: [Int] {
+    get async { await rig.counts }
   }
 
   private func waits() async -> Bool { await eventually { rig.clock.sleeperCount == 1 } }
@@ -59,18 +59,18 @@ private final class ManualStatus: Sendable {
     await rig.arrive("late1")
     await rig.arrive("late2")
     await settle()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
     status.set(.connected)
-    #expect(await eventually { await titles == ["While you were away · 3 messages"] })
+    #expect(await eventually { await counts == [3] })
   }
 
   @Test func aReturnWithoutAReconnectPostsAtTheLimit() async {
     await rig.absence(away: 20, returning: .screensDidWake)
     #expect(await waits())
     await settle()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
     reachLimit()
-    #expect(await eventually { await titles == ["While you were away · 3 messages"] })
+    #expect(await eventually { await counts == [3] })
   }
 
   @Test(arguments: [ConnectionStatus.connecting, .offline, .paused])
@@ -80,9 +80,9 @@ private final class ManualStatus: Sendable {
     status.set(limit)
     reachLimit()
     await settle()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
     await rig.runner.windowOpened()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
 
     await rig.arrive("late1")
     await rig.arrive("late2")
@@ -91,7 +91,7 @@ private final class ManualStatus: Sendable {
     await rig.runner.process(.screenUnlocked)
     #expect(await waits())
     status.set(.connected)
-    #expect(await eventually { await titles == ["While you were away · 5 messages"] })
+    #expect(await eventually { await counts == [5] })
   }
 
   @Test func aLookWhileConnectedCounts() async {
@@ -99,7 +99,7 @@ private final class ManualStatus: Sendable {
     for index in 0..<3 { await rig.arrive("m\(index)") }
     rig.minutes(20)
     await rig.runner.windowOpened()
-    #expect(await titles == ["While you were away · 3 messages"])
+    #expect(await counts == [3])
   }
 
   @Test func aMessageStillQueuedIsCountedOnce() async {
@@ -108,7 +108,7 @@ private final class ManualStatus: Sendable {
     await rig.queue("queued")
     rig.clock.advance(by: .seconds(1))
     status.set(.connected)
-    #expect(await eventually { await titles == ["While you were away · 3 messages"] })
+    #expect(await eventually { await counts == [3] })
 
     rig.minutes(1)
     await rig.history.markNotified(topic: "ci", id: "queued", at: rig.clock.now())
@@ -117,21 +117,21 @@ private final class ManualStatus: Sendable {
     rig.minutes(20)
     await rig.runner.process(.screenUnlocked)
     status.set(.connected)
-    #expect(await eventually { await titles.count == 2 })
-    #expect(await titles.last == "While you were away · 3 messages")
+    #expect(await eventually { await counts.count == 2 })
+    #expect(await counts.last == 3)
   }
 
   @Test func openingTheMenuDuringTheWaitGivesOneDigestWithTheLateMessages() async {
     await rig.absence(away: 20)
     #expect(await waits())
     await rig.runner.windowOpened()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
     await rig.arrive("late")
     status.set(.connected)
-    #expect(await eventually { await titles == ["While you were away · 4 messages"] })
+    #expect(await eventually { await counts == [4] })
     await rig.runner.windowOpened()
     await settle()
-    #expect(await titles.count == 1)
+    #expect(await counts.count == 1)
   }
 
   @Test func stoppingDuringTheWaitPostsNothing() async {
@@ -141,7 +141,7 @@ private final class ManualStatus: Sendable {
     #expect(rig.clock.sleeperCount == 0)
     reachLimit()
     await settle()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
   }
 
   @Test func aLockDuringTheWaitStartsTheNextAbsenceWhenItHappens() async {
@@ -152,14 +152,14 @@ private final class ManualStatus: Sendable {
     rig.events.send(.screenLocked)
     #expect(await eventually { rig.clock.nowReads > reads })
     reachLimit()
-    #expect(await eventually { await titles.count == 1 })
+    #expect(await eventually { await counts.count == 1 })
     // 15 minutes after the lock, but only 14.5 after the digest.
     rig.clock.advance(by: .seconds(15 * 60) - AwayDigestRunner.catchUpLimit)
     for index in 0..<3 { await rig.arrive("next\(index)") }
     rig.events.send(.screenUnlocked)
     #expect(await waits())
     status.set(.connected)
-    #expect(await eventually { await titles.count == 2 })
+    #expect(await eventually { await counts.count == 2 })
     await rig.runner.stop()
   }
 
@@ -169,7 +169,7 @@ private final class ManualStatus: Sendable {
     await rig.config.update { $0.pausedUntil = rig.clock.now().addingTimeInterval(3600) }
     status.set(.connected)
     await settle()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
 
     await rig.config.update { $0.pausedUntil = nil }
     await rig.runner.process(.screenLocked)
@@ -178,6 +178,6 @@ private final class ManualStatus: Sendable {
     await rig.config.update { $0.summary.enabled = false }
     status.set(.connected)
     await settle()
-    #expect(await titles.isEmpty)
+    #expect(await counts.isEmpty)
   }
 }

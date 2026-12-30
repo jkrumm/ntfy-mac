@@ -1,96 +1,96 @@
 import Foundation
 
-/// The digest of the messages missed since a moment: how many, and what to tell the user.
+/// The digest of what was missed since a moment: what is open, what recovered and how much else
+/// came. Every line is a fact from the history; no model is asked.
 public struct AwayDigest: Sendable, Hashable {
-  public let count: Int
-  public let text: String
-  /// The text came from the model; false for the deterministic fallback.
-  public let usedModel: Bool
-  /// Why the model's text is missing although a summarizer was asked.
-  public let failure: String?
+  public static let title = "While you were away"
 
-  public var title: String {
-    "While you were away · \(count) \(count == 1 ? "message" : "messages")"
+  private static let maxListed = 3
+  private static let maxRest = 4
+
+  /// The messages of the window that were shown as notifications.
+  public let count: Int
+  public let glance: Glance
+  public let text: String
+
+  public init(count: Int, glance: Glance, calendar: Calendar) {
+    self.count = count
+    self.glance = glance
+    text = Self.lines(count: count, glance: glance, calendar: calendar).joined(separator: "\n")
   }
 
-  public init(count: Int, text: String, usedModel: Bool, failure: String? = nil) {
-    self.count = count
-    self.text = text
-    self.usedModel = usedModel
-    self.failure = failure
+  /// A part with nothing in it leaves its line, or its share of the first line, out.
+  private static func lines(count: Int, glance: Glance, calendar: Calendar) -> [String] {
+    var head: [String] = []
+    if !glance.open.isEmpty { head.append("\(glance.open.count) open") }
+    if !glance.recovered.isEmpty { head.append("\(glance.recovered.count) recovered") }
+    let noun = count == 1 ? "message" : "messages"
+    head.append("\(count) \(noun) since \(clock(glance.since, calendar))")
+    var lines = [head.joined(separator: " · ")]
+
+    lines += glance.open.prefix(maxListed).map {
+      "Open: \($0.title) (\($0.topic), \(clock($0.last, calendar)))"
+    }
+    if glance.open.count > maxListed { lines.append("+\(glance.open.count - maxListed) more") }
+    if !glance.older.isEmpty { lines.append("\(glance.older.count) older open") }
+    lines += glance.recovered.prefix(maxListed).map {
+      "Recovered: \($0.title), down \(length($0.outageLength))"
+    }
+
+    let largest = glance.rest.sorted {
+      $0.count != $1.count ? $0.count > $1.count : $0.last > $1.last
+    }
+    var also = largest.prefix(maxRest).map { "\($0.title) \($0.count)" }
+    if largest.count > maxRest { also.append("+\(largest.count - maxRest) more") }
+    if !also.isEmpty { lines.append("Also: " + also.joined(separator: " · ")) }
+    return lines
+  }
+
+  private static func clock(_ date: Date, _ calendar: Calendar) -> String {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+  }
+
+  private static func length(_ seconds: TimeInterval) -> String {
+    let minutes = Int(seconds) / 60
+    if minutes < 1 { return "under 1 min" }
+    if minutes < 60 { return "\(minutes) min" }
+    let (hours, rest) = (minutes / 60, minutes % 60)
+    if hours < 24 { return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min" }
+    return hours % 24 == 0 ? "\(hours / 24) d" : "\(hours / 24) d \(hours % 24) h"
   }
 }
 
-/// Collects the messages that were delivered as notifications in a window and summarizes them.
+/// Reads the history and builds the digest of a window.
 public struct DigestBuilder: Sendable {
-  /// Most messages read from the history for one digest.
-  public static let readLimit = 1000
+  /// How far before the window the history is read, so a Down from then still pairs with its Up.
+  public static let lookback: TimeInterval = 7 * 24 * 60 * 60
 
   private let inbox: any HistoryInbox
-  private let log: @Sendable (String) -> Void
 
-  public init(inbox: any HistoryInbox, log: @escaping @Sendable (String) -> Void = { _ in }) {
+  public init(inbox: any HistoryInbox) {
     self.inbox = inbox
-    self.log = log
   }
 
-  /// The messages from `since` on that were shown as notifications: notified, and not kept back by
-  /// their topic's settings (mute, minimum priority). Newest first.
+  /// The digest of the window from `since` on. `count` is the messages of the window that were
+  /// shown as notifications: notified, and not kept back by their topic's settings (mute, minimum
+  /// priority). What is open or recovered is read from the whole history of the topics that
+  /// notify.
   ///
-  /// `includingQueued` also takes the messages still waiting to be shown; one acknowledged before
-  /// it was shown never will be, so it stays out.
-  public func collect(
-    since: Date, config: Config, includingQueued: Bool = false
-  ) async throws(NtfyError) -> [StoredMessage] {
-    let rows = try await inbox.entries(HistoryQuery(since: since, limit: Self.readLimit))
-    return rows.filter { row in
-      let counts = row.notifiedAt != nil || (includingQueued && !row.isAcknowledged)
-      return counts && !config.suppresses(row.message)
-    }
-  }
-
-  /// The digest of `messages`. With a summarizer the model writes the text; without one, or when
-  /// it fails, the deterministic text stands in and the failure is logged, never thrown.
+  /// `includingQueued` also counts the messages still waiting to be shown; one acknowledged
+  /// before it was shown never will be, so it stays out.
   public func digest(
-    of messages: [StoredMessage], config: Config, summarizer: (any MessageSummarizing)?
-  ) async -> AwayDigest {
-    let fallback = Self.deterministicText(for: messages, config: config)
-    guard let summarizer else {
-      return AwayDigest(count: messages.count, text: fallback, usedModel: false)
-    }
-    let entries = messages.prefix(SummaryPrompt.entryLimit).map { stored in
-      DigestEntry(
-        topic: stored.message.topic, priority: stored.message.priority.rawValue,
-        time: stored.message.time, title: stored.message.title, body: stored.message.body,
-        acknowledged: stored.isAcknowledged)
-    }
-    do throws(NtfyError) {
-      let text = try await summarizer.summarize(Array(entries))
-        .trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !text.isEmpty else { throw NtfyError.invalidResponse("empty summary") }
-      return AwayDigest(count: messages.count, text: text, usedModel: true)
-    } catch {
-      log("summary not written by the model: \(error)")
-      return AwayDigest(
-        count: messages.count, text: fallback, usedModel: false, failure: String(describing: error))
-    }
-  }
-
-  /// `7 messages: ci 4, alerts 3, 2 unacknowledged`. The topics are listed by count, then name;
-  /// unacknowledged counts the messages that still wait for an acknowledgement.
-  public static func deterministicText(for messages: [StoredMessage], config: Config) -> String {
-    var perTopic: [String: Int] = [:]
-    for stored in messages { perTopic[stored.message.topic, default: 0] += 1 }
-    let ordered = perTopic.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
-    var parts = ordered.prefix(maxTopics).map { "\($0.key) \($0.value)" }
-    if ordered.count > maxTopics { parts.append("\(ordered.count - maxTopics) more topics") }
-    let waiting = messages.filter {
-      !$0.isAcknowledged && $0.message.priority.rawValue >= config.reAlertMinPriority
+    since: Date, config: Config, now: Date, calendar: Calendar, includingQueued: Bool = false
+  ) async throws(NtfyError) -> AwayDigest {
+    // Bounded by `now`: what arrives later belongs to the next window.
+    let messages = try await Glance.read(
+      inbox, from: since.addingTimeInterval(-Self.lookback), until: now)
+    let count = messages.filter { row in
+      let shown = row.notifiedAt != nil || (includingQueued && !row.isAcknowledged)
+      return shown && row.message.time >= since && !config.suppresses(row.message)
     }.count
-    if waiting > 0 { parts.append("\(waiting) unacknowledged") }
-    let noun = messages.count == 1 ? "message" : "messages"
-    return "\(messages.count) \(noun): " + parts.joined(separator: ", ")
+    return AwayDigest(
+      count: count, glance: Glance.make(messages, config: config, since: since, now: now),
+      calendar: calendar)
   }
-
-  private static let maxTopics = 6
 }

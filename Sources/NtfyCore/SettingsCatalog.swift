@@ -234,13 +234,15 @@ public enum SettingsCatalog {
     SettingEntry(
       .summaryEnabled, .summary, "Summarize what I missed while away", key: "summary.enabled",
       command: "config set", example: "ntfy-mac config set summary.enabled on",
-      note: "Off by default. It needs an endpoint and a key; without them nothing is sent."),
+      note: "Off by default. It says what is open, what recovered and how much else came. These "
+        + "facts need no model, endpoint or key, and nothing is sent."),
     SettingEntry(
       .summaryEndpoint, .summary, "Summary endpoint", key: "summary.endpoint",
       command: "config set",
       example: "ntfy-mac config set summary.endpoint https://api.anthropic.com",
       note: "The base URL of an Anthropic-compatible API; `/v1/messages` is appended. https "
-        + "unless `allowInsecure` is on. An empty value clears it."),
+        + "unless `allowInsecure` is on. An empty value clears it. The digest does not ask it; "
+        + "only `summary --test` does."),
     SettingEntry(
       .summaryKey, .summary, "Summary API key", command: "config summary-key set",
       example: "ntfy-mac config summary-key set", storage: .keychain,

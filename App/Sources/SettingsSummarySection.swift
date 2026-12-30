@@ -17,12 +17,14 @@ struct SettingsSummarySection: View {
         .help(settingCommandHint(.summaryEnabled))
       } footer: {
         Text(
-          "When you come back to the Mac, or open History after a while, one notification "
-            + "summarizes what came in. A cheap model writes it through an Anthropic-compatible "
-            + "endpoint you configure; without one, or when it fails, you get the counts per topic."
+          "When you return to your Mac or open History after a while, one notification says "
+            + "what is still open, what recovered and how much else came. No model is needed."
         )
       }
       Section("Endpoint") {
+        Text("The digest does not ask this endpoint. Test checks that it answers.")
+          .font(.callout)
+          .foregroundStyle(.secondary)
         TextField(
           settingLabel(.summaryEndpoint), text: $model.summaryEndpointText,
           prompt: Text("https://api.anthropic.com")

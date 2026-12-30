@@ -109,20 +109,27 @@ extension Glance {
     let oldestWaiting = try await inbox.unacknowledged(minPriority: .high)
       .first { !config.suppresses($0.message) }?.message.time
     let start = min(since, now.addingTimeInterval(-lookback), oldestWaiting ?? now)
+    let messages = try await read(inbox, from: start, until: now)
+    return make(messages, config: config, since: since, now: now, gap: gap)
+  }
+
+  /// Every stored message from `start` on, newest first, however many pages that takes.
+  static func read(
+    _ inbox: any HistoryInbox, from start: Date, until end: Date
+  ) async throws(NtfyError) -> [StoredMessage] {
     var messages: [StoredMessage] = []
     var seen: Set<MessageRef> = []
     var offset = 0
     while true {
       let page = try await inbox.entries(
-        HistoryQuery(since: start, until: now, limit: pageSize, offset: offset))
+        HistoryQuery(since: start, until: end, limit: pageSize, offset: offset))
       // A message stored between two pages moves the rows down, so one can come twice.
       messages += page.filter {
         seen.insert(MessageRef(topic: $0.message.topic, id: $0.message.id)).inserted
       }
-      guard page.count == pageSize else { break }
+      guard page.count == pageSize else { return messages }
       offset += pageSize
     }
-    return make(messages, config: config, since: since, now: now, gap: gap)
   }
 
   /// `messages` are one group's, newest first. A monitor that is down again has not recovered,
@@ -166,6 +173,15 @@ extension MessageGroup {
   }
 
   fileprivate var isOutage: Bool { messages.first?.message.outage != nil }
+
+  /// How long the last outage of a recovered group lasted: from the first Down after the Up
+  /// before it, so a repeated Down does not restart it, to the Up that ended it.
+  var outageLength: TimeInterval {
+    let downs = messages.drop { $0.message.outage?.isUp == true }
+      .prefix { $0.message.outage?.isUp != true }
+    guard let start = downs.last?.message.time else { return 0 }
+    return last.timeIntervalSince(start)
+  }
 }
 
 extension StoredMessage {

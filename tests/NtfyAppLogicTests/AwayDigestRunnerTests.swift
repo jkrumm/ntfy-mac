@@ -8,7 +8,6 @@ struct DigestRig {
   let clock = FakeClock()
   let history: InMemoryHistoryStore
   let config: InMemoryConfigStore
-  let summarizer: ScriptedSummarizer
   let poster = RecordingNotificationPoster()
   let events = ManualSystemEvents()
   let runner: AwayDigestRunner
@@ -17,34 +16,40 @@ struct DigestRig {
   init(
     summary: SummarySettings = SummarySettings(
       enabled: true, endpoint: "https://gw.example.com/anthropic"),
-    key: String? = "door", outcome: Result<String, NtfyError> = .success("Two alerts, one urgent."),
     status: AwayDigestRunner.StatusSource? = nil
   ) {
     history = InMemoryHistoryStore(clock: clock)
     config = InMemoryConfigStore(Config(summary: summary))
-    summarizer = ScriptedSummarizer(outcome)
-    let summarizer = summarizer
     var utc = Calendar(identifier: .gregorian)
     utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
     runner = AwayDigestRunner(
       events: events, config: config, inbox: history,
-      summarizers: SummarizerProvider(
-        keys: InMemorySecretStore(token: key), make: { _, _, _, _ in summarizer }),
       poster: poster, status: status, clock: clock, meeting: meeting, calendar: utc)
   }
 
   /// A message that was stored and still waits to be shown.
-  func queue(_ id: String, topic: String = "ci", priority: Int = 3) async {
+  func queue(_ id: String, topic: String = "ci", priority: Int = 3, title: String? = nil) async {
     let message = NtfyMessage(
-      id: id, topic: topic, time: clock.now(), title: "T\(id)", body: "body",
+      id: id, topic: topic, time: clock.now(), title: title ?? "T\(id)", body: "body",
       priority: Priority(clamping: priority))
     _ = try? await history.append(message)
   }
 
   /// A message that arrived and was shown now.
-  func arrive(_ id: String, topic: String = "ci", priority: Int = 3) async {
-    await queue(id, topic: topic, priority: priority)
+  func arrive(
+    _ id: String, topic: String = "ci", priority: Int = 3, title: String? = nil
+  ) async {
+    await queue(id, topic: topic, priority: priority, title: title)
     await history.markNotified(topic: topic, id: id, at: clock.now())
+  }
+
+  /// The message count each posted digest states in its first line.
+  var counts: [Int] {
+    get async {
+      await poster.digests.compactMap { digest in
+        digest.body.firstMatch(of: /([0-9]+) messages? since/).flatMap { Int($0.1) }
+      }
+    }
   }
 
   func minutes(_ count: Double) { clock.advance(by: .seconds(count * 60)) }
@@ -60,14 +65,31 @@ struct DigestRig {
 }
 
 @Suite struct AwayDigestRunnerTests {
-  @Test func returningAfterALongAbsencePostsTheModelsDigest() async {
-    let rig = DigestRig()
+  /// The runner has no way to ask a model: a set endpoint changes nothing.
+  @Test(arguments: [nil, "https://gw.example.com/anthropic"])
+  func returningAfterALongAbsencePostsTheFacts(endpoint: String?) async {
+    let rig = DigestRig(summary: SummarySettings(enabled: true, endpoint: endpoint))
     await rig.absence(away: 20)
     #expect(
       await rig.poster.digests == [
-        .init(title: "While you were away · 3 messages", body: "Two alerts, one urgent.")
+        .init(
+          title: "While you were away",
+          body: "3 messages since 22:13\nAlso: Tm2 3")
       ])
-    #expect(await rig.summarizer.calls.count == 1)
+  }
+
+  @Test func aDownFromBeforeTheWindowWithItsUpInItIsRecovered() async {
+    let rig = DigestRig()
+    await rig.arrive("down", priority: 4, title: "Web Down [Uptime-Kuma]")
+    await rig.runner.windowOpened()
+    rig.minutes(2 * 24 * 60)
+    await rig.runner.windowOpened()
+    await rig.arrive("up", title: "Web Up [Uptime-Kuma]")
+    await rig.arrive("a")
+    await rig.arrive("b")
+    rig.minutes(20)
+    await rig.runner.windowOpened()
+    #expect(await rig.poster.digests.last?.body.contains("Recovered: Web, down 2 d") == true)
   }
 
   @Test(arguments: [SystemEvent.screenUnlocked, .screensDidWake])
@@ -81,7 +103,6 @@ struct DigestRig {
     let rig = DigestRig()
     await rig.absence(away: 10)
     #expect(await rig.poster.digests.isEmpty)
-    #expect(await rig.summarizer.calls.isEmpty)
   }
 
   @Test func fewerMessagesThanTheMinimumSayNothingAndCarryOver() async {
@@ -92,7 +113,7 @@ struct DigestRig {
     await rig.runner.process(.screenLocked)
     rig.minutes(20)
     await rig.runner.process(.screenUnlocked)
-    #expect(await rig.poster.digests.map(\.title) == ["While you were away · 3 messages"])
+    #expect(await rig.counts == [3])
   }
 
   @Test func theNextDigestStartsWhereTheLastOneStopped() async {
@@ -106,39 +127,14 @@ struct DigestRig {
     await rig.runner.process(.screenLocked)
     rig.minutes(20)
     await rig.runner.process(.screenUnlocked)
-    let titles = await rig.poster.digests.map(\.title)
-    #expect(titles == ["While you were away · 3 messages", "While you were away · 4 messages"])
+    #expect(await rig.counts == [3, 4])
   }
 
-  @Test func aFailingEndpointPostsTheCountsInstead() async {
-    let rig = DigestRig(outcome: .failure(.serverUnreachable))
-    await rig.absence(away: 20)
-    #expect(
-      await rig.poster.digests == [
-        .init(title: "While you were away · 3 messages", body: "3 messages: ci 3")
-      ])
-  }
-
-  @Test func aMissingKeyPostsTheCountsAndAsksNobody() async {
-    let rig = DigestRig(key: nil)
-    await rig.absence(away: 20)
-    #expect(await rig.poster.digests.map(\.body) == ["3 messages: ci 3"])
-    #expect(await rig.summarizer.calls.isEmpty)
-  }
-
-  @Test func aDisabledDigestPostsNothingAndMakesNoRequest() async {
+  @Test func aDisabledDigestPostsNothing() async {
     let rig = DigestRig(summary: SummarySettings(enabled: false, endpoint: "https://x.example.com"))
     await rig.absence(away: 90)
     await rig.runner.windowOpened()
     #expect(await rig.poster.digests.isEmpty)
-    #expect(await rig.summarizer.calls.isEmpty)
-  }
-
-  @Test func withoutAnEndpointNothingIsPostedAndNothingIsAsked() async {
-    let rig = DigestRig(summary: SummarySettings(enabled: true))
-    await rig.absence(away: 90)
-    #expect(await rig.poster.digests.isEmpty)
-    #expect(await rig.summarizer.calls.isEmpty)
   }
 
   @Test func openingTheWindowAfterAWhilePostsOnceAndNotAgainRightAway() async {
@@ -169,7 +165,7 @@ struct DigestRig {
     await rig.runner.process(.screenLocked)
     rig.minutes(20)
     await rig.runner.process(.screenUnlocked)
-    #expect(await rig.poster.digests.map(\.title) == ["While you were away · 3 messages"])
+    #expect(await rig.counts == [3])
   }
 
   @Test func aPauseHoldsTheDigestAndTheMessagesRollOver() async {
@@ -177,12 +173,11 @@ struct DigestRig {
     await rig.config.update { $0.pausedUntil = rig.clock.now().addingTimeInterval(3600) }
     await rig.absence(away: 20)
     #expect(await rig.poster.digests.isEmpty)
-    #expect(await rig.summarizer.calls.isEmpty)
     await rig.config.update { $0.pausedUntil = nil }
     await rig.runner.process(.screenLocked)
     rig.minutes(20)
     await rig.runner.process(.screenUnlocked)
-    #expect(await rig.poster.digests.map(\.title) == ["While you were away · 3 messages"])
+    #expect(await rig.counts == [3])
   }
 
   @Test func quietHoursHoldTheDigest() async throws {
