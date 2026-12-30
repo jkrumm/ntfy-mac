@@ -68,3 +68,5 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
     return firstLine?.trimmingCharacters(in: .whitespaces) ?? message.topic
   }
 }
+
+// CI cache probe: a pull request that changes one comment.
