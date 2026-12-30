@@ -52,7 +52,7 @@ All signing goes through `scripts/sign.sh`. The default is ad-hoc (`make check`,
 
 ## Release process
 
-Releases run from the **Release** workflow (Actions, Run workflow). It is manual.
+The **Release** workflow checks daily and releases by itself 7 days after the last release, or the next morning when a security fix waits. Such a release has no lead (the opening sentences of release notes). You can still release at once: Actions, Run workflow.
 
 1. `make check` runs as a gate.
 2. semantic-release reads the commits since the last tag and picks the version. Releasable types are `feat` (minor), `fix` and `perf` (patch); a `BREAKING CHANGE:` footer or `!` makes a major.
