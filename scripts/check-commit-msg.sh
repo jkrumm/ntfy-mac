@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Local commit-msg hook: the subset of @commitlint/config-conventional this repo relies on.
 # Header: type(scope)!: subject, at most 100 characters, lowercase start, no trailing period.
-# Body and footer lines: at most 100 characters. Merge and Revert headers pass; fixup! and squash! do not.
+# Body and footer lines: at most 300 characters (commitlint.config.mjs holds CI to the same). Merge and Revert headers pass; fixup! and squash! do not.
 set -euo pipefail
 
 file="${1:?usage: check-commit-msg.sh <commit-message-file>}"
 types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
 header_re="^($types)(\\([a-z0-9._/-]+\\))?!?: (.+)$"
 max=100
+body_max=300
 scissors_re='^# -+ >8 -+'
 
 problems=()
@@ -22,8 +23,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     header="$line"
     continue
   fi
-  if [[ ${#line} -gt $max && ! "$line" =~ https?:// ]]; then
-    problems+=("line ${line_no} is ${#line} characters (max $max)")
+  if [[ ${#line} -gt $body_max && ! "$line" =~ https?:// ]]; then
+    problems+=("line ${line_no} is ${#line} characters (max $body_max)")
   fi
 done <"$file"
 
