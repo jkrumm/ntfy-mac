@@ -63,8 +63,16 @@ public struct IPCRequestHandler: Sendable {
     let result = StatusResult(
       connection: connection.ipcName, pausedUntil: activePause(in: stored),
       appVersion: Version.current, permission: await permissions.current().summary,
-      meeting: await meetingSummary(stored.meeting))
+      meeting: await meetingSummary(stored.meeting), topics: await followedTopics(handles))
     return .success(id: request.id, result: ResultPayload(status: result))
+  }
+
+  /// The server's topics plus the local one; nil while that is not known.
+  private func followedTopics(_ handles: PipelineHandles?) async -> [String]? {
+    guard let handles else { return nil }
+    guard let supervisor = handles.supervisor else { return [Self.localTopic] }
+    let topics = await supervisor.subscribedTopics
+    return topics.isEmpty ? nil : topics + [Self.localTopic]
   }
 
   /// What holds notifications back now because of a meeting: the override or, with the mode on,

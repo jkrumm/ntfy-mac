@@ -45,6 +45,13 @@ import Testing
     #expect(await rig.poster.attempts == 0)
   }
 
+  @Test func statusNamesTheFollowedTopicsOnceThereIsAPipeline() async {
+    let request = Request(id: "1", command: .status)
+    #expect(await HandlerRig().send(request).result?.status?.topics == ["local"])
+    let down = HandlerRig(pipelineAvailable: false)
+    #expect(await down.send(request).result?.status?.topics == nil)
+  }
+
   @Test func ackOfUnknownMessageIsNotFound() async {
     let rig = HandlerRig()
     let response = await rig.send(

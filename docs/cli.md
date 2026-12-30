@@ -35,6 +35,7 @@ Every command takes --json for machine-readable output on stdout.
 | config-invalid | 1 | The configured URL or token is unusable. |
 | not-found | 1 | No such message in the history. |
 | timeout | 1 | wait found no matching message in time. |
+| not-subscribed | 1 | The app does not follow the topic; run subscribe. |
 | unauthorized | 3 | The server rejected the token (401/403). |
 | server-unreachable | 7 | The server did not answer. |
 | rate-limited | 1 | The server answered 429; retry later. |
@@ -1200,10 +1201,10 @@ ntfy-mac tail --topic alerts --follow
 Block until a matching message arrives.
 
 ```
-ntfy-mac wait --topic <string> --match <string> [--timeout <number>] [--min-priority <integer>] [--ack]
+ntfy-mac wait --topic <string> --match <string> [--timeout <number>] [--min-priority <integer>] [--after <string>] [--ack]
 ```
 
-For scripts and agents waiting on a human. Only messages that arrive after the command started count. --match is a case-insensitive substring of title or message, or /regex/ (/regex/i ignores case). Exit 0 prints the message; no match within --timeout seconds exits 1 with the error code timeout. --ack acknowledges the match through the app after it is printed.
+For scripts and agents waiting on a human. Starts the app if needed. Only messages sent after the command started count; with --after <id>, only messages sent no earlier than that message of the topic, itself excluded, even if they arrived before the command started. --match is a case-insensitive substring of title or message, or /regex/ (/regex/i ignores case). Exit 0 prints the message; no match within --timeout seconds exits 1 with the error code timeout. A topic the app does not follow exits 1 with not-subscribed; an --after id that never shows up, with not-found. --ack acknowledges the match through the app after it is printed.
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
@@ -1211,6 +1212,7 @@ For scripts and agents waiting on a human. Only messages that arrive after the c
 | `--match` | option | string |  | yes | A substring, or /regex/, to find in the title or message. |
 | `--timeout` | option | number (seconds) | `300.0` | no | Give up after this many seconds (default 300). |
 | `--min-priority` | option | integer (1 to 5) |  | no | Only messages with at least this priority (1-5). |
+| `--after` | option | string |  | no | Count replies to this message id, also ones already there. |
 | `--ack` | flag | boolean | `false` | no | Acknowledge the matching message. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
@@ -1218,15 +1220,16 @@ For scripts and agents waiting on a human. Only messages that arrive after the c
 
 - Starts the app when it is down.
 - Reads or writes the local config or history files.
-- Starts the app only with --ack.
+- Starts the app.
 
-**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`, `not-found`, `permission-denied`, `storage`, `timeout`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`, `not-found`, `not-subscribed`, `permission-denied`, `storage`, `timeout`. See [Error codes](#error-codes).
 
 **Examples**
 
 ```sh
 ntfy-mac wait --topic alerts --match approve --timeout 600 --json
 ntfy-mac wait --topic alerts --match '/^approve/i' --ack
+ntfy-mac wait --topic alerts --match approve --after 4kDiPzq5aXhl --json
 ```
 
 ## `ntfy-mac publish`
