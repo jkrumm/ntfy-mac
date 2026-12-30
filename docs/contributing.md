@@ -3,9 +3,8 @@
 ## Prerequisites
 
 - macOS on Apple Silicon with Xcode and Swift 6.2 or later
-- `shellcheck` (`brew install shellcheck`) for the script lint in `make check`
 - Bun (CI pins 1.5.0): the `Makefile` runs the `basalt-config` package with `bunx`, which downloads it on first use
-- The pinned tools (SwiftLint, Periphery, XcodeGen) download into `.tools/` on first use, SHA-256 verified; do not install them with Homebrew
+- The pinned tools (SwiftLint, shellcheck, Periphery, XcodeGen) download into `.tools/` on first use, SHA-256 verified; do not install them with Homebrew
 
 ```bash
 git clone https://github.com/jkrumm/ntfy-mac.git
