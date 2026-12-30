@@ -1,4 +1,4 @@
-/// ntfy message priority, always within `1...5`.
+/// ntfy message priority, always kept within `1...5`.
 public struct Priority: Sendable, Hashable, Comparable, Codable {
   public static let range = 1...5
 
