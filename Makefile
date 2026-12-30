@@ -4,9 +4,9 @@ TOOLS := scripts/tools.sh
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
-check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test release-due-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) is CI's job, and `snapshots` is run by hand or by a lead that changed a window (AGENTS.md
 # "Gate"): an xcodebuild holds the mini's one Apple slot (the
@@ -32,7 +32,7 @@ check-fast:
 	fi
 
 # Tests of the scripts; none of them builds the package.
-SCRIPT_TESTS := ci-mtimes-test ci-select-test release-notes-test
+SCRIPT_TESTS := ci-mtimes-test ci-select-test release-notes-test release-due-test
 
 # The linters come first: they need no build and fail most red runs.
 check-fast-run: preflight check-fragment $(SCRIPT_TESTS) check-compile
@@ -62,6 +62,10 @@ ci-select-test:
 # scripts/release-notes.mjs and its title handling, against a throwaway checkout and the pinned changie (node:test).
 release-notes-test:
 	node --test scripts/release-notes.test.mjs
+
+# Whether the Release workflow's daily run cuts a release.
+release-due-test:
+	bash scripts/release-due.test.sh
 
 # The release notes the Release workflow would publish for HEAD, from a semantic-release dry run against a throwaway
 # local remote: no tag, no push, no GitHub call. Needs npx (Node >= 22.14).

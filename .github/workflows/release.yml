@@ -2,9 +2,40 @@ name: Release
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * *' # asks daily; scripts/release-due.sh decides
+
+# One release at a time, and a running one is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the newest v* tag
+          persist-credentials: false
+
+      - name: Is a release due?
+        id: due
+        env:
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release-due.sh >> "$GITHUB_OUTPUT"
+
   release:
+    needs: due
+    if: needs.due.outputs.due == 'true'
     runs-on: macos-26 # the app needs Xcode
     timeout-minutes: 120 # notarization can queue for a long time
     env:
