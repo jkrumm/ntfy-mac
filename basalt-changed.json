@@ -17,6 +17,22 @@
         ".changes/[0-9]*.md"
       ]
     },
+    "lint": {
+      "ignore": [
+        "docs/*.md",
+        "!docs/cli.md",
+        "!docs/settings.md",
+        "docs/plan.yaml",
+        "docs/plan/*",
+        "docs/images/*",
+        "AGENTS.md",
+        "README.md",
+        "CHANGELOG.md",
+        "REVIEW.md",
+        "LICENSE",
+        ".changes/[0-9]*.md"
+      ]
+    },
     "app": {
       "ignore": [
         "docs/*.md",
