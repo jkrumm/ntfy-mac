@@ -76,7 +76,7 @@ public final class AppModel {
   // MARK: Derived
 
   public var menuBarIcon: MenuBarIcon {
-    if case .needsAttention = connection { return .attention }
+    if connection.isAlarming { return .attention }
     if pausedUntil != nil { return .paused }
     if connection.isDisconnected { return .offline }
     return unreadCount > 0 ? .unread : .idle
@@ -152,7 +152,8 @@ public final class AppModel {
     pipelineTasks = []
     handles = next
     guard let next else {
-      connection = .connecting
+      connection =
+        await source.historyFailure().map(ConnectionSummary.init(historyFailure:)) ?? .connecting
       return
     }
     if let supervisor = next.supervisor {

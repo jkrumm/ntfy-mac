@@ -89,6 +89,15 @@ public struct PipelineHandles: Sendable {
 public protocol PipelineSource: Sendable {
   /// The running pipeline, nil while none runs (during a rebuild, or before the first start).
   func current() async -> PipelineHandles?
-  /// One element after each time a pipeline was built or torn down; no replay, bursts coalesce.
+  /// Why no pipeline runs, when that is because the history cannot be opened; it is tried again on
+  /// its own. Nil while a pipeline runs, starts or is rebuilt.
+  func historyFailure() async -> NtfyError?
+  /// One element after each time a pipeline was built or torn down, or could not be built; no
+  /// replay, bursts coalesce.
   func rebuilds() -> AsyncStream<Void>
+}
+
+extension PipelineSource {
+  /// For sources whose history always opens.
+  public func historyFailure() async -> NtfyError? { nil }
 }

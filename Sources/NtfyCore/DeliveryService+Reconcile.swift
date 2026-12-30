@@ -28,10 +28,12 @@ extension DeliveryService {
       await announce(try await unnotifiedMessages(), as: announcement)
     } catch {
       log("unnotified messages not read: \(error)")
+      await announce(unshownUnstored, as: announcement)
     }
   }
 
-  /// Every stored message that was never shown nor acknowledged, oldest first.
+  /// Every stored message that was never shown nor acknowledged, oldest first, then those the
+  /// history could not store.
   func unnotifiedMessages() async throws(NtfyError) -> [NtfyMessage] {
     var rows: [NtfyMessage] = []
     var pages = 0
@@ -42,7 +44,8 @@ extension DeliveryService {
       if page.count < Self.reconcileLimit { break }
     }
     if pages > 1 { log("reconcile read \(rows.count) unnotified messages in \(pages) pages") }
-    return rows
+    let stored = Set(rows.map(\.ref))
+    return rows + unshownUnstored.filter { !stored.contains($0.ref) }
   }
 
   private func resumeRealerts(_ config: Config) async {

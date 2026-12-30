@@ -7,14 +7,24 @@ import Synchronization
 /// A pipeline source the test swaps by hand.
 final class ManualPipelineSource: PipelineSource {
   private let handles = Mutex<PipelineHandles?>(nil)
+  private let failure = Mutex<NtfyError?>(nil)
   private let signal = ChangeSignal()
 
   func set(_ new: PipelineHandles?) {
     handles.withLock { $0 = new }
+    failure.withLock { $0 = nil }
+    signal.fire()
+  }
+
+  /// The history cannot be opened: no pipeline runs.
+  func fail(_ error: NtfyError) {
+    handles.withLock { $0 = nil }
+    failure.withLock { $0 = error }
     signal.fire()
   }
 
   func current() async -> PipelineHandles? { handles.withLock { $0 } }
+  func historyFailure() async -> NtfyError? { failure.withLock { $0 } }
   func rebuilds() -> AsyncStream<Void> { signal.stream() }
 }
 

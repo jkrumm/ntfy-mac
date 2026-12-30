@@ -6,6 +6,10 @@ extension DeliveryService {
   public func acknowledge(topic: String, id: String) async {
     let ref = MessageRef(topic: topic, id: id)
     let identifier = await identifier(for: ref)
+    if unstoredMessages.contains(where: { $0.ref == ref }) {
+      acknowledgedUnstored.insert(ref)
+      settled.insert(ref)
+    }
     forget(ref: ref)
     await recording("acknowledge \(topic)/\(id)") { () async throws(NtfyError) in
       try await inbox.acknowledge(topic: topic, id: id)
@@ -75,6 +79,7 @@ extension DeliveryService {
   /// Drops everything pending for one message: queued posts, timers, a post in flight.
   private func forget(ref: MessageRef) {
     queue.removeAll { $0.ref == ref }
+    unstoredMessages.removeAll { $0.ref == ref }
     timers.cancel(ref: ref)
     if inFlight?.ref == ref { inFlight?.fate = .withdrawn }
   }
@@ -82,6 +87,7 @@ extension DeliveryService {
   /// Drops everything pending for one notification, whichever message of it.
   func forget(identifier: String) {
     queue.removeAll { $0.identifier == identifier }
+    unstoredMessages.removeAll { $0.notificationIdentifier == identifier }
     timers.cancel(identifier: identifier)
     if inFlight?.identifier == identifier { inFlight?.fate = .withdrawn }
   }
@@ -90,6 +96,7 @@ extension DeliveryService {
   /// (the sequence id is not part of the callback), else the message id itself.
   private func identifier(for ref: MessageRef) async -> String {
     if let identifier = timers.identifier(for: ref) { return identifier }
+    if let unstored = unstoredMessage(ref) { return unstored.notificationIdentifier }
     let fallback = "\(ref.topic)/\(ref.id)"
     do throws(NtfyError) {
       let stored = try await inbox.message(topic: ref.topic, id: ref.id)

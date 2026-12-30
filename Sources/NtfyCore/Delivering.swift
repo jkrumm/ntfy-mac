@@ -7,6 +7,12 @@ public protocol Delivering: Sendable {
   /// Messages that arrived while the app was away, announced as `MissedMessagePolicy` decides:
   /// each one, one summary, or none.
   func announceMissed(_ messages: [NtfyMessage]) async
+  /// These could not be stored and are handed over next, with `deliver` or `announceMissed`. The
+  /// history cannot name them, so delivery keeps them until they are shown or stored.
+  func unstored(_ messages: [NtfyMessage]) async
+  /// Messages handed over earlier, when they could not be stored, are in the history now. One that
+  /// was shown is recorded as such; one that was held back or given up on is announced.
+  func stored(_ messages: [NtfyMessage]) async
   /// The server deleted the sequence (`message_delete`).
   func withdraw(topic: String, sequenceID: String) async
   /// The server cleared the sequence (`message_clear`).

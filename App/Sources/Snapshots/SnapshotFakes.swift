@@ -140,6 +140,8 @@
   struct SnapshotDelivery: Delivering {
     func deliver(_ message: NtfyMessage) async {}
     func announceMissed(_ messages: [NtfyMessage]) async {}
+    func unstored(_ messages: [NtfyMessage]) async {}
+    func stored(_ messages: [NtfyMessage]) async {}
     func withdraw(topic: String, sequenceID: String) async {}
     func clear(topic: String, sequenceID: String) async {}
   }

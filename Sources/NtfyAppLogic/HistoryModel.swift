@@ -46,6 +46,8 @@ public final class HistoryModel {
   public internal(set) var attachments: [MessageKey: AttachmentState] = [:]
   /// A pipeline (and so a history) is running. False while one is rebuilt or before the first.
   public private(set) var isAvailable = false
+  /// Why there is no history, when it cannot be opened; nil while it is only starting.
+  public private(set) var unavailableReason: String?
   /// Which priorities need an acknowledgement; follows the re-alert minimum in the config.
   public private(set) var acknowledgePolicy = AcknowledgePolicy()
 
@@ -190,6 +192,8 @@ public final class HistoryModel {
     pipelineTasks = []
     handles = next
     isAvailable = next != nil
+    unavailableReason =
+      next == nil ? await source.historyFailure().map(ConnectionSummary.reason(forHistory:)) : nil
     guard let next else { return }
     let signals = next.changes.changes()
     pipelineTasks.append(

@@ -18,6 +18,8 @@ public enum ConnectionSummary: Sendable, Hashable {
   case sleeping
   /// Retrying cannot fix it: the user has to act (credentials, server address).
   case needsAttention(reason: String)
+  /// Nothing runs, because the history cannot be opened; the app keeps trying.
+  case historyUnavailable(reason: String)
 
   public init(_ status: ConnectionStatus) {
     switch status {
@@ -30,6 +32,10 @@ public enum ConnectionSummary: Sendable, Hashable {
     }
   }
 
+  public init(historyFailure error: NtfyError) {
+    self = .historyUnavailable(reason: Self.reason(forHistory: error))
+  }
+
   /// One line for the status row.
   public var title: String {
     switch self {
@@ -40,6 +46,7 @@ public enum ConnectionSummary: Sendable, Hashable {
     case .offline: "Offline"
     case .sleeping: "Sleeping"
     case .needsAttention(let reason): reason
+    case .historyUnavailable: "Not receiving: the history cannot be opened"
     }
   }
 
@@ -47,16 +54,39 @@ public enum ConnectionSummary: Sendable, Hashable {
   public var needsSettings: Bool {
     switch self {
     case .notConfigured, .needsAttention: true
-    case .connecting, .connected, .retrying, .offline, .sleeping: false
+    case .connecting, .connected, .retrying, .offline, .sleeping, .historyUnavailable: false
+    }
+  }
+
+  /// The user has to know, whatever else the menu bar would show.
+  public var isAlarming: Bool {
+    switch self {
+    case .needsAttention, .historyUnavailable: true
+    case .notConfigured, .connecting, .connected, .retrying, .offline, .sleeping: false
+    }
+  }
+
+  /// A new connection attempt can help.
+  public var canReconnect: Bool {
+    switch self {
+    case .retrying, .offline: true
+    case .notConfigured, .connecting, .connected, .sleeping, .needsAttention, .historyUnavailable:
+      false
     }
   }
 
   /// Messages cannot arrive right now.
   public var isDisconnected: Bool {
     switch self {
-    case .retrying, .offline, .needsAttention: true
+    case .retrying, .offline, .needsAttention, .historyUnavailable: true
     case .notConfigured, .connecting, .connected, .sleeping: false
     }
+  }
+
+  /// The storage error in its own words, which name the cause (disk full, no access, damaged).
+  static func reason(forHistory error: NtfyError) -> String {
+    guard case .storage(let detail) = error else { return "The history cannot be opened" }
+    return "The history cannot be opened (\(detail))"
   }
 
   static func reason(for error: NtfyError) -> String {

@@ -124,6 +124,15 @@ public actor DeliveryService: Delivering {
   var queuedReminders: Set<MessageRef> = []
   /// Reminders that were shown but could not be cleared in the history; never shown again.
   var unclearedReminders: Set<MessageRef> = []
+  /// Messages that need no notification any more: shown, alone or in a summary, or suppressed. The
+  /// history keeps this too, except for a message it could not store (`stored`).
+  var settled = RecentRefs()
+  /// Handed over and not in the history: the end of a hold and a click find them here.
+  var unstoredMessages: [NtfyMessage] = []
+  /// Acknowledged before the history had them; it is told once they are stored.
+  var acknowledgedUnstored = RecentRefs()
+  /// What the summary covers whose post is running.
+  var summaryInFlight: [MessageRef] = []
   var stopped = false
   /// False from the displays going dark until they wake.
   var attended = true
@@ -327,6 +336,9 @@ public actor DeliveryService: Delivering {
   private func dropSuperseded(by message: NtfyMessage) {
     let identifier = message.notificationIdentifier
     queue.removeAll { $0.identifier == identifier }
+    unstoredMessages.removeAll {
+      $0.notificationIdentifier == identifier && $0.ref != message.ref
+    }
     if inFlight?.identifier == identifier, inFlight?.fate == .keep { inFlight?.fate = .superseded }
     timers.cancel(identifier: identifier)
   }
@@ -344,6 +356,7 @@ public actor DeliveryService: Delivering {
   }
 
   func markNotified(_ ref: MessageRef) async {
+    settled.insert(ref)
     do throws(NtfyError) {
       try await history.markNotified(topic: ref.topic, id: ref.id, at: clock.now())
     } catch {

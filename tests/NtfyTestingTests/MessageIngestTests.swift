@@ -55,14 +55,14 @@ private struct Parts {
     #expect(await parts.recorder.delivered.count == 1)
   }
 
-  @Test func aStoreFailureThrowsAndLeavesTheCursorAndDeliveryAlone() async throws {
+  @Test func aStoreFailureThrowsLeavesTheCursorAndDeliversTheMessage() async throws {
     let parts = Parts(cursor: "old")
     await parts.history.setAppendFailure(.storage("disk full"))
     await #expect(throws: NtfyError.storage("disk full")) {
       try await parts.ingest.ingest(message("1"))
     }
     #expect(await parts.cursor.load() == "old")
-    #expect(await parts.recorder.delivered.isEmpty)
+    #expect(await parts.recorder.delivered.map(\.id) == ["1"])
   }
 
   @Test func aFailingPosterDoesNotBlockTheCursor() async throws {
@@ -124,22 +124,24 @@ private struct Parts {
     #expect(await parts.recorder.announced.isEmpty)
   }
 
-  @Test func aStoreFailureKeepsTheCursorAnnouncesWhatWasStoredAndDoesNotRepeatItOnRetry()
+  @Test func aStoreFailureKeepsTheCursorAnnouncesTheWholeBatchAndDoesNotRepeatItOnRetry()
     async throws
   {
     let parts = Parts(cursor: "old")
+    let ingest = parts.ingest
     let batch = [message("1", age: 60), message("2", age: 30)]
     await parts.history.setAppendFailure(.storage("io"), afterSuccesses: 1)
     await #expect(throws: NtfyError.storage("io")) {
-      try await parts.ingest.ingestCatchUp(batch)
+      try await ingest.ingestCatchUp(batch)
     }
     #expect(await parts.cursor.load() == "old")
-    #expect(await parts.recorder.announced.map { $0.map(\.id) } == [["1"]])
+    #expect(await parts.recorder.announced.map { $0.map(\.id) } == [["1", "2"]])
     #expect(try await parts.history.newestMessages(5).map(\.id) == ["1"])
 
     await parts.history.setAppendFailure(nil)
-    #expect(try await parts.ingest.ingestCatchUp(batch) == "2")
-    #expect(await parts.recorder.announced.map { $0.map(\.id) } == [["1"], ["2"]])
+    #expect(try await ingest.ingestCatchUp(batch) == "2")
+    #expect(await parts.recorder.announced.map { $0.map(\.id) } == [["1", "2"]])
+    #expect(await parts.recorder.storedLate.map(\.id) == ["2"])
     #expect(await parts.cursor.load() == "2")
   }
 

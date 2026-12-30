@@ -11,6 +11,10 @@ public struct MessageRef: Sendable, Hashable, Codable {
   }
 }
 
+extension NtfyMessage {
+  var ref: MessageRef { MessageRef(topic: topic, id: id) }
+}
+
 /// A prepared HTTP request behind an `http` action button.
 public struct HTTPCall: Sendable, Hashable {
   public let url: URL

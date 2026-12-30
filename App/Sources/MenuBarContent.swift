@@ -153,7 +153,7 @@ private struct StatusLine: View {
         Button("Open Settings") { open(.settings) }
           .buttonStyle(.menuRowCompact)
           .fixedSize()
-      } else if model.connection.isDisconnected {
+      } else if model.connection.canReconnect {
         Button("Reconnect") { Task { await model.reconnect() } }
           .buttonStyle(.menuRowCompact)
           .fixedSize()
@@ -167,7 +167,7 @@ private struct StatusLine: View {
     case .connecting, .sleeping: .yellow
     case .notConfigured: .gray
     case .retrying, .offline: .orange
-    case .needsAttention: .red
+    case .needsAttention, .historyUnavailable: .red
     }
   }
 }

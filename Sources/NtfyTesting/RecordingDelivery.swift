@@ -15,6 +15,8 @@ public actor RecordingDelivery: Delivering {
   public private(set) var delivered: [NtfyMessage] = []
   /// One entry per `announceMissed` call.
   public private(set) var announced: [[NtfyMessage]] = []
+  /// Every message passed to `stored`, in order.
+  public private(set) var storedLate: [NtfyMessage] = []
   public private(set) var withdrawn: [Sequence] = []
   public private(set) var cleared: [Sequence] = []
 
@@ -26,6 +28,12 @@ public actor RecordingDelivery: Delivering {
 
   public func announceMissed(_ messages: [NtfyMessage]) {
     announced.append(messages)
+  }
+
+  public func unstored(_ messages: [NtfyMessage]) {}
+
+  public func stored(_ messages: [NtfyMessage]) {
+    storedLate += messages
   }
 
   public func withdraw(topic: String, sequenceID: String) {
