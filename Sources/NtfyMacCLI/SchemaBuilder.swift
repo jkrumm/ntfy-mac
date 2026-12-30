@@ -45,6 +45,13 @@ struct CommandSchema: Encodable, Sendable {
   let subcommands: [CommandSchema]
 }
 
+extension CommandSchema {
+  /// The usage line and abstract of this command and of each of its subcommands.
+  func usageLines() -> [String] {
+    [usage, "    \(abstract)"] + subcommands.flatMap { $0.usageLines() }
+  }
+}
+
 struct SchemaDocument: Encodable, Sendable {
   let schemaVersion = 3
   let name: String
@@ -191,12 +198,7 @@ extension SchemaDocument {
   /// The same tree as a compact listing: one usage line per command with its abstract.
   func compactText() -> String {
     var lines = ["\(name) \(version): \(abstract)", "Every command takes --json.", ""]
-    func add(_ command: CommandSchema) {
-      lines.append(command.usage)
-      lines.append("    \(command.abstract)")
-      command.subcommands.forEach(add)
-    }
-    commands.forEach(add)
+    lines += commands.flatMap { $0.usageLines() }
     lines += ["", "Exit codes:"]
     lines += exitCodes.map { "  \($0.code)  \($0.name): \($0.meaning)" }
     return lines.joined(separator: "\n")

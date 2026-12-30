@@ -31,7 +31,7 @@ Nothing in a guest can click: the Accessibility and Automation grants need a cli
 
 ## The cask
 
-The production tap still carries the formula; the cask goes live with the next Release run (AGENTS.md "Release process"). The cells install a cask rendered by `scripts/render-cask.sh` from the published `NtfyMac-<version>.zip` and its `SHA256SUMS`, from a local tap in the guest (`local/cm`). That is the file the tap job renders, so what is exercised is the cask, not the tap's git remote.
+The Release run writes the cask to the production tap (AGENTS.md "Release process"). The cells install a cask rendered by `scripts/render-cask.sh` from the published `NtfyMac-<version>.zip` and its `SHA256SUMS`, from a local tap in the guest (`local/cm`). That is the file the tap job renders, so what is exercised is the cask, not the tap's git remote.
 
 ## Data
 
