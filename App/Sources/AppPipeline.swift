@@ -61,7 +61,8 @@ final class AppPipeline: Sendable {
     await delivery.start()
     await poster.restoreDeliveredCategories(inbox: store, config: services.config.load())
     await delivery.reconcile()
-    let responses = responseHandler(store: store, delivery: delivery, services: services)
+    let responses =
+      responseHandler(settings: settings, store: store, delivery: delivery, services: services)
     await services.router.use { services.responded(await responses.handle($0)) }
 
     var supervisor: StreamSupervisor?
@@ -141,15 +142,18 @@ final class AppPipeline: Sendable {
   }
 
   private static func responseHandler(
-    store: SQLiteHistoryStore, delivery: DeliveryService, services: AppServices
+    settings: Settings?, store: SQLiteHistoryStore, delivery: DeliveryService,
+    services: AppServices
   ) -> ResponseHandler {
     let log = Log.logger(.delivery)
     return ResponseHandler(
       delivery: delivery, inbox: store, config: services.config, opener: WorkspaceLinkOpener(),
       presenter: RoutedHistoryPresenter(windows: services.windows), confirmer: AlertConfirmer(),
-      runner: URLSessionHTTPActionRunner(allowPrivateNetwork: {
-        await services.config.load().allowPrivateNetworkActions
-      }), log: { log.info("\($0, privacy: .private)") })
+      runner: URLSessionHTTPActionRunner(
+        allowPrivateNetwork: { await services.config.load().allowPrivateNetworkActions },
+        ownServer: settings?.url),
+      server: settings?.url, hosts: SystemHostResolver(),
+      log: { log.info("\($0, privacy: .private)") })
   }
 
   private static func ports(

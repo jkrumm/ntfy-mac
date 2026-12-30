@@ -16,7 +16,7 @@ struct ResponseRig {
 
   init(
     config initial: Config = Config(), openSucceeds: Bool = true, confirms: Bool = true,
-    runnerFailure: NtfyError? = nil
+    runnerFailure: NtfyError? = nil, server: URL? = nil, hosts: (any HostResolving)? = nil
   ) {
     history = InMemoryHistoryStore(clock: clock)
     config = InMemoryConfigStore(initial)
@@ -25,7 +25,7 @@ struct ResponseRig {
     runner = RecordingHTTPActionRunner(failingWith: runnerFailure)
     handler = ResponseHandler(
       delivery: delivery, inbox: history, config: config, opener: opener, presenter: presenter,
-      confirmer: confirmer, runner: runner)
+      confirmer: confirmer, runner: runner, server: server, hosts: hosts)
   }
 
   /// Stores a message and returns its ref.
