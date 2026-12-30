@@ -4,9 +4,9 @@ TOOLS := scripts/tools.sh
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
-check: apple-guard check-fragment ci-select-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) is CI's job, and `snapshots` is run by hand or by a lead that changed a window (AGENTS.md
 # "Gate"): an xcodebuild holds the mini's one Apple slot (the
@@ -32,7 +32,7 @@ check-fast:
 	fi
 
 # The linters come first: they need no build and fail most red runs.
-check-fast-run: preflight check-fragment ci-select-test release-notes-test toolchain build docs-check test
+check-fast-run: preflight check-fragment ci-mtimes-test ci-select-test release-notes-test toolchain build docs-check test
 
 # The linters of `check-fast` alone, run before taking a test slot (AGENTS.md "Gate").
 preflight: lint-format lint lint-sh
@@ -42,6 +42,10 @@ preflight: lint-format lint lint-sh
 check-fragment:
 	bash scripts/check-fragment.test.sh
 	bash scripts/check-fragment.sh origin/master
+
+# The file times CI sets so that a restored build cache counts (docs/gate.md).
+ci-mtimes-test:
+	bash scripts/ci-mtimes.test.sh
 
 # basalt-changed.json, which picks the Mac jobs CI starts (needs bun).
 ci-select-test:
@@ -91,6 +95,10 @@ SWIFT_JOBS ?= 4
 
 build:
 	swift build -j $(SWIFT_JOBS)
+
+# Everything `test` compiles, without running it: the step CI may retry cold (scripts/ci-cold-retry.sh).
+build-tests:
+	swift build -j $(SWIFT_JOBS) --build-tests
 
 # test-watch.sh prints the thread stacks of a test run that stands still. FILTER=<regex> runs part of the suite under the
 # same job cap. The factory sets FACTORY_JUNIT_DIR to read the name of a failed test from the XML written there.

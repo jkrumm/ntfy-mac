@@ -43,12 +43,15 @@ jobs:
     needs: select
     if: ${{ !cancelled() && (needs.select.result != 'success' || needs.select.outputs.check != 'false') }}
     runs-on: macos-26 # pinned image; macos-latest drifts
-    timeout-minutes: 12 # green runs take 3-6 minutes; a hang is cancelled, not waited out
+    timeout-minutes: 15 # green runs take 3-6 minutes; a hang is cancelled, not waited out
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
       APPLE_JOBS: "0" # the runner is this job's alone: no -jobs cap from basalt-apple-slot
     steps:
       - uses: actions/checkout@v7
+
+      - name: File times from content
+        run: bash scripts/ci-mtimes.sh
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -58,35 +61,47 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       # SwiftPM checkouts and build products, and the pinned tools. The Xcode version is in the key because the
-      # compiler's module cache is not portable across versions.
-      - name: Cache SwiftPM and tools
-        uses: actions/cache@v6
+      # compiler's module cache is not portable across versions. Only the warm job saves (docs/gate.md).
+      - name: Cache week
+        id: week
+        run: echo "week=$(date -u +%G%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore SwiftPM and tools
+        uses: actions/cache/restore@v6
         with:
           path: |
             .build
             .tools
-          key: spm-${{ runner.os }}-xcode-26.6-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}
+          key: spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-${{ github.sha }}
           restore-keys: |
-            spm-${{ runner.os }}-xcode-26.6-
+            spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
+            spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
 
       - name: Install shellcheck
         run: command -v shellcheck || brew install shellcheck
 
+      # The build alone is retried cold: a red test never is.
+      - name: Build
+        run: bash scripts/ci-cold-retry.sh make build-tests
+
       - name: Check
         run: make check-fast installer-check
 
-  # Beside `check`, not after it: the Release app build is the slow step of the gate. Same image, Xcode and cache.
+  # Beside `check`, not after it: the Release app build is the slow step of the gate. Same image and Xcode, each with its own cache.
   # CI=true (set by GitHub Actions) lets apple-guard pass.
   app:
     needs: select
     if: ${{ !cancelled() && (needs.select.result != 'success' || needs.select.outputs.app != 'false') }}
     runs-on: macos-26 # pinned image; macos-latest drifts
-    timeout-minutes: 10 # green runs take 2.5-5 minutes
+    timeout-minutes: 15 # green runs take 2.5-5 minutes
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
       APPLE_JOBS: "0" # the runner is this job's alone: no -jobs cap from basalt-apple-slot
     steps:
       - uses: actions/checkout@v7
+
+      - name: File times from content
+        run: bash scripts/ci-mtimes.sh
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -95,18 +110,102 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
-      - name: Cache SwiftPM and tools
-        uses: actions/cache@v6
+      # SwiftPM checkouts and build products, and the pinned tools. The Xcode version is in the key because the
+      # compiler's module cache is not portable across versions. Only the warm job saves (docs/gate.md).
+      - name: Cache week
+        id: week
+        run: echo "week=$(date -u +%G%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore SwiftPM and tools
+        uses: actions/cache/restore@v6
         with:
           path: |
             .build
             .tools
-          key: spm-app-${{ runner.os }}-xcode-26.6-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}
+          key: spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-${{ github.sha }}
           restore-keys: |
-            spm-app-${{ runner.os }}-xcode-26.6-
+            spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
+            spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
+
+      # Xcode otherwise takes a restored file's new inode for a change.
+      - name: Ignore file system identity
+        run: defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
 
       - name: App
-        run: make app
+        run: bash scripts/ci-cold-retry.sh make app
+
+  # Builds what `check` and `app` build on every merge and saves the caches, which only this job does. It does not wait
+  # for `select`: the merged tree's jobs are skipped as proven, and the next pull request needs the merged build.
+  warm:
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [check, app]
+    concurrency:
+      group: warm-${{ matrix.leg }}
+      cancel-in-progress: true
+    runs-on: macos-26
+    timeout-minutes: 30 # a cold build, once a week
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+      APPLE_JOBS: "0"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: File times from content
+        run: bash scripts/ci-mtimes.sh
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      # SwiftPM checkouts and build products, and the pinned tools. The Xcode version is in the key because the
+      # compiler's module cache is not portable across versions. Only the warm job saves (docs/gate.md).
+      - name: Cache week
+        id: week
+        run: echo "week=$(date -u +%G%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore SwiftPM and tools
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            .build
+            .tools
+          key: spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-${{ github.sha }}
+          restore-keys: |
+            spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
+            spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
+
+      - name: Install shellcheck
+        if: matrix.leg == 'check'
+        run: command -v shellcheck || brew install shellcheck
+
+      - name: Ignore file system identity
+        if: matrix.leg == 'app'
+        run: defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+
+      - name: Build and check
+        if: matrix.leg == 'check'
+        run: |
+          bash scripts/ci-cold-retry.sh make build-tests
+          make check-fast
+
+      - name: App
+        if: matrix.leg == 'app'
+        run: bash scripts/ci-cold-retry.sh make app
+
+      - name: Save SwiftPM and tools
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .build
+            .tools
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   commitlint:
     if: github.event_name == 'pull_request' # a direct push is linted by the local commit-msg hook
