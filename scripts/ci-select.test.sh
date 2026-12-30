@@ -12,9 +12,10 @@ trap 'rm -f "$log"' EXIT
 # the reasons on stderr are shown only for a failed case
 select_paths() { bunx --package basalt-config@2.2.0 basalt-changed select --paths 2> "$log"; }
 
+# `lint` reads what `check` reads, and the release-note fragments on top: LINT overrides it.
 expect() { # <name> <check> <app> <actual output>
   local want
-  want="check=$2"$'\n'"app=$3"
+  want="check=$2"$'\n'"lint=${LINT:-$2}"$'\n'"app=$3"
   [ "$4" = "$want" ] && return
   echo "FAIL $1: want $(tr '\n' ' ' <<< "$want"), got $(tr '\n' ' ' <<< "$4")"
   cat "$log"
@@ -31,7 +32,7 @@ paths false false docs/plan/sweep/row.yaml
 paths false false docs/plan/sweep/plan.md
 paths false false docs/plan.yaml
 paths false false README.md
-paths false false AGENTS.md docs/release.md .changes/unreleased/Fixed-1.yaml
+LINT=true paths false false AGENTS.md docs/release.md .changes/unreleased/Fixed-1.yaml
 paths true false docs/cli.md
 paths true false docs/settings.md
 paths true false llms.txt

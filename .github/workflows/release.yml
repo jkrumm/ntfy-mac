@@ -40,9 +40,6 @@ jobs:
         with:
           node-version: 24 # semantic-release 25 needs Node >= 22.14
 
-      - name: Install shellcheck
-        run: command -v shellcheck || brew install shellcheck
-
       # semantic-release tags first, so a missing secret must stop the run before it.
       - name: Require the signing secrets
         env:

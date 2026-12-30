@@ -23,6 +23,7 @@ jobs:
     outputs:
       check: ${{ steps.select.outputs.check }}
       app: ${{ steps.select.outputs.app }}
+      lint: ${{ steps.select.outputs.lint }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,6 +39,36 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bunx --package basalt-config@2.2.0 basalt-changed select --workflow ci.yml | tee -a "$GITHUB_OUTPUT"
+
+  # Everything that compiles nothing. It also runs on its own part (`lint`): a red run here stays selected until it is
+  # green, whatever `check` proved. The full history is what the release-note gate compares against.
+  lint:
+    needs: select
+    if: ${{ !cancelled() && (needs.select.result != 'success' || needs.select.outputs.check != 'false' || needs.select.outputs.app != 'false' || needs.select.outputs.lint != 'false') }}
+    runs-on: macos-26 # pinned image; macos-latest drifts
+    timeout-minutes: 8
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Cache the pinned tools
+        uses: actions/cache@v6
+        with:
+          path: .tools
+          key: tools-lint-${{ runner.os }}-${{ hashFiles('scripts/tools.sh') }}
+
+      - name: Lint
+        run: make ci-lint
 
   check:
     needs: select
@@ -77,15 +108,12 @@ jobs:
             spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
             spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
 
-      - name: Install shellcheck
-        run: command -v shellcheck || brew install shellcheck
-
       # The build alone is retried cold: a red test never is.
       - name: Build
         run: bash scripts/ci-cold-retry.sh make build-tests
 
       - name: Check
-        run: make check-fast installer-check
+        run: make check-compile
 
   # Beside `check`, not after it: the Release app build is the slow step of the gate. Same image and Xcode, each with its own cache.
   # CI=true (set by GitHub Actions) lets apple-guard pass.
@@ -181,10 +209,6 @@ jobs:
             spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
             spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
 
-      - name: Install shellcheck
-        if: matrix.leg == 'check'
-        run: command -v shellcheck || brew install shellcheck
-
       - name: Ignore file system identity
         if: matrix.leg == 'app'
         run: defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
@@ -193,7 +217,7 @@ jobs:
         if: matrix.leg == 'check'
         run: |
           bash scripts/ci-cold-retry.sh make build-tests
-          make check-fast
+          make check-compile
 
       - name: App
         if: matrix.leg == 'app'

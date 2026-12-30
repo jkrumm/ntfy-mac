@@ -4,7 +4,7 @@ TOOLS := scripts/tools.sh
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -31,8 +31,16 @@ check-fast:
 		$(MAKE) check-fast-run; \
 	fi
 
+# Tests of the scripts; none of them builds the package.
+SCRIPT_TESTS := ci-mtimes-test ci-select-test release-notes-test
+
 # The linters come first: they need no build and fail most red runs.
-check-fast-run: preflight check-fragment ci-mtimes-test ci-select-test release-notes-test toolchain build docs-check test
+check-fast-run: preflight check-fragment $(SCRIPT_TESTS) check-compile
+
+# CI splits the gate into jobs (docs/gate.md): `ci-lint` is everything but the compile, `check-compile` the compile.
+ci-lint: preflight check-fragment $(SCRIPT_TESTS) installer-check
+
+check-compile: toolchain build docs-check test
 
 # The linters of `check-fast` alone, run before taking a test slot (AGENTS.md "Gate").
 preflight: lint-format lint lint-sh
@@ -80,10 +88,8 @@ lint:
 	$(TOOLS) --self-test
 	"$$($(TOOLS) swiftlint)" lint --strict --no-cache
 
-# Fails when shellcheck is missing: a skipped lint must never look like a pass.
 lint-sh:
-	@command -v shellcheck > /dev/null || { echo "shellcheck not found (brew install shellcheck)"; exit 1; }
-	shellcheck install.sh scripts/*.sh scripts/clean-machine/*.sh
+	"$$($(TOOLS) shellcheck)" install.sh scripts/*.sh scripts/clean-machine/*.sh
 
 # Not part of `check` yet: joins once the tree is clean.
 analyze:

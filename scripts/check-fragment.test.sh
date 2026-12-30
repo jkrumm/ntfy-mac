@@ -23,9 +23,12 @@ commit() { # <message> <file>...
   git add -A && git commit -qm "$message"
 }
 
+base=master
+event=push
+
 expect() { # <name> <want: pass|fail> [message-fragment]
   local out rc=0
-  out="$(bash "$GATE" master 2>&1)" || rc=$?
+  out="$(GITHUB_EVENT_NAME="$event" bash "$GATE" "$base" 2>&1)" || rc=$?
   local got=pass; [[ $rc -ne 0 ]] && got=fail
   if [[ "$got" != "$2" ]] || { [[ -n "${3:-}" ]] && ! grep -qF -- "$3" <<<"$out"; }; then
     echo "FAIL $1: want $2, got $got (rc=$rc)"; printf '%s\n' "$out" | sed 's/^/    /'; failures=$((failures + 1))
@@ -60,5 +63,10 @@ new_repo; git checkout -q master; commit 'docs: old' .changes/unreleased/Fixed-1
 git mv .changes/unreleased/Fixed-1.yaml .changes/unreleased/Fixed-2.yaml; git commit -qm 'docs: rename'
 commit 'fix: handle x' Sources/NtfyCore/a.swift
 expect 'a fragment replacing a similar deleted one passes' pass
+
+base=origin/nowhere
+new_repo; expect 'a missing base outside a pull request skips' pass 'gate skipped'
+event=pull_request
+new_repo; expect 'a missing base on a pull request fails' fail 'not found on a pull request'
 
 exit $((failures > 0))

@@ -4,8 +4,8 @@
 # bug that never shipped, or a change nobody using the app can notice).
 #
 # usage: scripts/check-fragment.sh [base-ref]   (default origin/master; run inside the repo to check)
-# CI has no base branch to compare (a push to master leaves an empty range), so the release backstops it:
-# scripts/release-notes.mjs refuses a release with no fragment.
+# A pull request with no base ref to compare fails. A push to master leaves an empty range, so the release backstops
+# it: scripts/release-notes.mjs refuses a release with no fragment.
 set -euo pipefail
 
 BASE_REF="${1:-origin/master}"
@@ -18,6 +18,10 @@ PRODUCT_PATHS=(
 )
 
 if ! git rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/null; then
+  if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
+    echo "check-fragment: $BASE_REF not found on a pull request; check out the full history (fetch-depth: 0)" >&2
+    exit 1
+  fi
   echo "check-fragment: $BASE_REF not found; gate skipped" >&2
   exit 0
 fi
