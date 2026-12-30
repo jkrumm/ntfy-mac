@@ -25,6 +25,7 @@ import Testing
     ["config"], ["config", "show"], ["config", "get", "reAlert"], ["config", "sounds"],
     ["config", "dismiss"], ["config", "topic"], ["config", "topic", "show", "alerts"],
     ["config", "quiet-hours"], ["config", "meeting"], ["ls"], ["search", "disk"], ["tail"],
+    ["glance"],
     ["read", "alerts", "m1"], ["summary"], ["subscribe", "builds"], ["unsubscribe", "builds"],
     ["config", "set", "summary.endpoint", "http://llm.test"],
   ])
@@ -40,6 +41,18 @@ import Testing
     await rig.add(id: "m1")
     #expect(await rig.run("ls", "--json").stdout.contains("m1"))
     #expect(await rig.run("read", "alerts", "m1").exit == .success)
+  }
+
+  @Test func whatIsOpenStaysUnknownWithTheServerVariable() async throws {
+    var rig = try rig()
+    rig.variables["NTFY_URL"] = CLIRig.serverURL
+    await rig.add(id: "m1", priority: 5)
+    #expect(await rig.run("glance").exit == .runtime)
+    let report = try await rig.run("status", "--json").json()
+    let history = try #require(report["history"] as? [String: Any])
+    #expect(history["total"] as? Int == 1)
+    #expect(history["open"] is NSNull)
+    #expect(history["older"] is NSNull)
   }
 
   @Test func statusExitsZeroKeepsItsKeysAndNamesTheFile() async throws {

@@ -11,13 +11,18 @@ struct TopicStats: Encodable, Equatable {
 
 struct HistoryStats: Encodable, Equatable {
   let total: Int
+  /// Without the topics kept out of "All messages", like the app's count.
   let unread: Int
+  /// Only from the priority on that asks for an acknowledgement (`reAlertMinPriority`).
   let unacknowledged: Int
+  /// What `glance` counts; nil when the config, which decides it, cannot be read.
+  let open: Int?
+  let older: Int?
   let lastMessageAt: Date?
   let topics: [TopicStats]
 
   private enum CodingKeys: String, CodingKey {
-    case total, unread, unacknowledged, lastMessageAt, topics
+    case total, unread, unacknowledged, open, older, lastMessageAt, topics
   }
 
   func encode(to encoder: any Encoder) throws {
@@ -25,34 +30,32 @@ struct HistoryStats: Encodable, Equatable {
     try container.encode(total, forKey: .total)
     try container.encode(unread, forKey: .unread)
     try container.encode(unacknowledged, forKey: .unacknowledged)
+    try container.encode(open, forKey: .open)
+    try container.encode(older, forKey: .older)
     try container.encode(lastMessageAt, forKey: .lastMessageAt)
     try container.encode(topics, forKey: .topics)
   }
 
-  static let empty = HistoryStats(
-    total: 0, unread: 0, unacknowledged: 0, lastMessageAt: nil, topics: [])
-
-  /// Counts over `entries` (newest first).
-  init(_ entries: [StoredMessage]) {
+  /// Counts over `entries` (newest first). `glance` is nil when the config cannot be read.
+  init(_ entries: [StoredMessage], config: Config, glance: Glance?) {
+    let hidden = config.hiddenFromAll
+    let isUnread = { (entry: StoredMessage) in
+      !entry.isRead && !hidden.contains(entry.message.topic)
+    }
+    let waits = { (entry: StoredMessage) in
+      !entry.isAcknowledged && entry.message.priority.rawValue >= config.reAlertMinPriority
+    }
     total = entries.count
-    unread = entries.filter { !$0.isRead }.count
-    unacknowledged = entries.filter { !$0.isAcknowledged }.count
+    unread = entries.filter(isUnread).count
+    unacknowledged = entries.filter(waits).count
+    open = glance?.open.count
+    older = glance?.older.count
     lastMessageAt = entries.first?.message.time
     topics = Dictionary(grouping: entries, by: \.message.topic).map { topic, group in
       TopicStats(
-        topic: topic, total: group.count, unread: group.filter { !$0.isRead }.count,
-        unacknowledged: group.filter { !$0.isAcknowledged }.count)
+        topic: topic, total: group.count, unread: group.filter(isUnread).count,
+        unacknowledged: group.filter(waits).count)
     }.sorted { $0.topic < $1.topic }
-  }
-
-  private init(
-    total: Int, unread: Int, unacknowledged: Int, lastMessageAt: Date?, topics: [TopicStats]
-  ) {
-    self.total = total
-    self.unread = unread
-    self.unacknowledged = unacknowledged
-    self.lastMessageAt = lastMessageAt
-    self.topics = topics
   }
 }
 
@@ -189,6 +192,8 @@ struct StatusReport: Encodable {
   private var historyText: String {
     var text = "\(history.total) message(s), \(history.unread) unread, "
     text += "\(history.unacknowledged) unacknowledged"
+    if let open = history.open { text += ", \(open) open" }
+    if let older = history.older, older > 0 { text += " and \(older) older" }
     if let last = history.lastMessageAt { text += ", last \(MessageText.timestamp(last))" }
     return text
   }

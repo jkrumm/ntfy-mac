@@ -32,7 +32,9 @@ struct StatusCommand: CLICommand {
     let pausedUntil = info?.pausedUntil ?? filePause
     // Without NTFY_URL nothing else names the server, and asking for it would end the command.
     let unknown = unreadable && environment.serverVariable == nil
-    let history = unknown ? .empty : try await historyStats(environment)
+    let inbox = unknown ? nil : try await environment.openHistory()
+    let history = try await historyStats(
+      inbox, config: config, configReadable: !unreadable, now: now)
     let server = unknown ? nil : try await environment.configuredServer()
     // An address alone is not configured: the app's rule, as for the history key.
     var configured = false
@@ -68,9 +70,19 @@ struct StatusCommand: CLICommand {
     }
   }
 
-  private func historyStats(_ environment: CLIEnvironment) async throws -> HistoryStats {
-    guard let inbox = try await environment.openHistory() else { return .empty }
+  /// nil for `inbox` is an empty history.
+  private func historyStats(
+    _ inbox: (any HistoryInbox)?, config: Config, configReadable: Bool, now: Date
+  ) async throws -> HistoryStats {
+    let since = now.addingTimeInterval(-GlanceCommand.defaultSince)
+    guard let inbox else {
+      let empty = Glance.make([], config: config, since: since, now: now)
+      return HistoryStats([], config: config, glance: configReadable ? empty : nil)
+    }
     let entries = try await inbox.entries(HistoryQuery(limit: 10_000))
-    return HistoryStats(entries)
+    let glance =
+      configReadable
+      ? try await Glance.load(inbox, config: config, since: since, now: now) : nil
+    return HistoryStats(entries, config: config, glance: glance)
   }
 }

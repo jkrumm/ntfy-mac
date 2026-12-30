@@ -1,0 +1,3 @@
+kind: Changed
+body: '`status` stops counting messages in muted or hidden topics as unread, counts only messages at or above the re-alert priority as unacknowledged, and reports open and older group counts.'
+time: 2026-12-30T19:50:32.286827+01:00

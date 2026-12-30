@@ -40,8 +40,13 @@ enum MessageText {
 
   private static func summary(_ message: NtfyMessage) -> String {
     let flat = message.body.split(whereSeparator: \.isNewline).joined(separator: " ")
-    let text = flat.count > 80 ? flat.prefix(79) + "…" : flat
-    guard let title = message.title, !title.isEmpty else { return String(text) }
+    let text = shortened(flat)
+    guard let title = message.title, !title.isEmpty else { return text }
     return "\(title): \(text)"
+  }
+
+  /// At most 80 characters, for a line in a list.
+  static func shortened(_ text: String) -> String {
+    text.count > 80 ? text.prefix(79) + "…" : text
   }
 }
