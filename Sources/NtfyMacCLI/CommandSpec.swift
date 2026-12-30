@@ -161,6 +161,10 @@ extension CommandSpec {
       "status", app: .optional, files: true, errors: history,
       examples: ["ntfy-mac status --json", "ntfy-mac status --require-running"]),
     CommandSpec(
+      "glance", files: true, note: "Reads the history read-only; never starts the app.",
+      errors: history, domains: ["--since": .durationOrTimestamp],
+      examples: ["ntfy-mac glance", "ntfy-mac glance --since 2h --json"]),
+    CommandSpec(
       "ls", files: true, errors: history, domains: filters,
       examples: [
         "ntfy-mac ls --json --topic alerts --unread --limit 5",

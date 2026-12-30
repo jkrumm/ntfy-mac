@@ -66,6 +66,7 @@ echo '{"title":"T","body":"B"}' | ntfy-mac notify --json    # full payload via s
 
 ```bash
 ntfy-mac status --json                        # configured? app running? paused? counts
+ntfy-mac glance --json                        # what is open, what recovered, what else arrived
 ntfy-mac publish builds -m "Deploy v2?" -p 4  # send to your ntfy server
 ntfy-mac wait --topic builds --match '/^(yes|no)/i' --timeout 600 --json
 ntfy-mac tail --topic alerts --follow         # NDJSON, one message per line
@@ -86,6 +87,8 @@ ntfy-mac ack --all --topic alerts             # clear what you have handled
 | 7    | The ntfy server is unreachable                     |
 
 **Wait for a human.** `wait` blocks until a message on the topic matches a substring or a `/regex/`, then prints it and exits 0. No match within `--timeout` seconds exits 1 with the error code `timeout`. Only messages that arrive after `wait` started count, so pick a pattern your own published message does not match. `--ack` acknowledges the match through the app.
+
+**See what needs you.** `ntfy-mac glance` groups repeats of one message into open (monitor still down, or unacknowledged priority 4 or 5), recovered, and other arrivals from the last 24 hours; `--since 2h` changes that window. Open groups with nothing in 24 hours are only counted, as "older", and messages held back by topic settings are left out. It works while the app is down, without starting it; `--json` gives the verdict line and groups with message ids for `ntfy-mac ack`.
 
 **Read the history.** `ls`, `search`, `read` and `tail` read the history database directly, so they work while the app is down; they just see nothing new. `tail` always prints NDJSON, oldest first. `read` marks a message read unless you pass `--no-mark`.
 

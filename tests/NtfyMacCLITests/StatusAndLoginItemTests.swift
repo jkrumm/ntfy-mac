@@ -39,7 +39,7 @@ import Testing
     let history = try #require(report["history"] as? [String: Any])
     #expect(history["total"] as? Int == 2)
     #expect(history["unread"] as? Int == 1)
-    #expect(history["unacknowledged"] as? Int == 2)
+    #expect(history["unacknowledged"] as? Int == 0)
     #expect(history["lastMessageAt"] is String)
     #expect(await app.calls.allSatisfy { !$0.launch && $0.request.command == .status })
   }
@@ -88,6 +88,34 @@ import Testing
     let report = try await rig.run("status", "--json").json()
     #expect(report["pausedUntil"] as? String == "2023-11-15T00:13:20Z")
     #expect(report["topics"] as? [String] == ["mine"])
+  }
+
+  @Test func statusCountsOnlyWhatReallyWaits() async throws {
+    let rig = CLIRig()
+    await rig.config.update {
+      $0.topicSettings = ["muted": TopicSettings(mute: true)]
+    }
+    await rig.add("muted", id: "m1", priority: 4)
+    await rig.add("alerts", id: "a1", priority: 3)
+    await rig.store.markRead(topic: "alerts", id: "a1")
+    let quiet = try #require(
+      try await rig.run("status", "--json").json()["history"] as? [String: Any])
+    #expect(quiet["total"] as? Int == 2)
+    for key in ["unread", "unacknowledged", "open", "older"] {
+      #expect(quiet[key] as? Int == 0, Comment(rawValue: key))
+    }
+    let topics = try #require(quiet["topics"] as? [[String: Any]])
+    #expect(topics.allSatisfy { $0["unread"] as? Int == 0 && $0["unacknowledged"] as? Int == 0 })
+
+    await rig.add("alerts", id: "a2", title: "Disk", priority: 5)
+    await rig.add("alerts", id: "a3", title: "Renew", priority: 5, age: 30 * 3600)
+    let busy = try #require(
+      try await rig.run("status", "--json").json()["history"] as? [String: Any])
+    #expect(busy["unread"] as? Int == 2)
+    #expect(busy["unacknowledged"] as? Int == 2)
+    #expect(busy["open"] as? Int == 1)
+    #expect(busy["older"] as? Int == 1)
+    #expect(await rig.run("status").stdout.contains("2 unacknowledged, 1 open and 1 older"))
   }
 
   // MARK: login-item
