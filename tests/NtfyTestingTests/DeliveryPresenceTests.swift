@@ -140,6 +140,129 @@ import Testing
 
 private let hour: TimeInterval = 3600
 
+/// A banner's dismiss time counts only while someone could see it. These use the default times:
+/// 5 s for priority 2, 8 s for priority 3.
+@Suite struct DeliveryHeldDismissTests {
+  private let events = ManualSystemEvents()
+
+  private func rig() async -> DeliveryRig {
+    let rig = DeliveryRig(config: Config(), presence: events)
+    await rig.service.start()
+    await rig.settle()
+    return rig
+  }
+
+  private func send(_ event: SystemEvent, _ rig: DeliveryRig) async {
+    events.send(event)
+    await rig.settle()
+  }
+
+  /// Posts and waits for the auto-dismiss timer beside the reminder poll.
+  private func post(_ id: String, priority: Int = 3, _ rig: DeliveryRig) async throws {
+    try await rig.receive(id, priority: priority)
+    #expect(await rig.waitForPosts(1))
+    #expect(await rig.waitForSleepers(2))
+    await rig.settle()
+  }
+
+  private func shown(_ rig: DeliveryRig) async -> Int {
+    await rig.poster.deliveredIdentifiers().count
+  }
+
+  private func expectGoneEightSecondsAfterWake(_ rig: DeliveryRig) async {
+    await send(.screensDidWake, rig)
+    #expect(await rig.waitForSleepers(2))
+    await rig.advance(7)
+    #expect(await shown(rig) == 1)
+    await rig.advance(1)
+    #expect(await rig.eventually { await shown(rig) == 0 })
+    await rig.service.shutdown()
+  }
+
+  @Test func aBannerPostedInTheDarkStaysUntilTheDisplaysWake() async throws {
+    let rig = await rig()
+    await send(.screensDidSleep, rig)
+    try await post("m", rig)
+    await rig.advance(hour)
+    #expect(await shown(rig) == 1)
+    await expectGoneEightSecondsAfterWake(rig)
+  }
+
+  @Test func aBannerWhoseDisplayWentDarkBeforeItsTimeWasUpStays() async throws {
+    let rig = await rig()
+    try await post("m", rig)
+    await rig.advance(3)
+    await send(.screensDidSleep, rig)
+    await rig.advance(hour)
+    #expect(await shown(rig) == 1)
+    await expectGoneEightSecondsAfterWake(rig)
+  }
+
+  @Test func aReconcileInTheDarkKeepsAHeldBanner() async throws {
+    let rig = await rig()
+    await send(.screensDidSleep, rig)
+    try await post("m", rig)
+    await rig.advance(600)
+    await rig.service.reconcile()
+    await rig.settle()
+    #expect(await shown(rig) == 1)
+    await expectGoneEightSecondsAfterWake(rig)
+  }
+
+  @Test func aLaunchInTheDarkKeepsAnOverdueBanner() async throws {
+    let dark = ManualSystemEvents(displaysAsleep: true)
+    let rig = DeliveryRig(config: .withoutTimers, presence: dark)
+    try await rig.receive("m")
+    #expect(await rig.waitForPosts(1))
+    await rig.advance(hour)
+    await rig.config.save(Config())
+    await rig.service.start()
+    await rig.service.reconcile()
+    await rig.settle()
+    #expect(await shown(rig) == 1)
+    await rig.service.shutdown()
+  }
+
+  @Test func aTimerResumedPartWayGetsTheFullTimeAfterTheDark() async throws {
+    let rig = DeliveryRig(config: .withoutTimers, presence: events)
+    try await rig.receive("m")
+    #expect(await rig.waitForPosts(1))
+    await rig.advance(5)
+    await rig.config.save(Config())
+    await rig.service.start()
+    await rig.service.reconcile()
+    #expect(await rig.waitForSleepers(2))
+    await rig.settle()
+    await send(.screensDidSleep, rig)
+    await rig.advance(hour)
+    #expect(await shown(rig) == 1)
+    await expectGoneEightSecondsAfterWake(rig)
+  }
+
+  @Test func aLowPriorityBannerGoesOnTimeInTheDark() async throws {
+    let rig = await rig()
+    await send(.screensDidSleep, rig)
+    try await post("m", priority: 2, rig)
+    await rig.advance(5)
+    #expect(await rig.eventually { await shown(rig) == 0 })
+    await rig.service.shutdown()
+  }
+
+  @Test func aHeldBannerAcknowledgedInTheDarkStaysGone() async throws {
+    let rig = await rig()
+    await send(.screensDidSleep, rig)
+    try await post("m", rig)
+    await rig.advance(hour)
+    try await rig.service.acknowledge(topic: "t", id: "m")
+    #expect(await shown(rig) == 0)
+    await send(.screensDidWake, rig)
+    await rig.advance(hour)
+    #expect(await shown(rig) == 0)
+    #expect(await rig.poster.posted.count == 1)
+    await rig.service.shutdown()
+  }
+}
+
 /// A catch-up after a long absence must still show what has to be acknowledged.
 @Suite struct DeliveryUrgentCatchUpTests {
   private static let config = Config(

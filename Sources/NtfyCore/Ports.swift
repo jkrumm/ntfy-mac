@@ -51,6 +51,8 @@ public enum SystemEvent: Sendable, Hashable {
 
 /// Power and network changes of the host.
 public protocol SystemEvents: Sendable {
+  /// True while the displays are dark now; `events()` only tells the changes.
+  var displaysAsleep: Bool { get }
   func events() -> AsyncStream<SystemEvent>
 }
 

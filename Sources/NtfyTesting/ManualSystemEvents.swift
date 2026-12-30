@@ -10,7 +10,11 @@ public final class ManualSystemEvents: SystemEvents {
 
   private let state = Mutex(State())
 
-  public init() {}
+  public let displaysAsleep: Bool
+
+  public init(displaysAsleep: Bool = false) {
+    self.displaysAsleep = displaysAsleep
+  }
 
   public func events() -> AsyncStream<SystemEvent> {
     AsyncStream(SystemEvent.self, bufferingPolicy: .unbounded) { continuation in

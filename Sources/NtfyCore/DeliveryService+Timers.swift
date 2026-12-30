@@ -8,7 +8,8 @@ extension DeliveryService {
     timers.cancel(identifier: content.identifier)
     if let after = content.dismissAfter {
       scheduleDismiss(
-        identifier: content.identifier, ref: content.messageRef, after: after.timeInterval)
+        identifier: content.identifier, ref: content.messageRef, priority: message.priority,
+        after: after.timeInterval, fullTime: after.timeInterval)
     }
     guard content.requiresAcknowledge else { return }
     if !attended { owedWhileAway.insert(content.identifier) }
@@ -17,11 +18,18 @@ extension DeliveryService {
       interval: TimeInterval(config.reAlertIntervalSeconds))
   }
 
-  func scheduleDismiss(identifier: String, ref: MessageRef, after: TimeInterval) {
+  /// Runs for `after`; one held in the dark starts over with `fullTime`.
+  func scheduleDismiss(
+    identifier: String, ref: MessageRef, priority: Priority, after: TimeInterval,
+    fullTime: TimeInterval
+  ) {
     guard !stopped else { return }
     let key = DeliveryTimers.Key(kind: .dismiss, identifier: identifier)
     timers.schedule(key, ref: ref, after: .seconds(after), clock: clock) { generation in
-      await self.dismissFired(key, generation: generation)
+      await self.dismissFired(
+        key,
+        held: HeldDismissal(
+          generation: generation, ref: ref, priority: priority, fullTime: fullTime))
     }
   }
 
@@ -34,8 +42,12 @@ extension DeliveryService {
     }
   }
 
-  private func dismissFired(_ key: DeliveryTimers.Key, generation: Int) async {
-    guard timers.finish(key, generation: generation) else { return }
+  private func dismissFired(_ key: DeliveryTimers.Key, held: HeldDismissal) async {
+    if !attended, held.priority.rawValue >= Self.heldDismissMinPriority {
+      if timers.isCurrent(key, generation: held.generation) { heldDismissals[key] = held }
+      return
+    }
+    guard timers.finish(key, generation: held.generation) else { return }
     await poster.remove(identifiers: [key.identifier])
   }
 

@@ -1,0 +1,3 @@
+kind: Fixed
+body: A notification of priority 3 or higher now stays while the display is dark and gets its full dismiss time again on wake, so you don't miss it.
+time: 2026-12-30T23:56:48.455336+01:00
