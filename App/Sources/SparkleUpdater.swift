@@ -19,6 +19,8 @@ final class SparkleUpdater: NSObject, UpdateControlling {
   private let eligibility: UpdateEligibility
   private var controller: SPUStandardUpdaterController?
   private var latestVersion: String?
+  /// True from the moment Sparkle starts an install until it aborts, so its quit asks nothing.
+  private(set) var isInstalling = false
   private var probeWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
 
   /// Reads the signature and the recorded Team ID, and records the Team ID of a first signed run.
@@ -113,10 +115,24 @@ extension SparkleUpdater: SPUUpdaterDelegate {
     latestVersion = nil
   }
 
+  func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+    isInstalling = true
+  }
+
+  func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
+    isInstalling = true
+  }
+
+  func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
+    isInstalling = false
+  }
+
   func updater(
     _ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?
   ) {
     let failed = error.map { ($0 as NSError).code != SUError.noUpdateError.rawValue } ?? false
+    // A cycle that ends while the app still runs did not quit it.
+    isInstalling = false
     finishProbe(succeeded: !failed)
   }
 }

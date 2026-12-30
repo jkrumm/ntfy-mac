@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   let onboardingModel: OnboardingModel
   let coordinator: WindowCoordinator
   let updater: SparkleUpdater
+  private let config: any ConfigStore
+  private let clock: any NtfyCore.Clock
 
   override init() {
     let router = router
@@ -42,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let controller = AppController(router: router, windows: windows, updates: updater)
     self.controller = controller
     let services = controller.services
+    config = services.config
+    clock = services.clock
     model = AppModel(
       source: controller, meeting: services.meeting, config: services.config,
       permissions: UserNotificationPermissionProvider(center: services.center),
@@ -134,6 +138,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   func applicationDidBecomeActive(_ notification: Notification) {
     Task { await model.refreshPermission() }
+  }
+
+  /// A user's quit asks first; a logout, a shutdown and an update go straight through.
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    let event = NSAppleEventManager.shared().currentAppleEvent
+    let origin = QuitPrompt.Origin(
+      isUpdating: updater.isInstalling,
+      isQuitAppleEvent: event?.eventClass == kCoreEventClass && event?.eventID == kAEQuitApplication
+    )
+    guard origin.asks else { return .terminateNow }
+    switch askBeforeQuitting() {
+    case .quit:
+      return .terminateNow
+    case .cancel:
+      return .terminateCancel
+    case .pause:
+      // The app stays either way, so the save need not hold up this reply.
+      Task { await pauseInsteadOfQuitting() }
+      return .terminateCancel
+    }
+  }
+
+  private func askBeforeQuitting() -> QuitPrompt.Choice {
+    let alert = NSAlert()
+    alert.messageText = "Quit ntfy-mac?"
+    alert.informativeText = "No alerts arrive until you open it again."
+    alert.addButton(withTitle: "Pause until 8:00")
+    alert.addButton(withTitle: "Quit")
+    alert.addButton(withTitle: "Cancel")
+    NSApp.activate()
+    switch alert.runModal() {
+    case .alertFirstButtonReturn: return .pause
+    case .alertSecondButtonReturn: return .quit
+    default: return .cancel
+    }
+  }
+
+  private func pauseInsteadOfQuitting() async {
+    guard await QuitPrompt.perform(.pause, config: config, clock: clock) == .pauseNotSaved else {
+      return
+    }
+    let alert = NSAlert()
+    alert.messageText = "The pause was not saved."
+    NSApp.activate()
+    alert.runModal()
   }
 
   /// A bounded graceful stop: the stream ends and delivery settles, but never for long.
