@@ -13,6 +13,8 @@
         "CHANGELOG.md",
         "REVIEW.md",
         "LICENSE",
+        "site/*",
+        ".github/workflows/site.yml",
         ".changes/unreleased/*",
         ".changes/[0-9]*.md"
       ]
@@ -30,6 +32,8 @@
         "CHANGELOG.md",
         "REVIEW.md",
         "LICENSE",
+        "site/*",
+        ".github/workflows/site.yml",
         ".changes/[0-9]*.md"
       ]
     },
@@ -46,6 +50,8 @@
         "CHANGELOG.md",
         "REVIEW.md",
         "LICENSE",
+        "site/*",
+        ".github/workflows/site.yml",
         ".changes/unreleased/*",
         ".changes/[0-9]*.md"
       ]

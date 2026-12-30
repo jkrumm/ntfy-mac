@@ -36,6 +36,8 @@ LINT=true paths false false AGENTS.md docs/release.md .changes/unreleased/Fixed-
 paths true false docs/cli.md
 paths true false docs/settings.md
 paths true false llms.txt
+paths false false site/src/pages/index.astro site/bun.lock
+paths false false site/package.json .github/workflows/site.yml
 paths true true Sources/NtfyCore/a.swift
 paths true false tests/NtfyCoreTests/a.swift
 paths true true unlisted.txt

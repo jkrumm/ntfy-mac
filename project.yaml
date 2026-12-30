@@ -2,8 +2,9 @@
 apiVersion: factory/v2
 name: ntfy-mac
 deploy:
-  # A merge to master deploys nothing: users get the app from the Release workflow, on
-  # its daily schedule or started by hand (AGENTS.md "Release process"). Done means merged with CI green.
+  # A merge to master releases no app: users get it from the Release workflow, on its daily schedule or started by hand
+  # (AGENTS.md "Release process"). A change to the website (site/) is deployed by .github/workflows/site.yml on the push.
+  # Done means merged with CI green.
   mode: none
 # A pull request, so factory land waits for CI on its exact head before master moves: an app-only break cannot land.
 ship:

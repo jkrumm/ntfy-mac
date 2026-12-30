@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Exits 0 when everything this tree changed since the merge base with origin/master is prose that no build, lint or test
-# reads: `make check-fast` then has nothing to compile. Anything else, an empty diff, an unknown base or a failing git
+# Exits 0 when everything this tree changed since the merge base with origin/master is something no build, lint or test
+# of the app reads (prose, or the website with its own `make site-check`): `make check-fast` then has nothing to compile. Anything else, an empty diff, an unknown base or a failing git
 # call exits 1 (run the gate). The generated pages docs/cli.md and docs/settings.md are not prose here: docs-check
 # compares them with the built CLI. CI never calls this: basalt-changed.json picks its Mac jobs, with its own list.
 set -euo pipefail
@@ -16,6 +16,7 @@ while IFS= read -r path; do
     docs/cli.md | docs/settings.md) exit 1 ;;
     docs/*.md | docs/plan/* | docs/images/*) ;;
     AGENTS.md | CHANGELOG.md | REVIEW.md | LICENSE | .changes/*) ;;
+    site/* | .github/workflows/site.yml) ;;
     *) exit 1 ;;
   esac
 done <<< "$changed"

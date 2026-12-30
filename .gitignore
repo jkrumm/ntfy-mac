@@ -10,6 +10,13 @@ App/Info.plist
 *.xcuserstate
 DerivedData
 
+# Website (site/)
+site/node_modules/
+site/.astro/
+site/.alchemy/
+site/.basalt/sources.css
+site/public/llms.txt
+
 # Claude Code runtime
 .claude/scheduled_tasks.lock
 .tools/

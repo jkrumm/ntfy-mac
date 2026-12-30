@@ -4,7 +4,7 @@ TOOLS := scripts/tools.sh
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test release-due-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -171,6 +171,11 @@ package:
 # install.sh against a fake release: temp HOME and dirs, no app build, no launch.
 installer-check:
 	scripts/test-install.sh
+
+# The website (site/, ntfy-mac.jkrumm.com): its own lockfile and build. Not part of `check`; .github/workflows/site.yml
+# runs it on a pull request that touches the site.
+site-check:
+	cd site && bun install --frozen-lockfile && bun run build
 
 # Installs the app into ~/Applications on the MacBook by pulling: the MacBook rsyncs the bundle from the mini, checks
 # the signature, quits the running copy and opens the new one. The mini's iumac key runs a fixed verb list only, so

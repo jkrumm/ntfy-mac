@@ -1,0 +1,126 @@
+name: Site
+
+# ntfy-mac.jkrumm.com → Cloudflare Workers through Alchemy (site/infra/alchemy.run.ts). The app's CI is ci.yml.
+#
+#   pull request that touches the site    → build, then stage `pr-<n>`, URL posted as a comment
+#   pull request closed                   → that stage is destroyed
+#   push to master that touches the site  → stage `prod` (also by hand: Run workflow)
+#
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. A fork's pull request gets neither and is only built.
+
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - site/**
+      - llms.txt
+      - .github/workflows/site.yml
+  pull_request:
+    branches: [master]
+    types: [opened, reopened, synchronize, closed]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per stage at a time: a deploy and the destroy of the same preview must never overlap.
+concurrency:
+  group: site-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'prod' }}
+  cancel-in-progress: false
+
+env:
+  STAGE: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'prod' }}
+  DO_NOT_TRACK: '1'
+
+jobs:
+  site-check:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: make site-check
+
+  deploy:
+    needs: site-check
+    # `site-check` is skipped outside a pull request; a failed one deploys nothing.
+    if: >-
+      !cancelled() && needs.site-check.result != 'failure' && github.event.action != 'closed' &&
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository ||
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/master')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+        working-directory: site
+      - name: Deploy
+        shell: bash
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # --force: Alchemy skips an unchanged tree, which would skip a re-run of the same commit.
+        run: |
+          set -o pipefail
+          bun run alchemy deploy infra/alchemy.run.ts --stage "$STAGE" --yes --force 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+      - name: Comment the preview URL
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | tail -1)
+          test -n "$url"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none \
+            --body "Preview: $url (commit ${SHA:0:7}). Destroyed when this pull request closes."
+
+  destroy-preview:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+        working-directory: site
+      - name: Destroy the preview stage
+        shell: bash
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [[ "$STAGE" =~ ^pr-[0-9]+$ ]] || { echo "refusing to destroy stage '$STAGE'" >&2; exit 1; }
+          bun run alchemy destroy infra/alchemy.run.ts --stage "$STAGE" --yes
+      - name: Update the preview comment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none \
+            --body "Preview destroyed."
