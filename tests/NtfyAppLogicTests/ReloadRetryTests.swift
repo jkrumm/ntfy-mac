@@ -53,6 +53,14 @@ import Testing
     #expect(fires.count == 6)
   }
 
+  @Test func aSteadyIntervalGoesOnAfterTheLastDelay() async {
+    let delays = ReloadRetry.defaultDelays + [.seconds(300), .seconds(300)]
+    for (index, delay) in delays.enumerated() {
+      await retry.failed(thenEvery: .seconds(300))
+      await expectFire(after: delay, number: index + 1)
+    }
+  }
+
   @Test func aSecondFailureKeepsTheRunningDelay() async {
     await retry.failed()
     #expect(await sleeping())

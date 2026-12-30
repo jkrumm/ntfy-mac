@@ -119,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// A first launch without a server opens the welcome window, once.
   private func welcomeIfFirstLaunch() async {
-    guard !onboarding.isDismissed, let pipeline = await controller.runningPipeline(),
+    guard !onboarding.isDismissed, let pipeline = await controller.current(),
       pipeline.supervisor == nil
     else { return }
     windows.showOnboarding()

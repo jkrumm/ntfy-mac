@@ -10,37 +10,48 @@
     var seeded = true
     /// The stream connects (the status reads "Connected") or fails (the status reads "Reconnecting").
     var connected = true
+    /// Set when the history cannot be opened: no pipeline runs.
+    var historyFailure: NtfyError?
     var permission = NotificationPermission.allowed
     var meeting = MeetingState.inactive
     var composer = SnapshotPublisher.Mode.fail
     var config: @Sendable (inout Config, Date) -> Void = { _, _ in }
 
+    private static let damagedHistory = NtfyError.storage(
+      "history database error 14: unable to open database file")
+
     /// The state a surface needs; the same world serves both appearances.
     init(for target: SnapshotSpec.Target) {
       switch target {
       case .popover(let scenario):
-        switch scenario {
-        case .empty: seeded = false
-        case .messages, .hover: break
-        case .pausedUntil:
-          config = { config, now in config.pausedUntil = now.addingTimeInterval(95 * 60) }
-        case .pausedIndefinitely:
-          config = { config, _ in config.pausedUntil = PauseWindow.indefinite }
-        case .meeting:
-          meeting = .active(.app("Zoom"))
-          config = { config, _ in config.meeting.mode = .pause }
-        case .presenting:
-          config = { config, now in config.meeting.presentingUntil = now.addingTimeInterval(40 * 60)
-          }
-        case .disconnected:
-          connected = false
-          permission = NotificationPermission(authorization: .denied)
-        }
+        prepare(popover: scenario)
       case .history(let scenario):
         seeded = scenario != .empty
+        if scenario == .unavailable { historyFailure = Self.damagedHistory }
         composer = scenario == .sending ? .hang : .fail
       case .settings, .onboarding:
         break
+      }
+    }
+
+    private mutating func prepare(popover scenario: PopoverScenario) {
+      switch scenario {
+      case .empty: seeded = false
+      case .messages, .hover: break
+      case .pausedUntil:
+        config = { config, now in config.pausedUntil = now.addingTimeInterval(95 * 60) }
+      case .pausedIndefinitely:
+        config = { config, _ in config.pausedUntil = PauseWindow.indefinite }
+      case .meeting:
+        meeting = .active(.app("Zoom"))
+        config = { config, _ in config.meeting.mode = .pause }
+      case .presenting:
+        config = { config, now in config.meeting.presentingUntil = now.addingTimeInterval(40 * 60)
+        }
+      case .disconnected:
+        connected = false
+        permission = NotificationPermission(authorization: .denied)
+      case .historyUnavailable: historyFailure = Self.damagedHistory
       }
     }
   }
@@ -81,7 +92,7 @@
       let handles = PipelineHandles(
         store: store, delivery: delivery, supervisor: supervisor,
         attachments: SnapshotAttachments(directory: directory))
-      let source = SnapshotSource(handles: handles)
+      let source = SnapshotSource(handles: handles, failure: options.historyFailure)
 
       let permissions = SnapshotPermissions(permission: options.permission)
       let meeting = SnapshotMeeting(state: options.meeting)
@@ -168,7 +179,9 @@
   /// The pipeline of the snapshot world; it never rebuilds.
   struct SnapshotSource: PipelineSource {
     let handles: PipelineHandles
-    func current() async -> PipelineHandles? { handles }
+    let failure: NtfyError?
+    func current() async -> PipelineHandles? { failure == nil ? handles : nil }
+    func historyFailure() async -> NtfyError? { failure }
     func rebuilds() -> AsyncStream<Void> { AsyncStream { _ in } }
   }
 #endif

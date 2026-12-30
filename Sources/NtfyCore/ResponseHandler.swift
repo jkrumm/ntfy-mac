@@ -36,13 +36,16 @@ public protocol ResponseDelivering: Sendable {
   func acknowledge(topic: String, id: String) async
   /// Marks the message read and acknowledged.
   func opened(topic: String, id: String) async
+  /// A message that was shown although the history could not store it; nil for any other.
+  func unstoredMessage(_ ref: MessageRef) async -> NtfyMessage?
 }
 
 extension DeliveryService: ResponseDelivering {}
 
 /// Turns notification clicks and button presses into effects.
 ///
-/// Everything is derived again from the history and the current config, so a forged or stale id
+/// Everything is derived again from the history (or delivery's own record of what the history could
+/// not store) and the current config, so a forged or stale id
 /// is a logged no-op and a config change since posting is honoured.
 public struct ResponseHandler: Sendable {
   let delivery: any ResponseDelivering
@@ -163,11 +166,11 @@ public struct ResponseHandler: Sendable {
 
   private func storedMessage(_ ref: MessageRef) async -> StoredMessage? {
     do throws(NtfyError) {
-      return try await inbox.message(topic: ref.topic, id: ref.id)
+      if let stored = try await inbox.message(topic: ref.topic, id: ref.id) { return stored }
     } catch {
       log("history lookup failed: \(error)")
-      return nil
     }
+    return await delivery.unstoredMessage(ref).map { StoredMessage(message: $0) }
   }
 
   private func currentConfig() async -> Config {

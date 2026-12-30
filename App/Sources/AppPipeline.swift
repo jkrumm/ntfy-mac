@@ -210,7 +210,16 @@ final class AppPipeline: Sendable {
   }
 }
 
-extension AppPipeline {
+/// Builds the app's pipeline over the real adapters.
+struct AppPipelineFactory: PipelineFactory {
+  let services: AppServices
+
+  func start(settings: Settings?) async throws(NtfyError) -> any RunningPipeline {
+    try await AppPipeline.start(settings: settings, services: services)
+  }
+}
+
+extension AppPipeline: RunningPipeline {
   /// What the socket handler may use of this pipeline.
   var handles: PipelineHandles {
     PipelineHandles(

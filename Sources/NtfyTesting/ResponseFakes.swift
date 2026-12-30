@@ -83,6 +83,8 @@ public actor RecordingResponseDelivery: ResponseDelivering {
 
   public init() {}
 
+  public func unstoredMessage(_ ref: MessageRef) -> NtfyMessage? { nil }
+
   public func acknowledge(topic: String, id: String) {
     acknowledged.append(MessageRef(topic: topic, id: id))
   }

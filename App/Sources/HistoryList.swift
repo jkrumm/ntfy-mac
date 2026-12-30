@@ -17,7 +17,13 @@ struct HistoryList: View {
   }
 
   @ViewBuilder private var content: some View {
-    if !model.isAvailable {
+    if let reason = model.unavailableReason {
+      ContentUnavailableView {
+        Label("Not receiving messages", systemImage: "exclamationmark.triangle")
+      } description: {
+        Text("\(reason). ntfy-mac keeps trying.")
+      }
+    } else if !model.isAvailable {
       ContentUnavailableView {
         Label("Starting…", systemImage: "hourglass")
       } description: {

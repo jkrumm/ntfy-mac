@@ -4,22 +4,21 @@ import NtfyCore
 import NtfyIPC
 import NtfyPlatform
 
-/// Owns the running pipeline: resolves the configuration, builds and tears down the pipeline when
-/// the connection settings change, and follows the config file. It decides nothing itself;
-/// `PipelineReload` does. It is also where the UI gets the running pipeline from
-/// (`PipelineSource`), and tells it each time one is built or torn down.
+/// Wires the app: resolves the configuration, follows the config file and hands each reading to
+/// `PipelineRunner`, which owns the running pipeline. It decides nothing itself. It is also where the
+/// UI gets the running pipeline from (`PipelineSource`, passed on to the runner).
 actor AppController: PipelineSource {
   private enum Lifecycle { case new, starting, running, stopped }
 
   nonisolated let services: AppServices
-  private let rebuildSignal = ChangeSignal()
+  private let runner: PipelineRunner
+  /// Tells the user when nothing can arrive any more.
+  private let alarm: ReceiveAlarm
   private let secrets = KeychainSecretStore()
   private let log = Log.logger(.delivery)
   private var lifecycle = Lifecycle.new
-  private var currentSettings: Settings?
   /// The meeting mode as last read from a readable config file.
   private var meetingMode = MeetingMode.off
-  private var pipeline: AppPipeline?
   private var watcher: Task<Void, Never>?
   /// What asks for a reload: a config edit, a retry or an unlock. `watcher` alone consumes it.
   private let reloads: AsyncStream<Void>
@@ -37,8 +36,9 @@ actor AppController: PipelineSource {
       of: Void.self, bufferingPolicy: .bufferingNewest(1))
     self.reloads = reloads
     self.requestReload = requestReload
-    retry = ReloadRetry(clock: SystemClock()) { requestReload.yield() }
-    services = AppServices(
+    let retry = ReloadRetry(clock: SystemClock()) { requestReload.yield() }
+    self.retry = retry
+    let services = AppServices(
       config: FileConfigStore(),
       center: LiveNotificationCenter(log: { Log.logger(.delivery).info("\($0, privacy: .private)") }
       ),
@@ -47,6 +47,19 @@ actor AppController: PipelineSource {
         source: SystemMeetingSignalSource(), clock: SystemClock(),
         log: { Log.logger(.meeting).info("\($0, privacy: .private)") }),
       entitlements: ProcessEntitlements())
+    self.services = services
+    let log = Log.logger(.delivery)
+    runner = PipelineRunner(
+      factory: AppPipelineFactory(services: services), retry: retry,
+      log: { log.info("\($0, privacy: .private)") },
+      logFailure: { log.error("\($0, privacy: .public)") })
+    alarm = ReceiveAlarm(
+      source: runner,
+      poster: UserNotificationPoster(
+        center: services.center, images: NoImageFetcher(), entitlements: services.entitlements,
+        log: { log.info("\($0, privacy: .private)") }),
+      config: services.config, meeting: services.meeting, clock: services.clock,
+      log: { log.error("\($0, privacy: .public)") })
   }
 
   private var isActive: Bool { lifecycle == .starting || lifecycle == .running }
@@ -61,6 +74,7 @@ actor AppController: PipelineSource {
     startIPC()
     // Subscribed first, so an edit while the first pipeline is being built is not missed.
     followReloadSources()
+    await alarm.start()
     await migrateToken()
     guard isActive else { return }
     await cleanLegacyInstall()
@@ -97,22 +111,23 @@ actor AppController: PipelineSource {
     await services.meeting.stop()
     permissionTask?.cancel()
     permissionTask = nil
+    await alarm.stop()
     await retry.stop()
     for source in reloadSources { source.cancel() }
     reloadSources = []
     watcher?.cancel()
     await watcher?.value
     watcher = nil
-    await teardown()
+    await runner.stop()
   }
 
-  /// The running pipeline, nil only while one is being rebuilt (or the history cannot be
-  /// opened). Without a configured server it is the local pipeline.
-  func runningPipeline() -> AppPipeline? { pipeline }
+  /// What runs, nil while a pipeline is being rebuilt or the history cannot be opened. Without a
+  /// configured server it is the local pipeline.
+  func current() async -> PipelineHandles? { await runner.current() }
 
-  func current() async -> PipelineHandles? { pipeline?.handles }
+  func historyFailure() async -> NtfyError? { await runner.historyFailure() }
 
-  nonisolated func rebuilds() -> AsyncStream<Void> { rebuildSignal.stream() }
+  nonisolated func rebuilds() -> AsyncStream<Void> { runner.rebuilds() }
 
   // MARK: Socket
 
@@ -121,7 +136,7 @@ actor AppController: PipelineSource {
   private func startIPC() {
     let log = Log.logger(.ipc)
     let handler = IPCRequestHandler(
-      pipeline: { await self.runningPipeline()?.handles }, config: services.config,
+      pipeline: { await self.current() }, config: services.config,
       permissions: UserNotificationPermissionProvider(center: services.center),
       clock: services.clock, loginItem: SMAppServiceLoginItem(), meeting: services.meeting,
       updates: updates,
@@ -145,28 +160,7 @@ actor AppController: PipelineSource {
     await syncMeetingDetection()
     let outcome = await resolve()
     guard isActive else { return }
-    if case .failed(let reason) = outcome {
-      log.error("configuration not read, keeping what runs: \(reason, privacy: .public)")
-    }
-    switch PipelineReload.decide(current: currentSettings, outcome: outcome) {
-    case .keep:
-      if case .resolved(let settings) = outcome { currentSettings = settings }
-    case .idle:
-      await teardown()
-      log.info("not configured; local pipeline only")
-    case .rebuild:
-      await teardown()
-      if case .resolved(let settings) = outcome { await build(settings) }
-    }
-    // Nothing runs yet (first start, idle, or a build that failed): the local pipeline keeps
-    // `notify` working and is retried on every reload.
-    if pipeline == nil { await build(nil) }
-    // A locked Keychain at launch changes no file: only asking again heals it.
-    if case .failed = outcome, currentSettings == nil {
-      await retry.failed()
-    } else {
-      await retry.succeeded()
-    }
+    await runner.apply(outcome)
   }
 
   /// Runs the meeting detection only while the mode asks for it, so a user who never turned it
@@ -190,33 +184,7 @@ actor AppController: PipelineSource {
     } else {
       await services.meeting.stop()
     }
-    await pipeline?.delivery.recheckHold()
-  }
-
-  /// Builds the pipeline for `settings`, or the local one for nil.
-  private func build(_ settings: Settings?) async {
-    guard isActive else { return }
-    do throws(NtfyError) {
-      let started = try await AppPipeline.start(settings: settings, services: services)
-      guard isActive else {
-        await started.shutdown()
-        return
-      }
-      pipeline = started
-      currentSettings = settings
-      rebuildSignal.fire()
-      log.info("pipeline started for \(settings?.origin ?? ServerOrigin.local, privacy: .private)")
-    } catch {
-      log.error("pipeline not started: \(String(describing: error), privacy: .public)")
-    }
-  }
-
-  private func teardown() async {
-    let running = pipeline
-    pipeline = nil
-    currentSettings = nil
-    rebuildSignal.fire()
-    await running?.shutdown()
+    await runner.current()?.delivery.recheckHold()
   }
 
   /// Anything that cannot be read or validated is `.failed`, never `.unconfigured`: a

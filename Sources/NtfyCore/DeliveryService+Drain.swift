@@ -121,6 +121,8 @@ extension DeliveryService {
   private func postSummary(
     count: Int, oldestTopic: String, covers: [MessageRef], cause: MissedSummaryCause
   ) async -> Outcome {
+    summaryInFlight = covers
+    defer { summaryInFlight = [] }
     if await holdBack(await currentConfig(), for: nil) { return .skipped }
     do throws(NtfyError) {
       try await poster.postMissedSummary(count: count, oldestTopic: oldestTopic, cause: cause)

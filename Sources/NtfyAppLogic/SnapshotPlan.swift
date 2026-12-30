@@ -8,6 +8,8 @@ public enum SnapshotAppearance: String, Sendable, CaseIterable {
 /// The states of the menu bar popover that are reviewed.
 public enum PopoverScenario: String, Sendable, CaseIterable {
   case empty, messages, pausedUntil, pausedIndefinitely, meeting, presenting, disconnected, hover
+  /// Nothing runs, because the history cannot be opened.
+  case historyUnavailable
 }
 
 /// The states of the History window that are reviewed.
@@ -29,6 +31,8 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   /// The filters hide every message.
   case noMatch
   case empty
+  /// The history cannot be opened.
+  case unavailable
   /// The New message popover: idle, sending and failed.
   case newMessage, sending, failed
 }
@@ -124,7 +128,7 @@ public enum SnapshotPlan {
       .selected, .acknowledged, .all, .filtered, .needsAcknowledgement,
     ]
     let defaultOnly: [HistoryScenario] = [
-      .nothingToAcknowledge, .long, .noMatch, .empty, .newMessage, .sending, .failed,
+      .nothingToAcknowledge, .long, .noMatch, .empty, .unavailable, .newMessage, .sending, .failed,
     ]
     return both.flatMap { scenario in
       [window.defaultSize, window.minimumSize].map { SnapshotSpec(.history(scenario), size: $0) }

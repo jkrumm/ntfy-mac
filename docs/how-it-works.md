@@ -18,7 +18,7 @@ The app connects to `/<topics>/json` and reads the NDJSON stream with `URLSessio
 
 - **Backoff** doubles from a short first delay up to 5 minutes, scaled by jitter into 50 to 100 percent. It resets only after a connection stayed up for 60 seconds, so a server that accepts and drops does not reset it.
 - **Watchdog.** If nothing arrives (message or keepalive) for twice the observed keepalive gap, bounded to between 90 and 900 seconds, the connection counts as stalled and is replaced.
-- **Terminal answers.** A 401 or 403, or a redirect, stops the stream: the token is never sent to another host. A 429 waits long.
+- **Terminal answers.** A 401 or 403, or a redirect, stops the stream: the token is never sent to another host. A 429 waits long. A stream that stays stopped for two minutes posts one notification, "ntfy-mac stopped receiving", with the reason; the next one comes only after it was connected again. A pause, quiet hours or a meeting holds it back until they end.
 - **Wake and network changes.** The app reconnects when the Mac wakes, when the displays wake (someone sat down), or when the network path changes, without waiting for the watchdog or a backoff.
 - **Offline and asleep.** While there is no network path, or the Mac is going to sleep, the app waits instead of counting failures. Neither wait depends on one event: after 60 seconds a connection is tried anyway, because the wake event of a Mac that wakes for seconds at a time (lid closed, a USB device or maintenance waking it every minute) can arrive late, out of order or not at all. A failed probe backs off like any other failure, and the network coming back still connects at once.
 
@@ -26,7 +26,9 @@ After every reconnect a poll request fetches what arrived during the gap. The cu
 
 ## History and deduplication
 
-Every message goes into the history database (GRDB over SQLite, WAL mode, mode 600) before it is shown. The key is `(server, topic, id)` and the insert ignores duplicates, so a replay after a reconnect, or a poll that overlaps the stream, creates no second row or notification. FTS5 powers search. Retention is per topic and pruning runs on a timer, not only at launch.
+Every message goes into the history database (GRDB over SQLite, WAL mode, mode 600) before it is shown; one that cannot be stored is shown all the same (see below). The key is `(server, topic, id)` and the insert ignores duplicates, so a replay after a reconnect, or a poll that overlaps the stream, creates no second row or notification. FTS5 powers search. Retention is per topic and pruning runs on a timer, not only at launch.
+
+**When the history fails.** If ntfy-mac cannot write or open its history database, alerts still appear where possible, and it says when it cannot receive. A message that cannot be stored (full disk, for example) is shown once; the cursor stays, and the app reconnects and refetches from it with its usual backoff, so new messages arrive up to 5 minutes late. It remembers the last 500 messages shown or queued, in memory only, so one stored later can notify again only after a restart. If the database cannot be opened at all, nothing arrives: the menu bar shows a warning triangle and the History window gives the reason. Retries slow to every 5 minutes, and after two minutes it posts "ntfy-mac stopped receiving".
 
 `message_delete` and `message_clear` events withdraw the stored message and its notification, also when they arrived during a connection gap: the poll after it applies them in order. A message with a `sequence_id` replaces the earlier one.
 

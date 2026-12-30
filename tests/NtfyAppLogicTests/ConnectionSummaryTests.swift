@@ -24,6 +24,7 @@ import Testing
     let needing: [ConnectionSummary] = [.notConfigured, .needsAttention(reason: "x")]
     let others: [ConnectionSummary] = [
       .connecting, .connected, .retrying(until: .now, attempt: 1), .offline, .sleeping,
+      .historyUnavailable(reason: "x"),
     ]
     #expect(needing.allSatisfy { $0.needsSettings })
     #expect(others.allSatisfy { !$0.needsSettings })

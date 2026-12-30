@@ -74,7 +74,7 @@ import Testing
     await rig.supervisor.stop()
   }
 
-  @Test func aStoreFailureKeepsTheCursorAndTheMessageIsFetchedAgain() async throws {
+  @Test func aStoreFailureShowsTheMessageOnceAndFetchesItAgain() async throws {
     let late = SupervisorRig.message("m1")
     let rig = SupervisorRig(cursor: "c0", polls: [.messages([]), .messages([late])])
     #expect(await rig.connect())
@@ -82,14 +82,15 @@ import Testing
     rig.stream.send(late)
     #expect(await rig.waitForBackoff()?.attempt == 1)
     #expect(await rig.cursor.load() == "c0")
-    #expect(await rig.recorder.delivered.isEmpty)
+    #expect(await rig.recorder.delivered.map(\.id) == ["m1"])
 
     await rig.history.setAppendFailure(nil)
     #expect(await rig.waitForSleepers(1))
     await rig.advance(5)
     #expect(await rig.waitForCalls(2))
-    #expect(
-      await rig.eventually { await rig.recorder.announced.flatMap { $0 }.map(\.id) == ["m1"] })
+    #expect(await rig.recorder.storedLate.map(\.id) == ["m1"])
+    #expect(await rig.recorder.delivered.map(\.id) == ["m1"])
+    #expect(await rig.recorder.announced.isEmpty)
     #expect(await rig.cursor.load() == "m1")
     #expect(rig.stream.calls[1].since == "m1")
     await rig.supervisor.stop()
