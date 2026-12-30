@@ -178,6 +178,28 @@ import Testing
     #expect(timeout["exitCode"] as? Int == 1)
   }
 
+  @Test func oneCommandCanBeReadAlone() async throws {
+    let result = await CLIRig().run("schema", "wait", "--json")
+    #expect(result.exit == .success)
+    #expect(result.stdout.utf8.count < 4096)
+    let document = try result.json()
+    #expect(Set(document.keys) == ["schemaVersion", "command"])
+    #expect(document["schemaVersion"] as? Int == 3)
+    let entry = try #require(document["command"] as? [String: Any])
+    let whole = try command("wait", in: try await schema())
+    #expect(NSDictionary(dictionary: entry) == NSDictionary(dictionary: whole))
+
+    let text = await CLIRig().run("schema", "wait")
+    #expect(text.stdout.hasPrefix("ntfy-mac wait --topic <string>"))
+    #expect(!text.stdout.contains("ntfy-mac publish"))
+  }
+
+  @Test func anUnknownCommandIsAUsageError() async {
+    let result = await CLIRig().run("schema", "nope", "--json")
+    #expect(result.exit == .usage)
+    #expect(result.stdout.contains("\"code\":\"usage\""))
+  }
+
   @Test func textModeIsACompactUsageListing() async {
     let result = await CLIRig().run("schema")
     #expect(result.exit == .success)

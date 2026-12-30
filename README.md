@@ -1,7 +1,7 @@
 <!-- about:start -->
 # ntfy-mac
 
-Native Mac notifications for your ntfy server.
+Native ntfy client for Mac. Menu bar app, searchable history, and a CLI for scripts and agents.
 
 [![CI](https://github.com/jkrumm/ntfy-mac/actions/workflows/ci.yml/badge.svg)](https://github.com/jkrumm/ntfy-mac/actions/workflows/ci.yml) [![Scan](https://github.com/jkrumm/ntfy-mac/actions/workflows/security.yml/badge.svg)](https://github.com/jkrumm/ntfy-mac/actions/workflows/security.yml) [![Homebrew](https://img.shields.io/homebrew/v/ntfy-mac)](https://github.com/jkrumm/ntfy-mac) [![Licence](https://img.shields.io/github/license/jkrumm/ntfy-mac)](https://github.com/jkrumm/ntfy-mac)
 
@@ -21,15 +21,13 @@ Native Mac notifications for your ntfy server.
 
 Reliable ntfy push messages on your Mac, plus a CLI for scripts and AI agents.
 
-ntfy recommends a browser tab, which loses messages when the browser sleeps. This app keeps the stream open, recovers messages missed offline and drops duplicates.
+This app keeps the stream open, recovers messages missed offline and drops duplicates.
 
 It is a Swift menu bar app for macOS 15 or later on Apple Silicon, notarized, self-updating and packaged as a Homebrew cask.
 
-AI agents: read [llms.txt](llms.txt) and run `ntfy-mac schema --json`.
+AI agents: read [llms.txt](llms.txt), run `ntfy-mac schema`, then `ntfy-mac schema <command> --json`.
 
 ## Why ntfy-mac
-
-ntfy has no native desktop client and recommends a [browser tab (PWA)](https://docs.ntfy.sh/subscribe/pwa/), which loses messages when the browser quits or sleeps.
 
 ntfy-mac keeps the stream open, recovers messages missed offline, drops duplicates, and maps ntfy priorities to sound, interruption level and auto-dismiss. It starts at login once you run `ntfy-mac login-item on`.
 
@@ -66,7 +64,7 @@ ntfy-mac publish builds -m "Deploy v2?" -p 4
 ntfy-mac wait --topic builds --match '/^(yes|no)/i' --timeout 600 --json
 ```
 
-Point your agent to `ntfy-mac schema --json` or [llms.txt](llms.txt) to discover the CLI. [Usage](docs/usage.md) covers the JSON contract, exit codes and waiting in detail.
+Point your agent to [llms.txt](llms.txt). `ntfy-mac schema` lists the commands and `ntfy-mac schema <command> --json` describes one. [Usage](docs/usage.md) covers the JSON contract, exit codes and waiting in detail.
 
 ## Documentation
 
@@ -79,3 +77,5 @@ Point your agent to `ntfy-mac schema --json` or [llms.txt](llms.txt) to discover
 ## License
 
 [MIT](LICENSE), Johannes Krumm
+
+Not affiliated with ntfy LLC.

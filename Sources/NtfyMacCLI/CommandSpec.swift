@@ -227,7 +227,7 @@ extension CommandSpec {
     CommandSpec(
       "login-item", app: .launches, errors: ["app-unavailable", "internal", "invalid-response"],
       examples: ["ntfy-mac login-item status", "ntfy-mac login-item on"]),
-    CommandSpec("schema", examples: ["ntfy-mac schema --json"]),
+    CommandSpec("schema", examples: ["ntfy-mac schema --json", "ntfy-mac schema wait --json"]),
   ]
 
   static func named(_ name: String) -> CommandSpec? { all.first { $0.name == name } }

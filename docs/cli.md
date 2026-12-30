@@ -1415,13 +1415,16 @@ ntfy-mac migrate --json
 Describe every command, flag, exit code and error code.
 
 ```
-ntfy-mac schema
+ntfy-mac schema [<command>]
 ```
 
 With --json: one document with the full command tree (arguments with type, default, range, required, repeatable; what each command needs from the app, server and files; its error codes) plus the stable exit and error code lists. Keys are sorted, so the output is deterministic. Without --json: a compact usage listing.
 
+With a command name: only that command, with its subcommands.
+
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
+| `command` | positional | string |  | no | Only this top-level command and its subcommands. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 **Needs**
@@ -1434,6 +1437,7 @@ With --json: one document with the full command tree (arguments with type, defau
 
 ```sh
 ntfy-mac schema --json
+ntfy-mac schema wait --json
 ```
 
 ## `ntfy-mac summary`
