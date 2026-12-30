@@ -18,6 +18,8 @@ struct AppServices: Sendable {
   let meeting: MeetingMonitor
   /// The entitlements the app was signed with; time-sensitive needs one.
   let entitlements: any EntitlementProbing
+  /// One per run of the app.
+  let health: HealthRecorder
 }
 
 /// Everything that runs for one resolved configuration: store, delivery, response handling and
@@ -38,6 +40,8 @@ final class AppPipeline: Sendable {
   /// Posts the digest of what was missed when the user returns.
   let digest: AwayDigestRunner
   private let retention: Task<Void, Never>
+  /// Hands the stream's status to the health record.
+  private let connectionRecord: Task<Void, Never>?
 
   /// Opens the store and starts everything; `settings` nil starts the local pipeline. Throws
   /// only when the history cannot be opened.
@@ -66,11 +70,21 @@ final class AppPipeline: Sendable {
     await services.router.use { services.responded(await responses.handle($0)) }
 
     var supervisor: StreamSupervisor?
+    var connectionRecord: Task<Void, Never>?
     if let settings {
-      supervisor = StreamSupervisor(
+      var options = options(settings: settings, delivery: delivery)
+      let health = services.health
+      options.onStored = { await health.received($0) }
+      let stream = StreamSupervisor(
         ports: ports(settings: settings, store: store, delivery: delivery, services: services),
-        options: options(settings: settings, delivery: delivery))
-      await supervisor?.start()
+        options: options)
+      // Subscribed before the start, so no status is missed.
+      let statuses = stream.status
+      connectionRecord = Task {
+        for await status in statuses { await health.connection(status) }
+      }
+      await stream.start()
+      supervisor = stream
     }
     let digest = AwayDigestRunner(
       events: SystemEventMonitor(), config: services.config, inbox: store,
@@ -80,21 +94,24 @@ final class AppPipeline: Sendable {
     await digest.start()
     return AppPipeline(
       services: services, store: store, delivery: delivery, supervisor: supervisor,
-      attachments: attachments(settings: settings), digest: digest)
+      attachments: attachments(settings: settings), digest: digest,
+      connectionRecord: connectionRecord)
   }
 
   private init(
     services: AppServices, store: SQLiteHistoryStore, delivery: DeliveryService,
-    supervisor: StreamSupervisor?, attachments: any AttachmentFetching, digest: AwayDigestRunner
+    supervisor: StreamSupervisor?, attachments: any AttachmentFetching, digest: AwayDigestRunner,
+    connectionRecord: Task<Void, Never>?
   ) {
+    self.connectionRecord = connectionRecord
     self.services = services
     self.digest = digest
     self.attachments = attachments
     self.store = store
     self.delivery = delivery
     self.supervisor = supervisor
-    retention = Task { [store, clock = services.clock] in
-      await Self.pruneForever(store: store, clock: clock)
+    retention = Task { [store, clock = services.clock, health = services.health] in
+      await Self.pruneForever(store: store, clock: clock, health: health)
     }
   }
 
@@ -103,6 +120,9 @@ final class AppPipeline: Sendable {
   func shutdown() async {
     await services.router.use(nil)
     await supervisor?.stop()
+    connectionRecord?.cancel()
+    await connectionRecord?.value
+    await services.health.connection(.stopped)
     await digest.stop()
     retention.cancel()
     await retention.value
@@ -200,7 +220,9 @@ final class AppPipeline: Sendable {
 
   // MARK: Retention
 
-  private static func pruneForever(store: SQLiteHistoryStore, clock: SystemClock) async {
+  private static func pruneForever(
+    store: SQLiteHistoryStore, clock: SystemClock, health: HealthRecorder
+  ) async {
     let log = Log.logger(.store)
     while !Task.isCancelled {
       do throws(NtfyError) {
@@ -209,6 +231,7 @@ final class AppPipeline: Sendable {
       } catch {
         log.error("history not pruned: \(String(describing: error), privacy: .private)")
       }
+      await health.tick()
       do { try await clock.sleep(for: retentionInterval) } catch { return }
     }
   }

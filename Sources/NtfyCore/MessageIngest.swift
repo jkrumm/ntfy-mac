@@ -15,16 +15,19 @@ public actor MessageIngest {
   private let delivery: any Delivering
   private let cursor: any CursorStore
   private let log: @Sendable (String) -> Void
+  private let onStored: StoredMessagesSink
   private var handedOver = RecentRefs()
 
   public init(
     history: any HistoryStore, delivery: any Delivering, cursor: any CursorStore,
-    log: @escaping @Sendable (String) -> Void = { _ in }
+    log: @escaping @Sendable (String) -> Void = { _ in },
+    onStored: @escaping StoredMessagesSink = { _ in }
   ) {
     self.history = history
     self.delivery = delivery
     self.cursor = cursor
     self.log = log
+    self.onStored = onStored
   }
 
   /// A message from the live stream. A store failure is thrown after the message was handed to
@@ -35,6 +38,7 @@ public actor MessageIngest {
     do throws(NtfyError) {
       if try await history.append(message) {
         handedOver.insert(message.ref)
+        await onStored([message])
         if isKnown {
           await delivery.stored([message])
         } else {
@@ -102,6 +106,8 @@ public actor MessageIngest {
     /// Handed over earlier, stored only now.
     var storedLate: [NtfyMessage] = []
     var newest: NtfyMessage?
+    /// Stored for the first time by this batch.
+    var appended: [NtfyMessage] = []
     /// The first store failure; nothing is written after it.
     var failure: NtfyError?
     /// The write was cancelled, which says nothing about the history: the rest is fetched again.
@@ -119,6 +125,7 @@ public actor MessageIngest {
     if batch.failure == nil {
       do throws(NtfyError) {
         if try await history.append(message) {
+          batch.appended.append(message)
           if isKnown { batch.storedLate.append(message) } else { batch.fresh.append(message) }
         }
         batch.newest = Self.newer(batch.newest, message)
@@ -137,6 +144,7 @@ public actor MessageIngest {
 
   private func handOver(_ batch: Batch) async {
     for message in batch.fresh { handedOver.insert(message.ref) }
+    if !batch.appended.isEmpty { await onStored(batch.appended) }
     if !batch.storedLate.isEmpty { await delivery.stored(batch.storedLate) }
     if !batch.unstored.isEmpty { await delivery.unstored(batch.unstored) }
     if !batch.fresh.isEmpty { await delivery.announceMissed(batch.fresh) }

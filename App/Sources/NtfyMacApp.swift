@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   let updater: SparkleUpdater
   private let config: any ConfigStore
   private let clock: any NtfyCore.Clock
+  private var endOfRun = HealthRun.End.quit
 
   override init() {
     let router = router
@@ -151,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       isUpdating: updater.isInstalling,
       isQuitAppleEvent: event?.eventClass == kCoreEventClass && event?.eventID == kAEQuitApplication
     )
+    endOfRun = origin.endOfRun
     guard origin.asks else { return .terminateNow }
     switch askBeforeQuitting() {
     case .quit:
@@ -192,9 +194,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// A bounded graceful stop: the stream ends and delivery settles, but never for long.
   func applicationWillTerminate(_ notification: Notification) {
     let controller = controller
+    let endOfRun = endOfRun
     let done = DispatchSemaphore(value: 0)
     Task.detached {
-      await controller.stop()
+      await controller.stop(endingRun: endOfRun)
       done.signal()
     }
     _ = done.wait(timeout: .now() + .seconds(3))

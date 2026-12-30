@@ -80,6 +80,16 @@ Messages that must be acknowledged (priority at or above `reAlertMinPriority`, w
 | 1 to 12 hours                | One summary: "N notifications while you were away"    |
 | over 12 hours                | Stored only, no notification                          |
 
+## Health record
+
+The app keeps a small record of itself in `health.json` on your Mac, holding only numbers and times, and never sends it anywhere.
+
+- **Runs:** when the app started and was last alive, when and how it ended (quit, system, update or unknown), its version, and how long the first connection took.
+- **Days:** minutes connected, dropped connections by cause (sleep, network, server), messages received, how many came more than 10 seconds late while the Mac was awake and the longest such delay, CPU time and peak memory of the running app.
+- **Not filled yet:** how often the menu bar panel was opened, and one time each for your last look and the last digest. The record has a place for them, but nothing writes them so far.
+
+The file sits beside the history database in the app support directory (mode 600), never holds a topic, title, message text, server or message id, keeps 90 days, and is removed by `ntfy-mac uninstall`. It is written at the start and end of a run, when the connection changes and with the hourly pruning, so counts of a crashed run can lack up to an hour. A file that does not decode is renamed to `health.json.broken`, and one written by a newer version is left as it is.
+
 ## Actions and attachments
 
 - Click URLs and `view` buttons open only http, https and mailto; images are fetched only over http and https.
