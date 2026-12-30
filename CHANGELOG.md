@@ -2,6 +2,52 @@
 
 What changed in each ntfy-mac release. This file is rebuilt on release from `.changes/` and never edited by hand.
 
+## 2.4.1 - 2026-12-30
+
+### Fixed
+
+* After a connection gap, notifications deleted or cleared during it, including urgent ones that kept repeating, no longer appear or repeat.
+* A broken config file keeps the last read pause, mutes and quiet hours, unless the app is launched with it already broken.
+* If the recorded signing team cannot be read, updates are now turned off and the record is left as it is instead of being replaced.
+* A message you acknowledge or clear while notifications are held stays quiet when the pause, quiet hours or meeting ends.
+* A message that needs an acknowledgement is now shown on its own, with its repeats, when quiet hours or a meeting ends in a summary.
+* A message with an unreadable click link now arrives without the link, a cached attachment opens offline, and a disk error is no longer reported as an unreachable server.
+* The away digest now includes the messages that arrive while the app catches up after you return, so it can appear up to 30 seconds later.
+* The command line now reports a broken config.json instead of showing defaults or an empty history, and setup honours allowInsecure and keeps the old token when it cannot save.
+* Setting the Mac's clock back no longer stalls notifications for as long as the clock was moved, and quiet hours follow a time zone change without a restart.
+* Resuming from the menu respects quiet hours and meetings, holding everything except "ntfy-mac notify" messages and, with urgent bypass on, priority 5, and announces nothing twice.
+* The dismiss time chosen with "ntfy-mac notify --dismiss" is kept when the first attempt to show the notification fails.
+* When the history cannot be read or changed, a delete reports a failure instead of "not found" or a success count.
+* config summary-key no longer reports a key as stored when it only comes from NTFY_SUMMARY_KEY.
+* uninstall now also removes the summary API key from the Keychain.
+* A slow app is now reported as not answering in time instead of not running, and update --check waits longer for the answer.
+* doctor now warns when a pause holds back its test notification or when it cannot read the recorded Team ID.
+* tail --follow no longer prints earlier messages as new ones.
+* The presenting switch in Settings turns itself off when its hour ends.
+* A topic emoji set from the command line is no longer written over by an open Settings window.
+* Turning off Keep until I act restores the default dismiss time of the priority.
+* The away digest Test and Save stop on a refused endpoint instead of using the saved one.
+* Uninstall lists only the Keychain entries it removed, the summary key status still names NTFY_SUMMARY_KEY when the Keychain is unreadable, and the docs list the refusal error.
+* A message held by a pause that ends inside quiet hours or a meeting is now announced when they end.
+* Opening History or the menu bar while disconnected no longer drops the missed messages from the next away digest.
+* A command issued while the app is restarting waits for it instead of failing with exit code 4.
+* The History window keeps the message you selected while it reloads, and says when a topic setting could not be saved.
+* The app connects by itself when the Keychain was locked at launch.
+* A message that contains an unusual line character (U+0085, U+2028 or U+2029) is no longer cut in two and lost.
+* With a broken config file, the menu and `ntfy-mac status` still show the pause that holds messages, and `ntfy-mac notify` no longer reports a held message as posted.
+* Messages posted before a server is set up now show up in the command line's history, status and search.
+* An update that arrives while you are away now also removes the older notification and stops its repeats.
+* An attachment that is still on disk opens after the server's expiry time has passed.
+* The summary key clear command says when no key was stored, instead of that a key was removed.
+* The command line now shows local messages when a server URL is set without a token.
+* An update that is muted or below a topic's minimum priority now removes the older notification it replaces.
+* ntfy-mac status now reports a server URL without a token as not configured.
+* Notifications still appear when the history cannot be stored or the disk is full, and the app now says so and keeps trying when it cannot receive anything.
+
+### Security
+
+* Downloaded attachments now carry the macOS quarantine mark, so macOS checks a disk image or package before opening it.
+* The app no longer sends a saved token to a newly entered server.
 ## 2.4.0 - 2026-12-17 — Read below the list
 The History window opens a message below the list instead of in a column on the right, and shows no empty pane while nothing is selected.
 

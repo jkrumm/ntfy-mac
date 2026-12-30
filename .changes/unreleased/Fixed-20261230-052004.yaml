@@ -1,3 +1,0 @@
-kind: Fixed
-body: Notifications still appear when the history cannot be stored or the disk is full, and the app now says so and keeps trying when it cannot receive anything.
-time: 2026-12-30T05:20:04.094551+01:00
