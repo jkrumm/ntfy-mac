@@ -132,8 +132,14 @@ public final class SettingsModel {
 
   public var appVersion: String { Version.current }
 
+  /// "Saved in the Keychain" only while the saved token would be used for the typed address.
   public var maskedTokenPlaceholder: String {
-    hasStoredToken ? "Saved in the Keychain" : "tk_..."
+    let keeps =
+      hasStoredToken
+      && (try? ServerAddress.parse(urlText)).map {
+        ServerConnection.isSameServer($0, saved: config.url)
+      } == true
+    return keeps ? "Saved in the Keychain" : "tk_..."
   }
 
   public var loginItemNote: String? {

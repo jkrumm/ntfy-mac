@@ -35,12 +35,7 @@ enum ServerResponse {
   }
 
   static func sameOrigin(_ lhs: URL, _ rhs: URL) -> Bool {
-    func origin(_ url: URL) -> [String?] {
-      let scheme = url.scheme?.lowercased()
-      let port = url.port ?? (scheme == "https" ? 443 : 80)
-      return [scheme, url.host?.lowercased(), String(port)]
-    }
-    return origin(lhs) == origin(rhs)
+    ServerOrigin.parts(of: lhs) == ServerOrigin.parts(of: rhs)
   }
 }
 

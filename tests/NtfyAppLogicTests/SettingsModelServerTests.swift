@@ -13,6 +13,8 @@ import Testing
     #expect(rig.model.tokenText.isEmpty)
     #expect(rig.model.maskedTokenPlaceholder == "Saved in the Keychain")
     #expect(rig.model.urlText == "https://ntfy.example.com")
+    rig.model.urlText = "https://other.example.com"
+    #expect(rig.model.maskedTokenPlaceholder == "tk_...")
   }
 
   @Test func aPassingTestSavesTheURLToTheConfigAndTheTokenToTheKeychainOnly() async {

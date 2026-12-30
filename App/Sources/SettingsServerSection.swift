@@ -44,7 +44,8 @@ struct SettingsServerSection: View {
           ServerTestResultView(state: model.serverTest)
         }
         Text(
-          "The token is kept in the Keychain and never shown again. Leave it empty to keep the saved one."
+          "The token is kept in the Keychain and never shown again. "
+            + "Leave it empty to keep the saved one for this server."
         )
         .font(.callout)
         .foregroundStyle(.secondary)
