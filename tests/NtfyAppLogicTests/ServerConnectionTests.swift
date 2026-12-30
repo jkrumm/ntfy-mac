@@ -103,10 +103,61 @@ private struct FailingSecretStore: SecretStore {
     let secrets = InMemorySecretStore(token: "tk_old")
     let tester = ScriptedServerTester(.ok(topics: []))
     let result = await ServerConnection(config: config, secrets: secrets, tester: tester)
-      .testAndSave(urlText: "https://new.example.com", tokenText: "  ")
+      .testAndSave(urlText: "https://old.example.com", tokenText: "  ")
     #expect(result == .ok(topics: []))
     #expect(await tester.calls.map(\.token) == ["tk_old"])
     #expect(await secrets.token() == "tk_old")
-    #expect(await config.load().url == "https://new.example.com")
+    #expect(await config.load().url == "https://old.example.com")
+  }
+
+  @Test(arguments: [
+    ("https://old.example.com", "https://new.example.com"),
+    ("https://old.example.com", "https://old.example.com:8443"),
+    ("https://old.example.com", "http://old.example.com"),
+    ("https://old.example.com", "https://old.example.com@new.example.com"),
+    ("http://old.example.com:8080", "https://old.example.com:8080"),
+    (nil, "https://old.example.com"),
+  ])
+  func theSavedTokenIsNotSentToAnotherServer(saved: String?, typed: String) async {
+    let config = InMemoryConfigStore(Config(url: saved))
+    let tester = ScriptedServerTester(.ok(topics: []))
+    let result = await ServerConnection(
+      config: config, secrets: InMemorySecretStore(token: "tk_old"), tester: tester
+    ).testAndSave(urlText: typed, tokenText: "")
+    #expect(result == .invalid(reason: "This is another server. Enter its access token."))
+    #expect(await tester.calls.isEmpty)
+    #expect(await config.load().url == saved)
+  }
+
+  @Test(arguments: [
+    ("https://old.example.com", "https://old.example.com/ntfy"),
+    ("https://old.example.com", "HTTPS://Old.Example.COM"),
+    ("https://old.example.com", "old.example.com:443"),
+    ("http://old.example.com:80", "http://old.example.com"),
+    ("http://old.example.com", "https://old.example.com"),
+  ])
+  func theSavedTokenStaysWithItsServer(saved: String, typed: String) async {
+    let tester = ScriptedServerTester(.ok(topics: []))
+    let result = await connectionResult(saved: saved, typed: typed, tester: tester)
+    #expect(result == .ok(topics: []))
+    #expect(await tester.calls.map(\.token) == ["tk_old"])
+  }
+
+  @Test func aTypedTokenGoesToTheNewServer() async {
+    let tester = ScriptedServerTester(.ok(topics: []))
+    let result = await connectionResult(
+      saved: "https://old.example.com", typed: "https://new.example.com", token: "tk_new",
+      tester: tester)
+    #expect(result == .ok(topics: []))
+    #expect(await tester.calls.map(\.token) == ["tk_new"])
+  }
+
+  private func connectionResult(
+    saved: String, typed: String, token: String = "", tester: ScriptedServerTester
+  ) async -> ServerTestResult {
+    await ServerConnection(
+      config: InMemoryConfigStore(Config(url: saved)),
+      secrets: InMemorySecretStore(token: "tk_old"), tester: tester
+    ).testAndSave(urlText: typed, tokenText: token)
   }
 }

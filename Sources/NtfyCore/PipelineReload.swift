@@ -63,6 +63,21 @@ public enum ServerOrigin {
   /// The history key while no server is configured; no real origin has this shape.
   public static let local = "local"
 
+  /// What makes two addresses the same origin: scheme and host in lower case, the default port
+  /// filled in. Where a token may go is decided on this.
+  public struct Parts: Sendable, Equatable {
+    public let scheme: String?
+    public let host: String?
+    public let port: Int
+  }
+
+  public static func parts(of url: URL) -> Parts {
+    let scheme = url.scheme?.lowercased()
+    return Parts(
+      scheme: scheme, host: url.host()?.lowercased(),
+      port: url.port ?? (scheme == "https" ? 443 : 80))
+  }
+
   /// `scheme://host[:port]` in lower case, the key the history stores a server under.
   public static func key(for url: URL) -> String {
     let scheme = url.scheme?.lowercased() ?? "https"

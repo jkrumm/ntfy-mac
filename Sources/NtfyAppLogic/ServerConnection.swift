@@ -51,7 +51,21 @@ struct ServerConnection {
   let secrets: any SecretStore
   let tester: any ServerTesting
 
-  /// - Parameter tokenText: Empty keeps the token already in the Keychain.
+  /// Whether the token saved for `saved` may go to `typed`: same scheme, host (any case) and port,
+  /// defaults filled in. A move from http to https on the same host with default ports also
+  /// counts; https to http never does. No saved address counts as another server.
+  static func isSameServer(_ typed: URL, saved: String?) -> Bool {
+    guard let saved, let old = try? ServerAddress.parse(saved) else { return false }
+    let from = ServerOrigin.parts(of: old)
+    let target = ServerOrigin.parts(of: typed)
+    guard from.host != nil, from.host == target.host else { return false }
+    if from.scheme == target.scheme { return from.port == target.port }
+    return from.scheme == "http" && from.port == 80
+      && target.scheme == "https" && target.port == 443
+  }
+
+  /// - Parameter tokenText: Empty keeps the token already in the Keychain, for the saved server
+  ///   only.
   func testAndSave(urlText: String, tokenText: String) async -> ServerTestResult {
     let url: URL
     do {
@@ -62,6 +76,10 @@ struct ServerConnection {
     let typed = tokenText.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let token = await effectiveToken(typed) else {
       return .invalid(reason: "Enter the access token.")
+    }
+    // Before any request: the saved token belongs to the saved server.
+    if typed.isEmpty, !Self.isSameServer(url, saved: (try? await config.load())?.url) {
+      return .invalid(reason: "This is another server. Enter its access token.")
     }
     let allowInsecure = (try? await config.load().allowInsecure) ?? false
     let result = await tester.test(
