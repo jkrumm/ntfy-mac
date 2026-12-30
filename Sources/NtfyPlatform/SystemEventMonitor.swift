@@ -15,6 +15,8 @@ import Synchronization
 public struct SystemEventMonitor: SystemEvents {
   public init() {}
 
+  public var displaysAsleep: Bool { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }
+
   public func events() -> AsyncStream<SystemEvent> {
     AsyncStream(SystemEvent.self, bufferingPolicy: .unbounded) { continuation in
       let center = NSWorkspace.shared.notificationCenter

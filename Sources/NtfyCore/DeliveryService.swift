@@ -54,7 +54,8 @@ enum InFlightFate {
 ///   banner is posted but not seen, and a re-alert tick would spend one of the limited repeats on
 ///   an empty room. The tick is held instead; when the displays wake, every notification that
 ///   needs an acknowledgement and was posted or due while away is posted again with a full
-///   repeat budget (`DeliveryService+Presence`).
+///   repeat budget (`DeliveryService+Presence`). The auto-dismiss of priority 3 and higher is
+///   held the same way and gets its full time again, so the banner is not gone unseen.
 /// - Reminders that came due in the history are shown again, polled every
 ///   `reminderPollInterval` (the CLI writes snoozes into the history from another process, so no
 ///   in-process timer knows the next deadline).
@@ -69,6 +70,18 @@ public actor DeliveryService: Delivering {
   public static let reAlertResumeLimit: TimeInterval = 24 * 60 * 60
   /// Most rows `reconcile` looks at.
   static let reconcileLimit = 1000
+
+  /// Only a banner of this priority or higher waits for the displays; below it is noise by the
+  /// sender's choice and goes on time.
+  static let heldDismissMinPriority = 3
+
+  /// An auto-dismiss waiting for the displays to wake, with its full time to run again.
+  struct HeldDismissal {
+    let generation: Int
+    let ref: MessageRef
+    let priority: Priority
+    let fullTime: TimeInterval
+  }
 
   /// The message whose `poster.post` is running, which a withdrawal can overtake.
   struct InFlight {
@@ -94,6 +107,9 @@ public actor DeliveryService: Delivering {
 
   var queue: DeliveryQueue
   var timers = DeliveryTimers()
+  /// Auto-dismisses that came due while nobody was there. The timer entry stays, so whatever
+  /// cancels a timer (acknowledge, withdraw, a newer version) also drops the held one.
+  var heldDismissals: [DeliveryTimers.Key: HeldDismissal] = [:]
   var inFlight: InFlight?
   /// How often `deliver` queued each notification, so a suspended `retire` sees a newer version.
   private var deliveries: [String: Int] = [:]
@@ -172,6 +188,8 @@ public actor DeliveryService: Delivering {
     reminderTask = Task { await self.pollReminders() }
     if let presence {
       let events = presence.events()
+      // Read after subscribing, so a wake in between still arrives as an event.
+      if presence.displaysAsleep { attended = false }
       presenceTask = Task {
         for await event in events { await self.handlePresence(event) }
       }

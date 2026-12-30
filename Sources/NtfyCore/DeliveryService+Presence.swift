@@ -14,6 +14,18 @@ extension DeliveryService {
     }
   }
 
+  /// Starts each held auto-dismiss with its full time; one cancelled or replaced meanwhile is
+  /// dropped.
+  private func restartHeldDismissals() {
+    let held = heldDismissals
+    heldDismissals = [:]
+    for (key, dismissal) in held where timers.isCurrent(key, generation: dismissal.generation) {
+      scheduleDismiss(
+        identifier: key.identifier, ref: dismissal.ref, priority: dismissal.priority,
+        after: dismissal.fullTime, fullTime: dismissal.fullTime)
+    }
+  }
+
   /// Posts again what the user could not have seen: every unacknowledged message at or above the
   /// re-alert threshold whose notification was posted, or whose re-alert came due, while away.
   /// Each starts its chain again with a full budget, so being away never uses it up.
@@ -23,6 +35,7 @@ extension DeliveryService {
     let owed = owedWhileAway
     owedWhileAway = []
     trace("delivery: back, displays awake, \(owed.count) notification(s) owed")
+    restartHeldDismissals()
     guard !owed.isEmpty, !stopped else { return }
     let config = await currentConfig()
     guard config.reAlert else { return }

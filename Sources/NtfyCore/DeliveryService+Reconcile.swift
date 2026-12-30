@@ -8,7 +8,8 @@ extension DeliveryService {
   /// 2. Unacknowledged messages at or above the re-alert threshold and younger than
   ///    `reAlertResumeLimit` resume re-alerting, with a full repeat budget.
   /// 3. Delivered notifications whose auto-dismiss time has passed are removed; the others get
-  ///    a timer for the rest of it.
+  ///    a timer for the rest of it. One with a timer already is left to it, and while nobody is
+  ///    there priority 3 and higher get their full time instead (`DeliveryService+Presence`).
   /// 4. Reminders that came due fire.
   public func reconcile() async {
     await reconcile(announcing: .byAge)
@@ -102,18 +103,26 @@ extension DeliveryService {
   }
 
   /// Schedules the auto-dismiss of a delivered notification for the rest of its time, or returns
-  /// its identifier when that time is already over.
+  /// its identifier when that time is already over. A running or held timer decides by itself.
+  /// While nobody is there, priority 3 and higher are not removed: they get their full time.
   private func expire(_ stored: StoredMessage, config: Config, now: Date) -> String? {
     let identifier = stored.message.notificationIdentifier
-    guard let shownAt = stored.notifiedAt else { return nil }
+    guard let shownAt = stored.notifiedAt,
+      !timers.has(DeliveryTimers.Key(kind: .dismiss, identifier: identifier))
+    else { return nil }
     let profile = PriorityProfile(
       priority: stored.message.priority.rawValue,
       config: applyingDismissOverride(to: config, for: stored.message))
     guard let after = profile.dismissAfter else { return nil }
-    let remaining = shownAt.addingTimeInterval(after.timeInterval).timeIntervalSince(now)
+    var remaining = shownAt.addingTimeInterval(after.timeInterval).timeIntervalSince(now)
+    if !attended, stored.message.priority.rawValue >= Self.heldDismissMinPriority {
+      remaining = after.timeInterval
+    }
     if remaining <= 0 { return identifier }
     let ref = MessageRef(topic: stored.message.topic, id: stored.message.id)
-    scheduleDismiss(identifier: identifier, ref: ref, after: remaining)
+    scheduleDismiss(
+      identifier: identifier, ref: ref, priority: stored.message.priority, after: remaining,
+      fullTime: after.timeInterval)
     return nil
   }
 }

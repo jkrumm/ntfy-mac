@@ -151,6 +151,7 @@
   }
 
   struct SnapshotSystemEvents: SystemEvents {
+    let displaysAsleep = false
     func events() -> AsyncStream<SystemEvent> { AsyncStream { _ in } }
   }
 
