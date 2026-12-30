@@ -29,8 +29,12 @@ actor AppController: PipelineSource {
   private var ipc: IPCServer?
 
   private let updates: any UpdateControlling
+  /// How notification responses ended, buffered until the model follows them.
+  nonisolated let responses: AsyncStream<ResponseOutcome>
 
   init(router: ResponseRouter, windows: WindowRouter, updates: any UpdateControlling) {
+    let (responses, responded) = AsyncStream.makeStream(of: ResponseOutcome.self)
+    self.responses = responses
     self.updates = updates
     let (reloads, requestReload) = AsyncStream.makeStream(
       of: Void.self, bufferingPolicy: .bufferingNewest(1))
@@ -43,6 +47,7 @@ actor AppController: PipelineSource {
       center: LiveNotificationCenter(log: { Log.logger(.delivery).info("\($0, privacy: .private)") }
       ),
       router: router, clock: SystemClock(), windows: windows,
+      responded: { responded.yield($0) },
       meeting: MeetingMonitor(
         source: SystemMeetingSignalSource(), clock: SystemClock(),
         log: { Log.logger(.meeting).info("\($0, privacy: .private)") }),

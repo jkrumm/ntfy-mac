@@ -12,6 +12,7 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   var rows: [Row] = []
   let clock: any NtfyCore.Clock
   private let signal = ChangeSignal()
+  private var acknowledgeFailure: NtfyError?
   private var appendFailure: NtfyError?
   private var appendsBeforeFailure = 0
   private var clearReminderFailure: NtfyError?
@@ -29,6 +30,11 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
 
   /// Fires after every mutation, like the SQLite store.
   public nonisolated func changes() -> AsyncStream<Void> { signal.stream() }
+
+  /// Makes `acknowledge` throw `failure`, or work again with `nil`.
+  public func setAcknowledgeFailure(_ failure: NtfyError?) {
+    acknowledgeFailure = failure
+  }
 
   /// Makes `append` throw `failure` once `successes` more appends went through, or work again
   /// with `nil`.
@@ -220,7 +226,8 @@ extension InMemoryHistoryStore {
     signal.fire()
   }
 
-  public func acknowledge(topic: String, id: String) {
+  public func acknowledge(topic: String, id: String) throws(NtfyError) {
+    if let acknowledgeFailure { throw acknowledgeFailure }
     let now = clock.now()
     change(topic: topic, id: id) { $0.settle(at: now) }
   }

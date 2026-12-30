@@ -3,24 +3,30 @@ import Foundation
 /// What the user and the server do to notifications that are queued or shown.
 extension DeliveryService {
   /// The user acknowledged the message: its re-alerts and dismissal stop and it is withdrawn.
-  public func acknowledge(topic: String, id: String) async {
+  /// The write comes first: when it fails this throws and nothing changes, so the notification
+  /// stays and repeats.
+  public func acknowledge(topic: String, id: String) async throws(NtfyError) {
     let ref = MessageRef(topic: topic, id: id)
     let identifier = await identifier(for: ref)
     if unstoredMessages.contains(where: { $0.ref == ref }) {
+      // The history never had it, so what is remembered here is the record.
       acknowledgedUnstored.insert(ref)
       settled.insert(ref)
-    }
-    forget(ref: ref)
-    await recording("acknowledge \(topic)/\(id)") { () async throws(NtfyError) in
+      forget(ref: ref)
+      await recording("acknowledge \(topic)/\(id)") { () async throws(NtfyError) in
+        try await inbox.acknowledge(topic: topic, id: id)
+      }
+    } else {
       try await inbox.acknowledge(topic: topic, id: id)
+      forget(ref: ref)
     }
     await poster.remove(identifiers: [identifier])
   }
 
   /// The user clicked the notification body: the same as `acknowledge`, which also marks the
   /// message read, so re-alerts stop.
-  public func opened(topic: String, id: String) async {
-    await acknowledge(topic: topic, id: id)
+  public func opened(topic: String, id: String) async throws(NtfyError) {
+    try await acknowledge(topic: topic, id: id)
   }
 
   /// The server deleted the sequence (`message_delete`).

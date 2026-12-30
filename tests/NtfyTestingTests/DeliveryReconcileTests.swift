@@ -82,7 +82,7 @@ private let hour: TimeInterval = 3600
     try await shown(rig, rig.message("open", priority: 5, age: 300), ago: 300)
     try await shown(rig, rig.message("done", priority: 5, age: 300), ago: 300)
     try await shown(rig, rig.message("minor", priority: 3, age: 300), ago: 300)
-    await rig.history.acknowledge(topic: "t", id: "done")
+    try await rig.history.acknowledge(topic: "t", id: "done")
     await rig.service.reconcile()
     #expect(await rig.waitForSleepers(1))
     await rig.advance(60)

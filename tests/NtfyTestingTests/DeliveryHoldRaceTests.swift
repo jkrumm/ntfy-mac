@@ -57,7 +57,7 @@ private final class GatedMeeting: MeetingStateProviding {
   @Test func aMessageAcknowledgedWhileTheMeetingStateIsReadIsNotPosted() async throws {
     let (rig, gate) = await gatedRig()
     try await receiveAndWaitAtTheGate(rig, gate)
-    await rig.service.acknowledge(topic: "t", id: "a")
+    try await rig.service.acknowledge(topic: "t", id: "a")
     gate.open()
     await rig.settle()
     #expect(await rig.poster.posted.isEmpty)

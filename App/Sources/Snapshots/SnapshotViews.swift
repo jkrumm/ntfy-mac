@@ -38,8 +38,14 @@
       switch target {
       case .popover, .settings:
         await world.app.refreshPermission()
+        if target == .popover(.actionFailed) {
+          world.app.noteFailure("Not acknowledged", .storage("disk full"))
+        }
       case .history(let scenario):
-        await prepareHistory(scenario, world: world)
+        // The failure sits over the same selection as `selected`.
+        let failed = scenario == .actionFailed
+        await prepareHistory(failed ? .selected : scenario, world: world)
+        if failed { world.history.noteFailure("Not deleted", .storage("disk full")) }
       case .onboarding(let step):
         world.onboarding.urlText = "ntfy.example.com"
         if step == .notifications || step == .login { world.onboarding.next() }
@@ -85,7 +91,7 @@
         await model.acknowledge(MessageKey(topic: "alerts", id: "al-2"))
         model.show(.needsAcknowledgement)
         await model.refresh()
-      case .all, .empty, .unavailable:
+      case .all, .empty, .unavailable, .actionFailed:
         break
       case .filtered:
         model.minPriority = .high

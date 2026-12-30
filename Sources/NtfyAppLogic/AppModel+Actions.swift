@@ -6,8 +6,9 @@ import NtfyCore
 extension AppModel {
   /// Acknowledges the message and withdraws its notification.
   public func acknowledge(_ row: MessageRow) async {
-    await handles?.delivery.acknowledge(topic: row.topic, id: row.key.id)
-    await refresh()
+    await record("Not acknowledged") { handles throws(NtfyError) in
+      try await handles.delivery.acknowledge(topic: row.topic, id: row.key.id)
+    }
   }
 
   /// The Acknowledge button belongs on this row: its priority needs one and it has none yet.
@@ -17,39 +18,45 @@ extension AppModel {
 
   /// Acknowledges the messages that need it (`unacknowledgedCount`); the rest stay as they are.
   public func acknowledgeAll() async {
-    guard let handles else { return }
-    do throws(NtfyError) {
+    await record("Not acknowledged") { handles throws(NtfyError) in
       let pending = try await handles.inbox.unacknowledged(
         minPriority: acknowledgePolicy.minPriority)
       for entry in pending {
-        await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
+        try await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
       }
-    } catch {
-      log("acknowledge all failed: \(error)")
     }
-    await refresh()
   }
 
   public func markRead(_ row: MessageRow) async {
-    do throws(NtfyError) {
-      try await handles?.inbox.markRead(topic: row.topic, id: row.key.id)
-    } catch {
-      log("mark read failed: \(error)")
+    await record("Not marked as read") { handles throws(NtfyError) in
+      try await handles.inbox.markRead(topic: row.topic, id: row.key.id)
     }
-    await refresh()
   }
 
   /// Holds notifications back until the choice's end. Messages still arrive and are stored.
   public func pause(_ choice: PauseChoice) async {
     let until = choice.end(from: clock.now(), calendar: calendar)
-    await store(pausedUntil: until)
+    _ = await store(pausedUntil: until, failure: "Not paused")
   }
 
   /// Ends a pause and shows what was held back, as far as quiet hours and meetings allow: the same
   /// recheck a `ntfy-mac resume` causes through the config watcher.
   public func resume() async {
-    await store(pausedUntil: nil)
+    guard await store(pausedUntil: nil, failure: "Not resumed") else { return }
     await handles?.delivery.recheckHold()
+  }
+
+  /// A notification click or button that could not read or save its message. Other failures of a
+  /// response (a link, a sender's action) are not shown here.
+  public func noteResponse(_ outcome: ResponseOutcome) {
+    guard case .failed(let error) = outcome, case .storage = error else { return }
+    noteFailure("Notification not handled", error)
+  }
+
+  /// Shows that an action could not be saved.
+  public func noteFailure(_ what: String, _ error: NtfyError) {
+    log("\(what): \(error)")
+    actionFailure = ActionFailure.text(what, error)
   }
 
   /// Leaves a halt or a backoff and connects now; nothing without a server.
@@ -57,11 +64,29 @@ extension AppModel {
     await handles?.supervisor?.restart()
   }
 
-  private func store(pausedUntil until: Date?) async {
+  private func store(pausedUntil until: Date?, failure: String) async -> Bool {
+    var stored = false
     do throws(NtfyError) {
       try await config.update { $0.pausedUntil = until }
+      actionFailure = nil
+      stored = true
     } catch {
-      log("pause not stored: \(error)")
+      noteFailure(failure, error)
+    }
+    await refresh()
+    return stored
+  }
+
+  /// Runs a write: its success drops the line about the last failed one.
+  private func record(
+    _ failure: String, _ work: (PipelineHandles) async throws(NtfyError) -> Void
+  ) async {
+    guard let handles else { return noteFailure(failure, ActionFailure.noHistory) }
+    do throws(NtfyError) {
+      try await work(handles)
+      actionFailure = nil
+    } catch {
+      noteFailure(failure, error)
     }
     await refresh()
   }

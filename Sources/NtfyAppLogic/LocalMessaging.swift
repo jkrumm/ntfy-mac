@@ -22,16 +22,17 @@ public struct LocalMessaging: Sendable {
   /// False when the history does not know the message.
   public func acknowledge(topic: String, id: String) async throws(NtfyError) -> Bool {
     guard try await history.message(topic: topic, id: id) != nil else { return false }
-    await delivery.acknowledge(topic: topic, id: id)
+    try await delivery.acknowledge(topic: topic, id: id)
     return true
   }
 
-  /// Acknowledges every unacknowledged message (of one topic, if given) and returns how many.
+  /// Acknowledges every unacknowledged message (of one topic, if given) and returns how many. The
+  /// first one that cannot be stored ends it.
   public func acknowledgeAll(topic: String?) async throws(NtfyError) -> Int {
     let pending = try await history.unacknowledged(minPriority: .min)
       .filter { topic == nil || $0.message.topic == topic }
     for entry in pending {
-      await delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
+      try await delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
     }
     return pending.count
   }

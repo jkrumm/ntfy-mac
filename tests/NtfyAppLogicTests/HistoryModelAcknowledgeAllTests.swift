@@ -12,7 +12,7 @@ import Testing
     await rig.add("a2", topic: "alerts", age: 30, priority: .high)
     await rig.add("h1", topic: "home", age: 20, priority: .max)
     await rig.add("done", topic: "home", age: 10, priority: .max)
-    await rig.pipeline.history.acknowledge(topic: "home", id: "done")
+    try? await rig.pipeline.history.acknowledge(topic: "home", id: "done")
     await rig.start()
     return rig
   }

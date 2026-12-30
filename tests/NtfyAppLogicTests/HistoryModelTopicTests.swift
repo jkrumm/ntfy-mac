@@ -22,7 +22,7 @@ import Testing
     await rig.add("hot", topic: "alerts", age: 5, priority: .max)
     await rig.add("calm", topic: "builds", age: 4, priority: .default)
     await rig.add("done", topic: "cron", age: 3, priority: .max)
-    await rig.pipeline.history.acknowledge(topic: "cron", id: "done")
+    try? await rig.pipeline.history.acknowledge(topic: "cron", id: "done")
     await rig.start()
     #expect(rig.model.urgentTopics == ["alerts"])
     rig.model.stop()

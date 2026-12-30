@@ -11,6 +11,9 @@ struct HistoryList: View {
   var body: some View {
     VStack(spacing: 0) {
       HistoryFilterBar(model: model)
+      if let failure = model.actionFailure {
+        HistoryFailureStrip(text: failure) { model.clearActionFailure() }
+      }
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -89,6 +92,27 @@ struct HistoryList: View {
       model.setSelection(nil)
       return .handled
     }
+  }
+}
+
+/// Says what the last action could not save, above the list.
+private struct HistoryFailureStrip: View {
+  let text: String
+  let dismiss: () -> Void
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Label(text, systemImage: "exclamationmark.triangle.fill")
+        .font(.callout)
+        .lineLimit(3)
+        .fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 8)
+      Button("Dismiss", action: dismiss)
+        .controlSize(.small)
+    }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 6)
+    .background(.orange.opacity(0.15))
   }
 }
 

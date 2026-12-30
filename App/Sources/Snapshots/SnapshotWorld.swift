@@ -37,7 +37,7 @@
     private mutating func prepare(popover scenario: PopoverScenario) {
       switch scenario {
       case .empty: seeded = false
-      case .messages, .hover: break
+      case .messages, .hover, .actionFailed: break
       case .pausedUntil:
         config = { config, now in config.pausedUntil = now.addingTimeInterval(95 * 60) }
       case .pausedIndefinitely:

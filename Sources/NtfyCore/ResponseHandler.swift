@@ -33,9 +33,9 @@ public enum ResponseOutcome: Sendable, Hashable {
 
 /// The part of `DeliveryService` that responses need.
 public protocol ResponseDelivering: Sendable {
-  func acknowledge(topic: String, id: String) async
+  func acknowledge(topic: String, id: String) async throws(NtfyError)
   /// Marks the message read and acknowledged.
-  func opened(topic: String, id: String) async
+  func opened(topic: String, id: String) async throws(NtfyError)
   /// A message that was shown although the history could not store it; nil for any other.
   func unstoredMessage(_ ref: MessageRef) async -> NtfyMessage?
 }
@@ -75,9 +75,13 @@ public struct ResponseHandler: Sendable {
   @discardableResult
   public func handle(_ response: NotificationResponse) async -> ResponseOutcome {
     let ref = response.ref
-    guard let stored = await storedMessage(ref) else {
-      return ignored("unknown message \(ref.topic)/\(ref.id)")
+    let found: StoredMessage?
+    do throws(NtfyError) {
+      found = try await storedMessage(ref)
+    } catch {
+      return .failed(error)
     }
+    guard let stored = found else { return ignored("unknown message \(ref.topic)/\(ref.id)") }
     let settings = await currentConfig()
     let content = DeliveryPolicy.content(for: stored.message, config: settings)
     switch response.kind {
@@ -98,8 +102,9 @@ public struct ResponseHandler: Sendable {
     var opened = false
     if case .openURL(let url) = content.bodyAction { opened = await openLink(url) }
     if !opened { await presenter.show(topic: ref.topic, id: ref.id) }
-    await delivery.opened(topic: ref.topic, id: ref.id)
-    return .completed
+    return await recorded { () async throws(NtfyError) in
+      try await delivery.opened(topic: ref.topic, id: ref.id)
+    }
   }
 
   // MARK: Buttons
@@ -109,12 +114,14 @@ public struct ResponseHandler: Sendable {
   ) async -> ResponseOutcome {
     switch button.action {
     case .acknowledge:
-      await delivery.acknowledge(topic: message.topic, id: message.id)
-      return .completed
+      return await recorded { () async throws(NtfyError) in
+        try await delivery.acknowledge(topic: message.topic, id: message.id)
+      }
     case .openURL(let url):
       guard await openLink(url) else { return .failed(.invalidResponse("link not opened")) }
-      await delivery.opened(topic: message.topic, id: message.id)
-      return .completed
+      return await recorded { () async throws(NtfyError) in
+        try await delivery.opened(topic: message.topic, id: message.id)
+      }
     case .http(let call, let confirmation):
       return await send(
         call, button: button, confirmation: confirmation, message: message, config: config)
@@ -149,8 +156,10 @@ public struct ResponseHandler: Sendable {
       log("action \(button.id) failed: \(error)")
       return .failed(error)
     }
-    if action.clear { await delivery.acknowledge(topic: message.topic, id: message.id) }
-    return .completed
+    guard action.clear else { return .completed }
+    return await recorded { () async throws(NtfyError) in
+      try await delivery.acknowledge(topic: message.topic, id: message.id)
+    }
   }
 
   // MARK: Helpers
@@ -164,13 +173,27 @@ public struct ResponseHandler: Sendable {
     return await opener.open(safe)
   }
 
-  private func storedMessage(_ ref: MessageRef) async -> StoredMessage? {
+  /// Nil for a message nobody knows; throws when the history could not be read and delivery has no
+  /// record of its own, which is not the same.
+  private func storedMessage(_ ref: MessageRef) async throws(NtfyError) -> StoredMessage? {
     do throws(NtfyError) {
       if let stored = try await inbox.message(topic: ref.topic, id: ref.id) { return stored }
     } catch {
       log("history lookup failed: \(error)")
+      guard let unstored = await delivery.unstoredMessage(ref) else { throw error }
+      return StoredMessage(message: unstored)
     }
     return await delivery.unstoredMessage(ref).map { StoredMessage(message: $0) }
+  }
+
+  private func recorded(_ write: () async throws(NtfyError) -> Void) async -> ResponseOutcome {
+    do throws(NtfyError) {
+      try await write()
+      return .completed
+    } catch {
+      log("response not stored: \(error)")
+      return .failed(error)
+    }
   }
 
   private func currentConfig() async -> Config {

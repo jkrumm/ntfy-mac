@@ -13,26 +13,23 @@ extension HistoryModel {
   /// Acknowledges the message (which also reads it) and withdraws its notification.
   public func acknowledge(_ key: MessageKey? = nil) async {
     guard let key = key ?? selection else { return }
-    await handles?.delivery.acknowledge(topic: key.topic, id: key.id)
-    await refresh()
+    await record("Not acknowledged") { handles throws(NtfyError) in
+      try await handles.delivery.acknowledge(topic: key.topic, id: key.id)
+    }
   }
 
   /// Acknowledges the messages that need it (see `canAcknowledge`) and withdraws their
   /// notifications: the ones the view lists, so "All messages" leaves the topics hidden from it
   /// alone and "Unacknowledged" takes every topic's. The rest stay as they are.
   public func acknowledgeAll(in scope: Scope) async {
-    guard let handles else { return }
-    do throws(NtfyError) {
+    await record("Not acknowledged") { handles throws(NtfyError) in
       let pending = try await handles.inbox.unacknowledged(
         minPriority: acknowledgePolicy.minPriority
       ).filter { covers(scope, topic: $0.message.topic) }
       for entry in pending {
-        await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
+        try await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
       }
-    } catch {
-      log("acknowledge all failed: \(error)")
     }
-    await refresh()
   }
 
   /// How many messages an "Acknowledge All" in this view would settle.
@@ -50,14 +47,14 @@ extension HistoryModel {
 
   public func markRead(_ key: MessageKey? = nil) async {
     guard let key = key ?? selection else { return }
-    await perform("mark read") { inbox throws(NtfyError) in
+    await perform("Not marked as read") { inbox throws(NtfyError) in
       try await inbox.markRead(topic: key.topic, id: key.id)
     }
   }
 
   public func markUnread(_ key: MessageKey? = nil) async {
     guard let key = key ?? selection else { return }
-    await perform("mark unread") { inbox throws(NtfyError) in
+    await perform("Not marked as unread") { inbox throws(NtfyError) in
       try await inbox.markUnread(topic: key.topic, id: key.id)
     }
   }
@@ -66,7 +63,7 @@ extension HistoryModel {
   /// hidden from it, which that view does not show).
   public func markAllRead(topic: String?) async {
     let names = topic.map { [$0] } ?? shownInAll.map(\.topic)
-    await perform("mark all read") { inbox throws(NtfyError) in
+    await perform("Not marked as read") { inbox throws(NtfyError) in
       for name in names { try await inbox.markAllRead(topic: name) }
     }
   }
@@ -75,39 +72,39 @@ extension HistoryModel {
   public func remind(_ choice: RemindChoice, _ key: MessageKey? = nil) async {
     guard let key = key ?? selection else { return }
     let time = choice.time(from: clock.now(), calendar: calendar)
-    do throws(NtfyError) {
-      let known = try await handles?.messages.remind(topic: key.topic, id: key.id, until: time)
-      if known == false { log("remind: no message \(key.topic)/\(key.id)") }
-    } catch {
-      log("remind failed: \(error)")
+    await record("Reminder not set") { handles throws(NtfyError) in
+      let known = try await handles.messages.remind(topic: key.topic, id: key.id, until: time)
+      if !known { log("remind: no message \(key.topic)/\(key.id)") }
     }
-    await refresh()
   }
 
-  /// Deletes the message (its whole sequence) and withdraws its notification.
+  /// Deletes the message (its whole sequence) and withdraws its notification. A selection on it is
+  /// cleared once it is gone.
   public func delete(_ key: MessageKey? = nil) async {
     guard let key = key ?? selection else { return }
-    if key == selection { clearSelection() }
-    do throws(NtfyError) {
-      _ = try await handles?.messages.delete(topic: key.topic, id: key.id)
-    } catch {
-      log("delete failed: \(error)")
+    await record("Not deleted") { handles throws(NtfyError) in
+      _ = try await handles.messages.delete(topic: key.topic, id: key.id)
+      if key == selection { clearSelection() }
     }
-    await refresh()
   }
 
   /// Deletes every message of the topic. A selection inside it is cleared, and a filter on it is
   /// dropped, since the topic is gone.
   public func deleteAll(topic: String) async {
-    if selection?.topic == topic { clearSelection() }
-    do throws(NtfyError) {
-      _ = try await handles?.messages.deleteAll(topic: topic)
+    await record("Not deleted") { handles throws(NtfyError) in
+      _ = try await handles.messages.deleteAll(topic: topic)
+      if selection?.topic == topic { clearSelection() }
       if selectedTopic == topic { selectedTopic = nil }
-    } catch {
-      log("delete all failed: \(error)")
     }
-    await refresh()
   }
+
+  /// Shows that an action could not be saved.
+  public func noteFailure(_ what: String, _ error: NtfyError) {
+    log("\(what): \(error)")
+    actionFailure = ActionFailure.text(what, error)
+  }
+
+  public func clearActionFailure() { actionFailure = nil }
 
   /// Opens the selected message's click URL, which `MessageDetail` already limited to http,
   /// https and mailto. False when there is none or nothing could open it.
@@ -157,13 +154,21 @@ extension HistoryModel {
   static var exportPageSize: Int { 500 }
 
   private func perform(
-    _ what: String, _ work: (any HistoryInbox) async throws(NtfyError) -> Void
+    _ failure: String, _ work: (any HistoryInbox) async throws(NtfyError) -> Void
   ) async {
-    guard let inbox = handles?.inbox else { return }
+    await record(failure) { handles throws(NtfyError) in try await work(handles.inbox) }
+  }
+
+  /// Runs a write: its success drops the line about the last failed one.
+  private func record(
+    _ failure: String, _ work: (PipelineHandles) async throws(NtfyError) -> Void
+  ) async {
+    guard let handles else { return noteFailure(failure, ActionFailure.noHistory) }
     do throws(NtfyError) {
-      try await work(inbox)
+      try await work(handles)
+      actionFailure = nil
     } catch {
-      log("\(what) failed: \(error)")
+      noteFailure(failure, error)
     }
     await refresh()
   }

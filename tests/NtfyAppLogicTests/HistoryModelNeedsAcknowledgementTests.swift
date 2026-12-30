@@ -11,7 +11,7 @@ import Testing
     await rig.add("hot-old", topic: "alerts", age: 30, title: "Disk full", priority: .max)
     await rig.add("hot-new", topic: "home", age: 10, title: "Door open", priority: .high)
     await rig.add("hot-done", topic: "alerts", age: 20, priority: .max)
-    await rig.pipeline.history.acknowledge(topic: "alerts", id: "hot-done")
+    try? await rig.pipeline.history.acknowledge(topic: "alerts", id: "hot-done")
     await rig.start()
     return rig
   }
