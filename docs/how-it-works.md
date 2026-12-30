@@ -4,7 +4,7 @@ One app holds the connection and the history. The CLI is a second front end over
 
 ## App and CLI
 
-`NtfyMac.app` is a menu bar app with no Dock icon. It is the only long-lived process: it holds the stream, posts notifications and writes the history. The `ntfy-mac` CLI lives inside the bundle at `NtfyMac.app/Contents/MacOS/ntfy-mac`; Homebrew and `install.sh` link it onto your PATH. The CLI never holds a connection.
+`NtfyMac.app` is a menu bar app with no Dock icon. It is the only long-lived process: it holds the stream, posts notifications and writes the history. Quitting ntfy-mac from the menu or with Cmd-Q asks first, because no alert arrives while it is quit; choosing "Pause until 8:00" instead keeps it open and shows held alerts after the pause. Logout, restart, shutdown and updates quit without asking. The `ntfy-mac` CLI lives inside the bundle at `NtfyMac.app/Contents/MacOS/ntfy-mac`; Homebrew and `install.sh` link it onto your PATH. The CLI never holds a connection.
 
 - **Reads** (`ls`, `search`, `read`, `tail`, `wait`, `status`) go straight to the config and the history database, which is SQLite in WAL mode, so they work while the app is down. `tail --follow` and `wait` poll the database every 500 ms.
 - **Writes to state** (`config`, `subscribe`, `pause`, `resume`) edit the config file. The app watches it and applies the change, so it need not be reachable. `pause` stores `pausedUntil`; with no flags that is 2100-01-01 until `resume`. Held-back messages are stored and shown when the pause ends.
