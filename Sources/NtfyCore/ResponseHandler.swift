@@ -55,12 +55,19 @@ public struct ResponseHandler: Sendable {
   let presenter: any HistoryPresenting
   let confirmer: any ActionConfirming
   let runner: any HTTPActionRunning
+  let server: URL?
+  let hosts: (any HostResolving)?
   let log: @Sendable (String) -> Void
 
+  /// - Parameters:
+  ///   - server: the configured ntfy server, whose own origin a button may target after a yes.
+  ///   - hosts: tells whether that server's name points into a private network; without it the
+  ///     name counts as private.
   public init(
     delivery: any ResponseDelivering, inbox: any HistoryInbox, config: any ConfigStore,
     opener: any LinkOpening, presenter: any HistoryPresenting, confirmer: any ActionConfirming,
-    runner: any HTTPActionRunning, log: @escaping @Sendable (String) -> Void = { _ in }
+    runner: any HTTPActionRunning, server: URL? = nil, hosts: (any HostResolving)? = nil,
+    log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     self.delivery = delivery
     self.inbox = inbox
@@ -69,6 +76,8 @@ public struct ResponseHandler: Sendable {
     self.presenter = presenter
     self.confirmer = confirmer
     self.runner = runner
+    self.server = server
+    self.hosts = hosts
     self.log = log
   }
 
@@ -145,7 +154,9 @@ public struct ResponseHandler: Sendable {
     case .confirm(let why):
       reason = reason ?? why
     case .allow:
-      break
+      if let host = await privateOwnServerHost(call.url, config: config) {
+        reason = reason ?? "request targets your ntfy server on a private address (\(host))"
+      }
     }
     if let reason, !(await confirmer.confirm(reason, action: button.title)) {
       return .declined
@@ -163,6 +174,18 @@ public struct ResponseHandler: Sendable {
   }
 
   // MARK: Helpers
+
+  /// The host of `url` when it is the configured server under a name that does not point to public
+  /// addresses only. The runner lets that origin through, so the question has to be asked here. A
+  /// host that reads as private is `ActionPolicy`'s to judge.
+  private func privateOwnServerHost(_ url: URL, config: Config) async -> String? {
+    guard !config.allowPrivateNetworkActions, let server,
+      ServerOrigin.parts(of: url) == ServerOrigin.parts(of: server),
+      let host = url.host(), !NetworkHost.isPrivate(host)
+    else { return nil }
+    if let hosts, await HostSafety.resolvesToPublicAddresses(host, using: hosts) { return nil }
+    return host
+  }
 
   /// Opens `url` if the policy still allows it.
   private func openLink(_ url: URL) async -> Bool {

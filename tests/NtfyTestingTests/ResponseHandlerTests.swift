@@ -87,6 +87,45 @@ import Testing
     #expect(await rig.delivery.acknowledged == [ref])
   }
 
+  // MARK: The configured server
+
+  private let server = URL(string: "https://ntfy.example.com")!
+
+  private func pressOwnServerButton(_ rig: ResponseRig) async throws -> ResponseOutcome {
+    let ref = try await rig.store(actions: [httpAction(url: "https://ntfy.example.com/t")])
+    return await rig.respond(ref, .button(id: "http-do-it"))
+  }
+
+  @Test(arguments: [true, false])
+  func ownServerOnAPrivateAddressAsksOnce(confirms: Bool) async throws {
+    let rig = ResponseRig(
+      confirms: confirms, server: server, hosts: StubHostResolver(["*": ["100.64.0.1"]]))
+    let outcome = try await pressOwnServerButton(rig)
+    #expect(outcome == (confirms ? .completed : .declined))
+    #expect(
+      await rig.confirmer.asked.map(\.reason) == [
+        "request targets your ntfy server on a private address (ntfy.example.com)"
+      ])
+    #expect(await rig.runner.calls.count == (confirms ? 1 : 0))
+  }
+
+  @Test func ownServerOnAPublicAddressAsksNothing() async throws {
+    let rig = ResponseRig(server: server, hosts: StubHostResolver.public8888)
+    #expect(try await pressOwnServerButton(rig) == .completed)
+    #expect(await rig.confirmer.asked.isEmpty)
+    #expect(await rig.runner.calls.count == 1)
+  }
+
+  @Test func theOptInAsksNothingForTheOwnServer() async throws {
+    var config = Config()
+    config.allowPrivateNetworkActions = true
+    let rig = ResponseRig(
+      config: config, server: server, hosts: StubHostResolver(["*": ["100.64.0.1"]]))
+    #expect(try await pressOwnServerButton(rig) == .completed)
+    #expect(await rig.confirmer.asked.isEmpty)
+    #expect(await rig.runner.calls.count == 1)
+  }
+
   @Test func viewButtonOpensAndMarksRead() async throws {
     let rig = ResponseRig()
     let view = MessageAction(kind: .view, label: "Open", url: link)

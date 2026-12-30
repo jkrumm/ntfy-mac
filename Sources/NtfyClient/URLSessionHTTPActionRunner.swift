@@ -19,21 +19,25 @@ public struct URLSessionHTTPActionRunner: HTTPActionRunning {
   private let timeout: TimeInterval
   private let session: URLSession
   private let resolver: any HostResolving
+  private let ownServer: URL?
   private let allowPrivateNetwork: @Sendable () async -> Bool
 
   /// - Parameters:
   ///   - resolver: looks up the target before the request goes out.
   ///   - allowPrivateNetwork: read per run; `true` skips the lookup check (the user's
   ///     `allowPrivateNetworkActions`).
+  ///   - ownServer: the configured ntfy server; its origin is not looked up, because the caller
+  ///     has asked the user where its name points into a private network.
   public init(
     timeout: TimeInterval = 10, session: URLSession = URLSession(configuration: .ephemeral),
     resolver: any HostResolving = SystemHostResolver(),
-    allowPrivateNetwork: @escaping @Sendable () async -> Bool = { false }
+    allowPrivateNetwork: @escaping @Sendable () async -> Bool = { false }, ownServer: URL? = nil
   ) {
     self.timeout = timeout
     self.session = session
     self.resolver = resolver
     self.allowPrivateNetwork = allowPrivateNetwork
+    self.ownServer = ownServer
   }
 
   public func run(_ call: HTTPCall) async throws(NtfyError) {
@@ -54,11 +58,13 @@ public struct URLSessionHTTPActionRunner: HTTPActionRunning {
     }
   }
 
-  /// A name that points into the local network is refused, unless the user allowed that. A host
+  /// A name that points into the local network is refused, unless the user allowed that or it is
+  /// the configured server's own origin. A host
   /// that already reads as private was judged by `ActionPolicy` (confirmation or opt-in) and is
   /// not looked up again. No answer from the resolver counts as a refusal.
   private func checkTarget(_ url: URL) async throws(NtfyError) {
     guard let host = url.host(), !NetworkHost.isPrivate(host) else { return }
+    if let ownServer, ServerOrigin.parts(of: url) == ServerOrigin.parts(of: ownServer) { return }
     if await allowPrivateNetwork() { return }
     guard await HostSafety.resolvesToPublicAddresses(host, using: resolver) else {
       throw .invalidResponse("http action target resolves to a private or unknown address")

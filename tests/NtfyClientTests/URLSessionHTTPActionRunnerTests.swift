@@ -8,11 +8,11 @@ import Testing
 @Suite struct URLSessionHTTPActionRunnerTests {
   private func runner(
     timeout: TimeInterval = 10, resolver: StubHostResolver = .public8888,
-    allowPrivate: Bool = false
+    allowPrivate: Bool = false, ownServer: URL? = nil
   ) -> URLSessionHTTPActionRunner {
     URLSessionHTTPActionRunner(
       timeout: timeout, session: StubURLProtocol.session(), resolver: resolver,
-      allowPrivateNetwork: { allowPrivate })
+      allowPrivateNetwork: { allowPrivate }, ownServer: ownServer)
   }
 
   private func call(
@@ -143,6 +143,31 @@ import Testing
     } catch {
       #expect(StubURLProtocol.requests(for: base).isEmpty)
     }
+  }
+
+  @Test func theConfiguredServerIsReachedOnAPrivateAddress() async throws {
+    let base = StubURLProtocol.register(Stub())
+    let resolver = StubHostResolver(["*": ["100.64.0.1"]])
+    try await runner(resolver: resolver, ownServer: base).run(call(base.appending(path: "t")))
+    #expect(StubURLProtocol.requests(for: base).count == 1)
+  }
+
+  @Test func onlyTheExactOriginOfTheConfiguredServerIsExempt() async throws {
+    let base = StubURLProtocol.register(Stub())
+    let other = StubURLProtocol.register(Stub())
+    let host = try #require(base.host())
+    let otherPort = try #require(URL(string: "https://\(host):8443"))
+    let insecure = try #require(URL(string: "http://\(host)"))
+    let resolver = StubHostResolver(["*": ["100.64.0.1"]])
+    let runner = runner(resolver: resolver, ownServer: base)
+    for url in [other, otherPort, insecure] {
+      await #expect(
+        throws: NtfyError.invalidResponse(
+          "http action target resolves to a private or unknown address")
+      ) { try await runner.run(call(url)) }
+    }
+    #expect(StubURLProtocol.requests(for: base).isEmpty)
+    #expect(StubURLProtocol.requests(for: other).isEmpty)
   }
 
   @Test func theOptInSkipsTheCheck() async throws {
