@@ -17,7 +17,7 @@ import Testing
     #expect(ConnectionSummary(.paused) == .sleeping)
     #expect(
       ConnectionSummary(.halted(.unauthorized))
-        == .needsAttention(reason: "The server rejected the access token"))
+        == .needsAttention(reason: "Access refused: check sign-in and topics"))
   }
 
   @Test func onlyUserFixableStatesSendTheUserToSettings() {

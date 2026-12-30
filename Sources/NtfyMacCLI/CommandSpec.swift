@@ -82,9 +82,12 @@ extension CommandSpec {
   static let all: [CommandSpec] = [
     CommandSpec(
       "setup", server: true, files: true,
-      errors: serverErrors + ["setup-cancelled", "storage", "permission-denied"],
+      errors: serverErrors + ["setup-cancelled", "storage", "permission-denied", "token-present"],
       domains: ["--url": .url],
-      examples: ["ntfy-mac setup", "ntfy-mac setup --url https://ntfy.example.com --token tk_..."]),
+      examples: [
+        "ntfy-mac setup", "ntfy-mac setup --url https://ntfy.example.com --token tk_...",
+        "ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds",
+      ]),
     CommandSpec(
       "doctor", app: .optional, server: true, files: true, errors: serverErrors,
       examples: ["ntfy-mac doctor", "ntfy-mac doctor --json", "ntfy-mac doctor --send-test"]),
@@ -280,6 +283,9 @@ enum ErrorCatalog {
     Entry(code: "no-match", exitCode: 1, meaning: "No sound matches the filter."),
     Entry(code: "cancelled", exitCode: 1, meaning: "The user declined the confirmation."),
     Entry(code: "setup-cancelled", exitCode: 1, meaning: "The setup wizard was cancelled."),
+    Entry(
+      code: "token-present", exitCode: 1,
+      meaning: "setup --anonymous found a token that would be used; see --forget-token."),
     Entry(code: "logs-failed", exitCode: 1, meaning: "The log tool failed."),
     Entry(code: "error", exitCode: 1, meaning: "Any other failure."),
   ]

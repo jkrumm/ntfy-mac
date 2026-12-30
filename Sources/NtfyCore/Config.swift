@@ -24,6 +24,9 @@ public struct Config: Sendable, Hashable {
   public var extraTopics: [String]
   /// Lets the token travel over plain http to a non-loopback server (a 1.x setup). Off by default.
   public var allowInsecure: Bool
+  /// Reads public topics without an account. A written choice, never a guess from a missing token;
+  /// a token always wins over it.
+  public var anonymous: Bool
   /// Lets `http` message actions reach private-network targets without a confirmation. Off by default.
   public var allowPrivateNetworkActions: Bool
   /// Re-alert urgent messages until they are acknowledged.
@@ -51,6 +54,7 @@ public struct Config: Sendable, Hashable {
     dismiss: [Int: Double] = [:],
     extraTopics: [String] = [],
     allowInsecure: Bool = false,
+    anonymous: Bool = false,
     allowPrivateNetworkActions: Bool = false,
     reAlert: Bool = Defaults.reAlert,
     reAlertIntervalSeconds: Int = Defaults.reAlertIntervalSeconds,
@@ -69,6 +73,7 @@ public struct Config: Sendable, Hashable {
     self.dismiss = dismiss
     self.extraTopics = extraTopics
     self.allowInsecure = allowInsecure
+    self.anonymous = anonymous
     self.allowPrivateNetworkActions = allowPrivateNetworkActions
     self.reAlert = reAlert
     self.reAlertIntervalSeconds = reAlertIntervalSeconds
@@ -97,6 +102,7 @@ public struct Config: Sendable, Hashable {
     static let dismiss = "dismiss"
     static let extraTopics = "extraTopics"
     static let allowInsecure = "allowInsecure"
+    static let anonymous = "anonymous"
     static let allowPrivateNetworkActions = "allowPrivateNetworkActions"
     static let reAlert = "reAlert"
     static let reAlertIntervalSeconds = "reAlertIntervalSeconds"
@@ -108,9 +114,9 @@ public struct Config: Sendable, Hashable {
     static let meeting = "meeting"
     static let summary = "summary"
     static let known: Set<String> = [
-      url, token, sounds, dismiss, extraTopics, allowInsecure, allowPrivateNetworkActions,
-      reAlert, reAlertIntervalSeconds, reAlertMinPriority, reAlertMaxRepeats, pausedUntil,
-      topicSettings, quietHours, meeting, summary,
+      url, token, sounds, dismiss, extraTopics, allowInsecure, anonymous,
+      allowPrivateNetworkActions, reAlert, reAlertIntervalSeconds, reAlertMinPriority,
+      reAlertMaxRepeats, pausedUntil, topicSettings, quietHours, meeting, summary,
     ]
   }
 
@@ -139,6 +145,7 @@ public struct Config: Sendable, Hashable {
     }
     extraTopics = (object[Key.extraTopics]?.arrayValue ?? []).compactMap(\.stringValue)
     allowInsecure = object[Key.allowInsecure]?.isTrue ?? false
+    anonymous = object[Key.anonymous]?.isTrue ?? false
     allowPrivateNetworkActions = object[Key.allowPrivateNetworkActions]?.isTrue ?? false
     if case .bool(let enabled)? = object[Key.reAlert] {
       reAlert = enabled
@@ -185,6 +192,7 @@ public struct Config: Sendable, Hashable {
     }
     if !extraTopics.isEmpty { result[Key.extraTopics] = .array(extraTopics.map { .string($0) }) }
     if allowInsecure { result[Key.allowInsecure] = .bool(true) }
+    if anonymous { result[Key.anonymous] = .bool(true) }
     if allowPrivateNetworkActions { result[Key.allowPrivateNetworkActions] = .bool(true) }
     if reAlert != Defaults.reAlert { result[Key.reAlert] = .bool(reAlert) }
     if reAlertIntervalSeconds != Defaults.reAlertIntervalSeconds {

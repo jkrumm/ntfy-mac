@@ -68,7 +68,7 @@ ntfy-mac wait --topic approvals --match '/^(yes|no)/i' --timeout 600 --json
 
 ## Commands
 
-- [`ntfy-mac setup [--url <url>] [--token <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-setup): Connect ntfy-mac to your ntfy server.
+- [`ntfy-mac setup [--url <url>] [--token <string>] [--anonymous] [--topic <string>...] [--forget-token]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-setup): Connect ntfy-mac to your ntfy server.
 - [`ntfy-mac doctor [--send-test]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-doctor): Check configuration, server, app and permissions.
 - [`ntfy-mac subscribe [<topic>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-subscribe): Show the subscribed topics, add a local one, or reset.
 - [`ntfy-mac unsubscribe <topic>`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-unsubscribe): Remove a locally added topic.

@@ -213,7 +213,7 @@ extension HistoryModel {
 
   private static func describe(_ error: NtfyError) -> String {
     switch error {
-    case .unauthorized: "The server rejected the token."
+    case .unauthorized: "The server refused access."
     case .serverUnreachable: "The server could not be reached."
     case .redirected: "The server redirected the request."
     case .invalidResponse(let detail): detail.prefix(1).uppercased() + detail.dropFirst() + "."

@@ -4,6 +4,7 @@
 public enum SettingID: String, Sendable, CaseIterable, Hashable {
   case serverURL
   case token
+  case anonymous
   case allowInsecure
   case topicSubscribe
   case topicUnsubscribe
@@ -141,6 +142,12 @@ public enum SettingsCatalog {
       .token, .server, "Access token", command: "setup",
       example: "ntfy-mac setup --url https://ntfy.example.com --token tk_...",
       storage: .keychain),
+    SettingEntry(
+      .anonymous, .server, "Read public topics without an account", key: "anonymous",
+      command: "setup",
+      example: "ntfy-mac setup --anonymous --forget-token --url https://ntfy.sh --topic builds",
+      note: "Refused while a token is stored, unless `--forget-token` deletes it. "
+        + "Saving a token turns it off."),
     SettingEntry(
       .allowInsecure, .server, "Allow the token over plain http", key: "allowInsecure",
       command: "config set", example: "ntfy-mac config set allowInsecure true"),

@@ -45,7 +45,8 @@ public enum ComposerErrorText {
   public static func describe(_ error: NtfyError) -> String {
     switch error {
     case .unauthorized:
-      "The server rejected the token. Check it in Settings."
+      "The server refused access to this topic. Add or replace the token in Settings, "
+        + "or pick another topic."
     case .serverUnreachable:
       "The server could not be reached. The message is still in the box."
     case .rateLimited(let retryAfter):

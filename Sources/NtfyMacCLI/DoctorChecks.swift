@@ -72,13 +72,15 @@ struct DoctorChecks {
 
   private func serverChecks() async -> [DoctorCheck] {
     let settings: Settings
+    let token: String
     do {
       settings = try await environment.settings()
+      token = try settings.requiredToken()
     } catch {
       let skipped = "Skipped (not configured)"
       return ["server", "auth", "topics"].map { DoctorCheck($0, .skipped, skipped) }
     }
-    let source = environment.topicSource(settings.url, settings.token, settings.allowInsecure)
+    let source = environment.topicSource(settings.url, token, settings.allowInsecure)
     do throws(NtfyError) {
       let discovered = try await source.subscribedTopics()
       return [

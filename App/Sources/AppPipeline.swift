@@ -165,10 +165,16 @@ final class AppPipeline: Sendable {
       poller: NtfyPoller(
         base: settings.url, token: settings.token, allowInsecure: settings.allowInsecure,
         diagnostics: diagnostics),
-      topics: NtfyAccountClient(
-        base: settings.url, token: settings.token, allowInsecure: settings.allowInsecure),
+      topics: accountTopics(settings: settings),
       cursor: FileCursorStore(), history: store, delivery: delivery,
       systemEvents: SystemEventMonitor(), clock: services.clock)
+  }
+
+  /// Without a token there is no account to ask; only the typed topics are read.
+  private static func accountTopics(settings: Settings) -> any TopicSource {
+    guard let token = settings.token else { return NoAccountTopics() }
+    return NtfyAccountClient(
+      base: settings.url, token: token, allowInsecure: settings.allowInsecure)
   }
 
   private static func options(settings: Settings, delivery: DeliveryService)

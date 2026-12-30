@@ -65,15 +65,23 @@ private struct FailingSecretStore: SecretStore {
     #expect(await secrets.token() == "tk_old")
   }
 
+  @Test func savingATokenTurnsAnonymousOff() async {
+    let config = InMemoryConfigStore(Config(url: "https://old.example.com", anonymous: true))
+    _ = await connection(config: config, secrets: InMemorySecretStore())
+      .testAndSave(urlText: "https://old.example.com", tokenText: "tk_new")
+    #expect(await config.load().anonymous == false)
+  }
+
   @Test func aFailingKeychainWriteRestoresTheOldURL() async {
-    let config = FlakyConfigStore(old, updatesBeforeFailure: nil)
+    let anonymous = Config(url: "https://old.example.com", anonymous: true)
+    let config = FlakyConfigStore(anonymous, updatesBeforeFailure: nil)
     let result = await connection(config: config, secrets: FailingSecretStore())
       .testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
     guard case .invalid = result else {
       Issue.record("expected invalid, got \(result)")
       return
     }
-    #expect(await config.load().url == "https://old.example.com")
+    #expect(await config.load() == anonymous)
   }
 
   @Test func anUnreadablePreviousConfigIsNotOverwrittenByTheRollback() async {

@@ -40,8 +40,8 @@ public enum ConfigError: Error, Sendable, Hashable, CustomStringConvertible {
 public struct Settings: Sendable, Hashable {
   /// Scheme and host checked, one trailing slash stripped.
   public var url: URL
-  /// Trimmed, non-empty.
-  public var token: String
+  /// Trimmed, non-empty. Nil reads public topics without an account (`Config.anonymous`).
+  public var token: String?
   /// `NTFY_TOPICS` when set: it replaces topic auto-discovery entirely. Nil means discover.
   public var topics: [String]?
   /// Merged with the discovered topics.
@@ -52,7 +52,7 @@ public struct Settings: Sendable, Hashable {
   public var allowInsecure: Bool
 
   public init(
-    url: URL, token: String, topics: [String]? = nil, extraTopics: [String] = [],
+    url: URL, token: String?, topics: [String]? = nil, extraTopics: [String] = [],
     sounds: [Int: ConfigSound] = [:], dismiss: [Int: Double] = [:], allowInsecure: Bool = false
   ) {
     self.allowInsecure = allowInsecure
@@ -67,7 +67,7 @@ public struct Settings: Sendable, Hashable {
 
 public enum SettingsResolution: Sendable, Hashable {
   case configured(Settings)
-  /// No URL or no token anywhere. A normal first-run state, not an error.
+  /// No URL, or neither a token nor `Config.anonymous`. A normal first-run state, not an error.
   case notConfigured
 }
 
@@ -76,17 +76,18 @@ public enum ConfigResolver {
   /// - The file wins over `NTFY_URL` and `NTFY_TOKEN`, which only fill what it lacks. That is
   ///   the 1.x behaviour and part of the compatibility contract, so it stays.
   /// - Token: Keychain, then the legacy plaintext token in the file, then `NTFY_TOKEN`.
+  /// - Without a token, only `Config.anonymous` in the file makes a connection; no variable does.
   /// - An empty string counts as missing, as in 1.x. A blank token or a bad URL throws.
   public static func resolve(
     config: Config, keychainToken: String?, environment: ConfigEnvironment
   ) throws(ConfigError) -> SettingsResolution {
     let url = firstNonEmpty(config.url, environment.url)
     let token = firstNonEmpty(keychainToken, config.token, environment.token)
-    guard let url, let token else { return .notConfigured }
+    guard let url, token != nil || config.anonymous else { return .notConfigured }
     return .configured(
       Settings(
         url: try validated(url: url),
-        token: try validated(token: token),
+        token: try token.map(validated(token:)),
         topics: topics(from: environment.topics),
         extraTopics: config.extraTopics,
         sounds: config.sounds,

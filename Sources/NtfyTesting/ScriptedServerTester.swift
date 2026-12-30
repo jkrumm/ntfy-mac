@@ -14,7 +14,19 @@ public actor ScriptedServerTester: ServerTesting {
     }
   }
 
+  public struct PublicCall: Sendable, Hashable {
+    public let url: String
+    public let topics: [String]
+
+    public init(url: String, topics: [String]) {
+      self.url = url
+      self.topics = topics
+    }
+  }
+
   public private(set) var calls: [Call] = []
+  /// The tests without a token.
+  public private(set) var publicCalls: [PublicCall] = []
   private let result: ServerTestResult
 
   public init(_ result: ServerTestResult = .ok(topics: [])) {
@@ -23,6 +35,11 @@ public actor ScriptedServerTester: ServerTesting {
 
   public func test(url: String, token: String, allowInsecure: Bool) -> ServerTestResult {
     calls.append(Call(url: url, token: token, allowInsecure: allowInsecure))
+    return result
+  }
+
+  public func testPublic(url: String, topics: [String]) -> ServerTestResult {
+    publicCalls.append(PublicCall(url: url, topics: topics))
     return result
   }
 }

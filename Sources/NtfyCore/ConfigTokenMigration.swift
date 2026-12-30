@@ -42,6 +42,7 @@ public struct ConfigTokenMigration: Sendable {
     try await config.update { stored in
       if stored.token?.trimmingCharacters(in: .whitespacesAndNewlines) == plaintext {
         stored.token = nil
+        stored.anonymous = false
       }
     }
     return hasExisting ? .alreadyMigrated : .migrated

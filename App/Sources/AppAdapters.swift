@@ -64,6 +64,11 @@ struct NoAttachmentFetcher: AttachmentFetching {
   }
 }
 
+/// Finds nothing: without a token there is no account that holds topics.
+struct NoAccountTopics: TopicSource {
+  func subscribedTopics() async throws(NtfyError) -> [String] { [] }
+}
+
 /// Opens System Settings URLs with the workspace.
 extension WorkspaceLinkOpener: SystemSettingsOpening {}
 

@@ -29,8 +29,12 @@ struct SubscribeCommand: CLICommand {
     case nil: try await TopicListing(environment, out).show()
     case Self.reset?:
       try await environment.config.update { $0.extraTopics = [] }
-      out.result(
-        Cleared(), text: "Local topic additions cleared. Only the server's topics are used now.")
+      // Without an account the server has no topics to fall back to.
+      let rest =
+        try await environment.config.loadChecked().anonymous
+        ? "Nothing is read until you add one: ntfy-mac subscribe <topic>."
+        : "Only the server's topics are used now."
+      out.result(Cleared(), text: "Local topic additions cleared. \(rest)")
     case let name?: try await add(name, environment, out)
     }
   }

@@ -91,7 +91,8 @@ public enum ConnectionSummary: Sendable, Hashable {
 
   static func reason(for error: NtfyError) -> String {
     switch error {
-    case .unauthorized: "The server rejected the access token"
+    // Also a topic that needs a sign-in, without a token or with one that may not read it.
+    case .unauthorized: "Access refused: check sign-in and topics"
     case .redirected: "The server address redirects; check the URL"
     case .insecureServer: "A token needs an https server"
     case .invalidTopic: "A topic name is not accepted by the server"

@@ -23,6 +23,10 @@
     func test(url: String, token: String, allowInsecure: Bool) async -> ServerTestResult {
       .ok(topics: ["home", "ci", "alerts"])
     }
+
+    func testPublic(url: String, topics: [String]) async -> ServerTestResult {
+      .ok(topics: topics)
+    }
   }
 
   struct SnapshotTopics: TopicSource {

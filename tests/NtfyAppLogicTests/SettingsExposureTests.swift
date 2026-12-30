@@ -137,6 +137,9 @@ private enum Exposure {
     .soundList, .soundPreview, .notificationPermission,
   ]
 
+  /// Settable, but the window has no control yet: only `setup --anonymous` writes it.
+  private static let onlyInTheCLI: Set<SettingID> = [.anonymous]
+
   private func rig(_ scratch: SettingsScratch) throws -> SettingsRig {
     try scratch.write(Exposure.base)
     let rig = SettingsRig(
@@ -158,7 +161,8 @@ private enum Exposure {
   @Test func theWindowShowsEveryCatalogEntryExceptTheOnesItShowsDifferently() {
     let exposed = SettingsRig().model.exposedSettings
     #expect(Set(exposed).count == exposed.count, "a setting appears in two sections")
-    let expected = Set(SettingsCatalog.entries.map(\.id)).subtracting(Self.shownDifferently)
+    let expected = Set(SettingsCatalog.entries.map(\.id))
+      .subtracting(Self.shownDifferently).subtracting(Self.onlyInTheCLI)
     #expect(Set(exposed) == expected)
     for id in Self.shownDifferently {
       #expect(

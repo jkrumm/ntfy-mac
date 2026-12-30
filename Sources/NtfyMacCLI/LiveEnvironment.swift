@@ -26,6 +26,7 @@ extension CLIEnvironment {
       topicSource: { base, token, allowInsecure in
         NtfyAccountClient(base: base, token: token, allowInsecure: allowInsecure, timeout: 10)
       },
+      serverTester: { NtfyServerTester(timeout: 10) },
       publisher: { base, token, allowInsecure in
         NtfyPublisher(base: base, token: token, allowInsecure: allowInsecure)
       },

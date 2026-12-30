@@ -11,7 +11,7 @@ import Testing
     tags: ["ok"], click: URL(string: "https://example.com/1"))
 
   private func publisher(
-    _ stub: Stub, scheme: String = "https", host: String? = nil, token: String = "tk_secret",
+    _ stub: Stub, scheme: String = "https", host: String? = nil, token: String? = "tk_secret",
     allowInsecure: Bool = false, timeout: TimeInterval = 5
   ) -> (NtfyPublisher, URL) {
     let base = StubURLProtocol.register(stub, scheme: scheme, host: host)
@@ -41,6 +41,14 @@ import Testing
     #expect(object["priority"] as? Int == 4)
     #expect(object["tags"] as? [String] == ["ok"])
     #expect(object["click"] as? String == "https://example.com/1")
+  }
+
+  @Test func withoutATokenNoAuthorizationIsSent() async throws {
+    let reply = #"{"id":"abc123","time":1700000000,"event":"message","topic":"builds"}"#
+    let (publisher, base) = publisher(Stub(headers: Self.json, lines: [reply]), token: nil)
+    _ = try await publisher.publish(request)
+    let recorded = try #require(StubURLProtocol.requests(for: base).first)
+    #expect(recorded.value(forHTTPHeaderField: "Authorization") == nil)
   }
 
   @Test(arguments: [401, 403])

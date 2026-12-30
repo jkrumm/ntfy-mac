@@ -20,13 +20,13 @@ private struct PublishReply: Decodable {
 /// https, a loopback host or an explicit `allowInsecure`; redirects are never followed.
 public struct NtfyPublisher: NtfyPublishing {
   private let base: URL
-  private let token: String
+  private let token: String?
   private let allowInsecure: Bool
   private let timeout: TimeInterval
   private let session: URLSession
 
   public init(
-    base: URL, token: String, allowInsecure: Bool = false, timeout: TimeInterval = 15,
+    base: URL, token: String?, allowInsecure: Bool = false, timeout: TimeInterval = 15,
     session: URLSession = URLSession(configuration: .ephemeral)
   ) {
     self.base = base
