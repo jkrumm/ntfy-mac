@@ -3,6 +3,9 @@ import Foundation
 /// Receives the stream events that are not messages (`messageDelete`, `messageClear`), verbatim.
 public typealias StreamEventSink = @Sendable (StreamEvent) async -> Void
 
+/// Receives the messages the history stored for the first time.
+public typealias StoredMessagesSink = @Sendable ([NtfyMessage]) async -> Void
+
 /// Keeps one subscription alive: resolves topics, catches up on what was missed, holds the
 /// stream, and reconnects as `ReconnectMachine` decides. Nothing it does throws out of it; every
 /// failure becomes a `ConnectionStatus`.
@@ -54,6 +57,7 @@ public actor StreamSupervisor {
     /// root passes `ProcessInfo.beginActivity`/`endActivity` here to keep App Nap away.
     public var activity: @Sendable () -> @Sendable () -> Void = { {} }
     public var sink: StreamEventSink?
+    public var onStored: StoredMessagesSink = { _ in }
 
     public init() {}
   }
@@ -82,7 +86,8 @@ public actor StreamSupervisor {
     machine = ReconnectMachine(
       timing: options.timing, online: options.initiallyOnline, jitter: options.jitter)
     ingest = MessageIngest(
-      history: ports.history, delivery: ports.delivery, cursor: ports.cursor, log: options.log)
+      history: ports.history, delivery: ports.delivery, cursor: ports.cursor, log: options.log,
+      onStored: options.onStored)
   }
 
   /// Every status change, starting with the current one. Any number of subscribers.

@@ -19,6 +19,15 @@ public enum QuitPrompt {
 
     /// Only the user is asked: a question must never hold up a shutdown or an update.
     public var asks: Bool { self == .user }
+
+    /// How the health record names a quit of this origin.
+    public var endOfRun: HealthRun.End {
+      switch self {
+      case .user: .quit
+      case .appleEvent: .system
+      case .update: .update
+      }
+    }
   }
 
   public enum Choice: Sendable, Hashable {

@@ -1,6 +1,7 @@
 import Foundation
 import NtfyCore
 import NtfyTesting
+import Synchronization
 import Testing
 
 private let clock = FakeClock()
@@ -46,6 +47,22 @@ private struct Parts {
     #expect(try await parts.history.newestMessages(5).map(\.id) == ["1"])
     #expect(await parts.recorder.delivered.map(\.id) == ["1"])
     #expect(await parts.cursor.load() == "1")
+  }
+
+  @Test func onStoredSeesEachMessageTheHistoryTookOnce() async throws {
+    let parts = Parts()
+    let seen = Mutex<[String]>([])
+    let ingest = MessageIngest(
+      history: parts.history, delivery: parts.recorder, cursor: parts.cursor,
+      onStored: { stored in seen.withLock { $0 += stored.map(\.id) } })
+    try await ingest.ingest(message("1"))
+    try await ingest.ingest(message("1"))
+    _ = try await ingest.ingestCatchUp([message("1"), message("2"), message("3")])
+    await parts.history.setAppendFailure(.storage("disk full"))
+    await #expect(throws: NtfyError.storage("disk full")) {
+      try await ingest.ingest(message("4"))
+    }
+    #expect(seen.withLock { $0 } == ["1", "2", "3"])
   }
 
   @Test func aDuplicateIsNotDeliveredAgain() async throws {

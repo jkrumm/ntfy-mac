@@ -51,7 +51,7 @@ actor AppController: PipelineSource {
       meeting: MeetingMonitor(
         source: SystemMeetingSignalSource(), clock: SystemClock(),
         log: { Log.logger(.meeting).info("\($0, privacy: .private)") }),
-      entitlements: ProcessEntitlements())
+      entitlements: ProcessEntitlements(), health: AppController.healthRecorder())
     self.services = services
     let log = Log.logger(.delivery)
     runner = PipelineRunner(
@@ -67,6 +67,15 @@ actor AppController: PipelineSource {
       log: { log.error("\($0, privacy: .public)") })
   }
 
+  private static func healthRecorder() -> HealthRecorder {
+    let log = Log.logger(.store)
+    return HealthRecorder(
+      store: FileHealthStore(
+        url: FileHealthStore.defaultURL(applicationSupport: AppPipeline.applicationSupport())),
+      usage: ProcessUsageReader(), clock: SystemClock(),
+      log: { log.error("\($0, privacy: .private)") })
+  }
+
   private var isActive: Bool { lifecycle == .starting || lifecycle == .running }
 
   /// Migrates the token, builds the first pipeline and starts following the config file. The
@@ -79,6 +88,9 @@ actor AppController: PipelineSource {
     startIPC()
     // Subscribed first, so an edit while the first pipeline is being built is not missed.
     followReloadSources()
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    // The first suspension: a `stop()` from here on finds a run to end.
+    await services.health.start(app: version ?? Version.current)
     await alarm.start()
     await migrateToken()
     guard isActive else { return }
@@ -108,9 +120,11 @@ actor AppController: PipelineSource {
   }
 
   /// Stops following the config and tears the pipeline down. Idempotent.
-  func stop() async {
+  func stop(endingRun how: HealthRun.End) async {
     guard lifecycle != .stopped else { return }
     lifecycle = .stopped
+    // First, so a teardown that runs into the quit's time limit has left the end on disk.
+    await services.health.end(how)
     await ipc?.stop()
     ipc = nil
     await services.meeting.stop()
