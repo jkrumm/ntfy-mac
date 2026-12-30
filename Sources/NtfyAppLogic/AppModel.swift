@@ -37,6 +37,9 @@ public final class AppModel {
   /// works.
   public internal(set) var presentingError: String?
 
+  /// What the last action could not save, until one works.
+  public internal(set) var actionFailure: String?
+
   @ObservationIgnored let source: any PipelineSource
   @ObservationIgnored let meeting: any MeetingStateProviding
   @ObservationIgnored let config: any ConfigStore

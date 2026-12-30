@@ -92,7 +92,7 @@ import Testing
     #expect(await rig.waitForPosts(1))
     await send(.screensDidSleep, rig)
     await rig.advance(120)
-    await rig.service.acknowledge(topic: "t", id: "u")
+    try await rig.service.acknowledge(topic: "t", id: "u")
     await send(.screensDidWake, rig)
     await rig.settle()
     #expect(await rig.poster.posted.count == 1)

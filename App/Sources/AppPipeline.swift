@@ -12,6 +12,8 @@ struct AppServices: Sendable {
   let router: ResponseRouter
   let clock: SystemClock
   let windows: WindowRouter
+  /// Told how each notification click or button ended.
+  let responded: @Sendable (ResponseOutcome) -> Void
   /// The meeting detection, which runs only while the meeting mode is on.
   let meeting: MeetingMonitor
   /// The entitlements the app was signed with; time-sensitive needs one.
@@ -60,7 +62,7 @@ final class AppPipeline: Sendable {
     await poster.restoreDeliveredCategories(inbox: store, config: services.config.load())
     await delivery.reconcile()
     let responses = responseHandler(store: store, delivery: delivery, services: services)
-    await services.router.use { await responses.handle($0) }
+    await services.router.use { services.responded(await responses.handle($0)) }
 
     var supervisor: StreamSupervisor?
     if let settings {

@@ -8,7 +8,7 @@ import Testing
     let rig = DeliveryRig()
     try await rig.receive("a")
     #expect(await rig.waitForPosts(1))
-    await rig.service.acknowledge(topic: "t", id: "a")
+    try await rig.service.acknowledge(topic: "t", id: "a")
     let stored = try await rig.history.entries(HistoryQuery()).first
     #expect(stored?.isAcknowledged == true)
     #expect(await rig.poster.removed == ["t/a"])
@@ -19,7 +19,7 @@ import Testing
     let rig = DeliveryRig()
     try await rig.receive("a")
     #expect(await rig.waitForPosts(1))
-    await rig.service.opened(topic: "t", id: "a")
+    try await rig.service.opened(topic: "t", id: "a")
     let stored = try await rig.history.entries(HistoryQuery()).first
     #expect(stored?.isRead == true)
     #expect(stored?.isAcknowledged == true)
@@ -32,7 +32,7 @@ import Testing
     try await rig.receive("a", priority: 4, sequence: "seq")
     #expect(await rig.waitForPosts(1))
     #expect(rig.clock.sleeperCount == 0)
-    await rig.service.acknowledge(topic: "t", id: "a")
+    try await rig.service.acknowledge(topic: "t", id: "a")
     #expect(await rig.poster.removed == ["t/seq"])
     await rig.service.shutdown()
   }
@@ -41,7 +41,7 @@ import Testing
     let rig = DeliveryRig()
     try await rig.occupyTheSlot()
     try await rig.receive("queued")
-    await rig.service.acknowledge(topic: "t", id: "queued")
+    try await rig.service.acknowledge(topic: "t", id: "queued")
     await rig.nextSlot()
     await rig.settle()
     #expect(await rig.poster.postedIDs == ["blocker"])

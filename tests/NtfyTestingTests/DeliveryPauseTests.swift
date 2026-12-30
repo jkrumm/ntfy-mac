@@ -43,7 +43,7 @@ import Testing
     await pause(rig, seconds: 600)
     try await rig.receive("acked", priority: 5)
     try await rig.receive("cleared", priority: 5)
-    await rig.service.acknowledge(topic: "t", id: "acked")
+    try await rig.service.acknowledge(topic: "t", id: "acked")
     await rig.service.clear(topic: "t", sequenceID: "cleared")
     await rig.advance(601)
     #expect(await rig.poster.attempts == 0)

@@ -85,7 +85,7 @@ import Testing
   @Test func unreadAndUnackedFilters() async throws {
     let rig = await seeded()
     await rig.store.markRead(topic: "alerts", id: "a1")
-    await rig.store.acknowledge(topic: "builds", id: "b2")
+    try await rig.store.acknowledge(topic: "builds", id: "b2")
     #expect(try ids(await rig.run("ls", "--json", "--unread")) == ["b1", "a2"])
     #expect(try ids(await rig.run("ls", "--json", "--unacked")) == ["b1", "a2", "a1"])
     #expect(try ids(await rig.run("ls", "--json", "--unacked", "--limit", "2")) == ["b1", "a2"])

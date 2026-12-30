@@ -32,6 +32,8 @@ public final class HistoryModel {
   public private(set) var topicSettings: [String: TopicSettings] = [:]
   /// Why the last topic setting was not stored, until the view has shown it.
   public internal(set) var topicFailure: String?
+  /// What the last action could not save, until one works or the view dismisses it.
+  public internal(set) var actionFailure: String?
   /// The messages matching the filters, as far as loaded (`loadMore()` extends it).
   public private(set) var rows: [MessageRow] = []
   /// `rows` grouped by calendar day, newest first.

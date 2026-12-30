@@ -113,6 +113,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // notification response is delivered.
     UNUserNotificationCenter.current().delegate = responder
     model.start()
+    let responses = controller.responses
+    Task {
+      for await outcome in responses { model.noteResponse(outcome) }
+    }
     updater.start()
     let controller = controller
     Task {

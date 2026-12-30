@@ -136,7 +136,7 @@ import Testing
     let rig = DeliveryRig(poster: RecordingNotificationPoster(failingWith: .permissionDenied))
     try await rig.receive("a")
     #expect(await rig.waitForAttempts(1))
-    await rig.service.acknowledge(topic: "t", id: "a")
+    try await rig.service.acknowledge(topic: "t", id: "a")
     await rig.service.withdraw(topic: "t", sequenceID: "a")
     await rig.service.clear(topic: "t", sequenceID: "a")
     await rig.service.reconcile()

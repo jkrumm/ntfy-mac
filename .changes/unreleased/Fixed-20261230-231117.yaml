@@ -1,0 +1,3 @@
+kind: Fixed
+body: The app now tells you in the History window and menu bar when an acknowledge, delete or pause fails to save, keeping the notification on screen after a failed acknowledge.
+time: 2026-12-30T23:11:17.955217+01:00

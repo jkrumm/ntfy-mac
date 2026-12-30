@@ -10,6 +10,8 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
   case empty, messages, pausedUntil, pausedIndefinitely, meeting, presenting, disconnected, hover
   /// Nothing runs, because the history cannot be opened.
   case historyUnavailable
+  /// An action could not be saved.
+  case actionFailed
 }
 
 /// The states of the History window that are reviewed.
@@ -35,6 +37,8 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   case unavailable
   /// The New message popover: idle, sending and failed.
   case newMessage, sending, failed
+  /// An action could not be saved: the strip above the list.
+  case actionFailed
 }
 
 /// One image of the UI snapshot set: what is drawn and at which size. The app's snapshot build
@@ -129,6 +133,7 @@ public enum SnapshotPlan {
     ]
     let defaultOnly: [HistoryScenario] = [
       .nothingToAcknowledge, .long, .noMatch, .empty, .unavailable, .newMessage, .sending, .failed,
+      .actionFailed,
     ]
     return both.flatMap { scenario in
       [window.defaultSize, window.minimumSize].map { SnapshotSpec(.history(scenario), size: $0) }

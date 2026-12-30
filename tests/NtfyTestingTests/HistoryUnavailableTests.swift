@@ -131,7 +131,7 @@ private let diskFull = NtfyError.storage("disk full")
     let batch = [rig.message("m1", age: 5 * 3600), rig.message("m2", age: 5 * 3600)]
     await rig.history.setAppendFailure(diskFull)
     await #expect(throws: diskFull) { try await fetch(batch) }
-    await rig.service.acknowledge(topic: "t", id: "m1")
+    try await rig.service.acknowledge(topic: "t", id: "m1")
     await rig.history.setAppendFailure(nil)
     try await fetch(batch)
     #expect(try await rig.history.message(topic: "t", id: "m1")?.isAcknowledged == true)

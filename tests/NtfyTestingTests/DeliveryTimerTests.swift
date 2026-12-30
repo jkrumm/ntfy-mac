@@ -31,7 +31,7 @@ import Testing
     try await rig.receive("a")
     #expect(await rig.waitForPosts(1))
     #expect(await rig.waitForSleepers(1))
-    await rig.service.acknowledge(topic: "t", id: "a")
+    try await rig.service.acknowledge(topic: "t", id: "a")
     #expect(await rig.poster.removed == ["t/a"])
     #expect(rig.clock.sleeperCount == 0)
     await rig.advance(30)
@@ -88,7 +88,7 @@ import Testing
   @Test func acknowledgingStopsTheReAlerts() async throws {
     let rig = DeliveryRig(config: Self.config)
     try await urgent(rig)
-    await rig.service.acknowledge(topic: "t", id: "u")
+    try await rig.service.acknowledge(topic: "t", id: "u")
     await rig.advance(600)
     #expect(await rig.poster.posted.count == 1)
     #expect(await rig.history.unacknowledged(minPriority: .max).isEmpty)
@@ -98,7 +98,7 @@ import Testing
   @Test func openingTheNotificationStopsTheReAlerts() async throws {
     let rig = DeliveryRig(config: Self.config)
     try await urgent(rig)
-    await rig.service.opened(topic: "t", id: "u")
+    try await rig.service.opened(topic: "t", id: "u")
     await rig.advance(600)
     #expect(await rig.poster.posted.count == 1)
     await rig.service.shutdown()

@@ -34,6 +34,13 @@ struct MenuBarContent: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: 8) {
       StatusLine(model: model, open: coordinator.show)
+      if let failure = model.actionFailure {
+        Label(failure, systemImage: "exclamationmark.triangle.fill")
+          .font(.caption)
+          .foregroundStyle(.orange)
+          .lineLimit(3)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       if let problem = model.permission?.problems.first {
         Label(problem.hint, systemImage: "exclamationmark.triangle.fill")
           .font(.caption)
