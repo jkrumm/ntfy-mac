@@ -28,7 +28,7 @@ public enum PipelineReload: Sendable, Hashable {
 /// What resolving the settings came to.
 public enum SettingsOutcome: Sendable, Hashable {
   case resolved(Settings)
-  /// Positively nothing configured: no URL or no token anywhere.
+  /// Positively nothing configured: no URL, or neither a token nor `Config.anonymous`.
   case unconfigured
   /// Something could not be read or is invalid; the reason is for the log.
   case failed(String)
@@ -37,7 +37,7 @@ public enum SettingsOutcome: Sendable, Hashable {
 /// The part of `Settings` a running pipeline is built from.
 public struct SettingsConnection: Sendable, Hashable {
   public let url: URL
-  public let token: String
+  public let token: String?
   public let topics: [String]?
   public let extraTopics: [String]
   public let allowInsecure: Bool

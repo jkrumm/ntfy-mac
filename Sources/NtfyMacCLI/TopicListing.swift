@@ -27,10 +27,11 @@ struct TopicListing {
 
   func show() async throws {
     let settings = try await environment.settings()
+    let token = try settings.requiredToken()
     var discovered: [String] = []
     var reachable = true
     if settings.topics == nil {
-      let source = environment.topicSource(settings.url, settings.token, settings.allowInsecure)
+      let source = environment.topicSource(settings.url, token, settings.allowInsecure)
       do {
         discovered = try await source.subscribedTopics()
       } catch {

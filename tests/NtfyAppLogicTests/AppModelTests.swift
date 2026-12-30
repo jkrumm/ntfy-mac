@@ -139,7 +139,7 @@ import Testing
     rig.pipeline.stream.fail(.unauthorized)
     #expect(
       await rig.eventually {
-        rig.model.connection == .needsAttention(reason: "The server rejected the access token")
+        rig.model.connection == .needsAttention(reason: "Access refused: check sign-in and topics")
       })
     #expect(rig.model.menuBarIcon == .attention)
     await rig.pipeline.supervisor?.stop()

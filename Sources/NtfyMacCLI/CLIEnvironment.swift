@@ -14,6 +14,9 @@ typealias TopicSourceFactory =
   @Sendable (_ base: URL, _ token: String, _ allowInsecure: Bool) ->
   any TopicSource
 
+/// Builds the test of a server that is read without an account.
+typealias ServerTesterFactory = @Sendable () -> any ServerTesting
+
 /// Builds the publisher for a server.
 typealias PublisherFactory =
   @Sendable (_ base: URL, _ token: String, _ allowInsecure: Bool) ->
@@ -40,6 +43,8 @@ struct CLIEnvironment: Sendable {
   var summarizerMake: SummarizerProvider.Make
   var app: any AppControlling
   var topicSource: TopicSourceFactory
+  /// Builds the connection test of `setup --anonymous`.
+  var serverTester: ServerTesterFactory
   var publisher: PublisherFactory
   var history: any HistoryOpening
   var clock: any NtfyCore.Clock
@@ -57,7 +62,8 @@ struct CLIEnvironment: Sendable {
 
 extension CLIEnvironment {
   /// The validated settings from file, Keychain and environment.
-  /// - Throws: `CLIFailure.notConfigured` when there is no URL or token, a `config-invalid`
+  /// - Throws: `CLIFailure.notConfigured` when there is no URL, or neither a token nor
+  ///   the choice to go without one, a `config-invalid`
   ///   failure when one is unusable, or the store's `NtfyError`.
   func settings() async throws -> Settings {
     let stored = try await config.loadChecked()
@@ -72,5 +78,13 @@ extension CLIEnvironment {
     } catch let error as ConfigError {
       throw CLIFailure.runtime("config-invalid", error.description)
     }
+  }
+}
+
+extension Settings {
+  /// The token, for the commands that do not work without an account yet.
+  func requiredToken() throws(CLIFailure) -> String {
+    guard let token else { throw .notConfigured }
+    return token
   }
 }

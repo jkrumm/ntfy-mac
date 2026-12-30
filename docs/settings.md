@@ -12,6 +12,7 @@ Settings in `config.json` apply to the running app through its config watcher; n
 |-|-|-|-|-|
 | Server URL | config.json: `url` | `ntfy-mac setup` | `ntfy-mac setup --url https://ntfy.example.com --token tk_...` |  |
 | Access token | Keychain | `ntfy-mac setup` | `ntfy-mac setup --url https://ntfy.example.com --token tk_...` |  |
+| Read public topics without an account | config.json: `anonymous` | `ntfy-mac setup` | `ntfy-mac setup --anonymous --forget-token --url https://ntfy.sh --topic builds` | Refused while a token is stored, unless `--forget-token` deletes it. Saving a token turns it off. |
 | Allow the token over plain http | config.json: `allowInsecure` | `ntfy-mac config set` | `ntfy-mac config set allowInsecure true` |  |
 
 ## Topics

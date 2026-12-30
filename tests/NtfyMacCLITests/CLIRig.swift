@@ -181,6 +181,8 @@ struct CLIRig {
   let summaryKeys = InMemorySecretStore()
   let summarizer = ScriptedSummarizer()
   let topics: ScriptedTopicSource
+  /// Answers `setup --anonymous`.
+  var tester = ScriptedServerTester(.ok(topics: ["builds"]))
   let app: FakeApp
   let processes: FakeProcesses
   let launchAgents = InMemoryLaunchAgents()
@@ -239,11 +241,13 @@ struct CLIRig {
     let source = topics
     let input = stdin
     let publisher = publisher
+    let tester = tester
     var environment = CLIEnvironment(
       paths: paths, variables: variables, terminal: terminal, executablePath: executablePath,
       config: config, secrets: secrets, summaryKeys: summaryKeys,
       summarizerMake: { [summarizer] _, _, _, _ in summarizer }, app: app,
-      topicSource: { _, _, _ in source }, publisher: { _, _, _ in publisher },
+      topicSource: { _, _, _ in source }, serverTester: { tester },
+      publisher: { _, _, _ in publisher },
       history: FakeHistory(store: store, absent: historyAbsent), clock: clock,
       runUntilInterrupted: { try await $0() }, processes: processes,
       signing: FixedSigning(signing), teamPins: InMemoryTeamPinStore(recordedTeam),

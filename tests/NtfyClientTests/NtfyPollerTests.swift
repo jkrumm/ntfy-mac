@@ -126,6 +126,14 @@ extension StreamEvent {
     #expect(try await poll(Stub(), base: base).result.get().map(\.messageID) == ["1"])
   }
 
+  @Test func withoutATokenNoAuthorizationIsSent() async throws {
+    let base = StubURLProtocol.register(Stub(lines: [Self.line("1")]))
+    let poller = NtfyPoller(base: base, token: nil, session: StubURLProtocol.session())
+    _ = try await poller.poll(topics: ["alpha"], since: nil)
+    let request = try #require(StubURLProtocol.requests(for: base).first)
+    #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+  }
+
   @Test func invalidTopicsFailBeforeAnyRequest() async {
     let base = StubURLProtocol.register(Stub())
     let poller = NtfyPoller(base: base, token: nil, session: StubURLProtocol.session())

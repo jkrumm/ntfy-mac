@@ -53,6 +53,12 @@ The app is notarized and updates itself. See [installation](docs/install.md) for
 
 Run `ntfy-mac setup` and enter your server URL and an access token from `https://<your-ntfy-server>/account` under "Access Tokens". Setup tests the connection and puts the token in the Keychain.
 
+Public topics, on ntfy.sh for example, need no account:
+
+```bash
+ntfy-mac setup --anonymous --url https://ntfy.sh --topic <topic>
+```
+
 The Settings window and the CLI edit the same `config.json`. [Settings](docs/settings.md) lists every setting and its command.
 
 ## Use from agents and scripts

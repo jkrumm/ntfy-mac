@@ -6,19 +6,30 @@ import NtfyIPC
 struct SetupCommand: CLICommand {
   static let configuration = CommandConfiguration(
     commandName: "setup", abstract: "Connect ntfy-mac to your ntfy server.",
-    discussion: "Without options, an interactive wizard asks for the URL and token (terminal only)."
+    discussion: """
+      Without options, an interactive wizard asks for the URL and token (terminal only).
+      --anonymous reads public topics without an account. It is refused while a token is stored,
+      because that token would go to the new server; --forget-token deletes it.
+        ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
+      """
   )
 
   @Option(name: .long, help: "The ntfy server URL.") var url: String?
   @Option(name: .long, help: "An access token for the server.") var token: String?
+  @Flag(name: .long, help: "Read public topics without an account; needs --url.")
+  var anonymous = false
+  @Option(
+    name: .customLong("topic"), help: "With --anonymous: a topic to read.")
+  var topics: [String] = []
+  @Flag(name: .long, help: "With --anonymous: delete the stored token.")
+  var forgetToken = false
   @OptionGroup var output: OutputOptions
 
   static let loginItemHint = "Start ntfy-mac at login with: ntfy-mac login-item on"
 
   func validate() throws {
-    guard (url == nil) == (token == nil) else {
-      throw ValidationError("--url and --token must both be provided.")
-    }
+    try validateMode()
+    for topic in topics { try validateTopic(topic) }
     if let url {
       do {
         _ = try ServerURL.parse(url)
@@ -31,10 +42,29 @@ struct SetupCommand: CLICommand {
     }
   }
 
+  private func validateMode() throws {
+    if anonymous {
+      guard token == nil else {
+        throw ValidationError("--anonymous and --token cannot be used together.")
+      }
+      guard url != nil else { throw ValidationError("--anonymous needs --url.") }
+      return
+    }
+    guard topics.isEmpty, !forgetToken else {
+      throw ValidationError("--topic and --forget-token need --anonymous.")
+    }
+    guard (url == nil) == (token == nil) else {
+      throw ValidationError("--url and --token must both be provided.")
+    }
+  }
+
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let setup = ServerSetup(environment: environment, out: out)
     let report: ServerSetup.Report
-    if let url, let token {
+    if let url, anonymous {
+      report = try await setup.connectPublic(
+        url: ServerURL.parse(url), topics: topics, forgetToken: forgetToken)
+    } else if let url, let token {
       report = try await setup.connect(url: ServerURL.parse(url), token: token)
     } else {
       guard environment.terminal.isInteractive else {

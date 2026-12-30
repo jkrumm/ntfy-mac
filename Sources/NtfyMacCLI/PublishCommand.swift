@@ -35,7 +35,8 @@ struct PublishCommand: CLICommand {
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let text = try body(environment)
     let settings = try await environment.settings()
-    let publisher = environment.publisher(settings.url, settings.token, settings.allowInsecure)
+    let publisher = environment.publisher(
+      settings.url, try settings.requiredToken(), settings.allowInsecure)
     let sent = try await publisher.publish(
       PublishRequest(
         topic: topic, message: text, title: title,

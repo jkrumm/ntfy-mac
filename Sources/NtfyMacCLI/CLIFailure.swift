@@ -17,6 +17,9 @@ struct CLIFailure: Error, Sendable, Hashable {
 
   static let notConfigured = CLIFailure.runtime(
     "not-configured", "Not configured. Run: ntfy-mac setup")
+
+  /// `setup --anonymous` while a token would still win over it.
+  static func tokenPresent(_ message: String) -> CLIFailure { .runtime("token-present", message) }
 }
 
 /// Ends the command with `exit` without printing anything: the command already reported

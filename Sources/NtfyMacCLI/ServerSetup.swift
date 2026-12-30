@@ -2,7 +2,7 @@ import Foundation
 import NtfyCore
 import NtfyIPC
 
-/// Tests the connection, then saves the URL to the config and the token to the Keychain.
+/// Tests the connection, then saves the URL to the config and the token, if any, to the Keychain.
 struct ServerSetup {
   let environment: CLIEnvironment
   let out: Output
@@ -31,12 +31,67 @@ struct ServerSetup {
       try await environment.config.update { config in
         config.url = address
         config.token = nil
+        config.anonymous = false
       }
     } catch {
       await restore(previous)
       throw error
     }
     return Report(url: address, topics: topics, appRunning: await startApp())
+  }
+
+  /// Connects without an account. A token always wins over that choice, and would go to the new
+  /// server, so a present one ends this before any request or write unless `forgetToken` is set.
+  /// It is deleted only after the test passed and comes back when the config cannot be written.
+  func connectPublic(url: URL, topics: [String], forgetToken: Bool) async throws -> Report {
+    guard environment.variables["NTFY_TOKEN"]?.isEmpty != false else {
+      throw CLIFailure.tokenPresent(
+        "NTFY_TOKEN is set and would be sent to the server. Unset it first.")
+    }
+    let stored = try await environment.config.loadChecked()
+    let previous = try await environment.secrets.token()
+    let hasToken = [previous, stored.token].contains { $0?.isEmpty == false }
+    guard !hasToken || forgetToken else {
+      throw CLIFailure.tokenPresent(
+        "A token is stored and would be sent to the server. Add --forget-token to delete it.")
+    }
+    let wanted = Self.adding(topics, to: stored.extraTopics)
+    guard !wanted.isEmpty else { throw CLIFailure.usage("Name a topic to read: --topic <topic>.") }
+    out.note("Testing connection...")
+    let address = url.absoluteString
+    let readable = try await testPublic(address, topics: wanted)
+    if previous != nil { _ = try await environment.secrets.deleteToken() }
+    do {
+      try await environment.config.update { config in
+        config.url = address
+        config.token = nil
+        config.anonymous = true
+        config.extraTopics = Self.adding(topics, to: config.extraTopics)
+      }
+    } catch {
+      if previous != nil { await restore(previous) }
+      throw error
+    }
+    return Report(url: address, topics: readable, appRunning: await startApp())
+  }
+
+  private static func adding(_ topics: [String], to existing: [String]) -> [String] {
+    topics.reduce(into: existing) { if !$0.contains($1) { $0.append($1) } }
+  }
+
+  private func testPublic(_ address: String, topics: [String]) async throws -> [String] {
+    switch await environment.serverTester().testPublic(url: address, topics: topics) {
+    case .ok(let readable): return readable
+    case .needsSignIn(let topic):
+      throw CLIFailure(
+        code: "unauthorized", message: "\(topic): This topic needs a sign-in.", exit: .auth)
+    case .unauthorized: throw NtfyError.unauthorized
+    case .rateLimited: throw NtfyError.rateLimited(retryAfter: nil)
+    case .unreachable: throw NtfyError.serverUnreachable
+    case .insecure: throw NtfyError.insecureServer
+    case .redirected: throw NtfyError.redirected
+    case .invalid(let reason): throw CLIFailure.runtime("invalid-response", reason)
+    }
   }
 
   private func restore(_ previous: String?) async {

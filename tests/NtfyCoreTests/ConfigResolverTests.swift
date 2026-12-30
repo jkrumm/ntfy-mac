@@ -26,6 +26,46 @@ import Testing
     #expect(try resolve(Config(url: "", token: "")) == .notConfigured)
   }
 
+  @Test func aTokenWinsOverAnonymousWhereverItComesFrom() throws {
+    let config = Config(url: "https://n.example.com", anonymous: true)
+    let fromFile = Config(url: "https://n.example.com", token: "file", anonymous: true)
+    #expect(try settings(config, keychain: "kc").token == "kc")
+    #expect(try settings(fromFile).token == "file")
+    #expect(try settings(config, env: ConfigEnvironment(token: "env")).token == "env")
+  }
+
+  @Test func anonymousWithoutATokenIsAConnectionWithoutOne() throws {
+    let config = Config(url: "https://n.example.com", extraTopics: ["builds"], anonymous: true)
+    for keychain in [nil, ""] {
+      let result = try settings(config, keychain: keychain)
+      #expect(result.token == nil)
+      #expect(result.url.absoluteString == "https://n.example.com")
+      #expect(result.extraTopics == ["builds"])
+    }
+    #expect(try resolve(Config(anonymous: true)) == .notConfigured)
+  }
+
+  @Test func aMissingTokenIsNeverTakenForAnonymous() throws {
+    let env = ConfigEnvironment(url: "https://n.example.com", topics: "builds")
+    #expect(try resolve(env: env) == .notConfigured)
+    #expect(
+      try resolve(Config(url: "https://n.example.com", extraTopics: ["builds"]), env: env)
+        == .notConfigured)
+  }
+
+  @Test func aBlankTokenStaysAnErrorWithAnonymous() {
+    #expect(throws: ConfigError.emptyToken) {
+      try resolve(Config(url: "https://n.example.com", token: "  ", anonymous: true))
+    }
+  }
+
+  @Test func onlyAWrittenTrueIsAnonymousAndFalseIsNotWritten() throws {
+    #expect(try #require(Config.parse(Data(#"{"anonymous":true}"#.utf8))).anonymous)
+    for text in [#"{}"#, #"{"anonymous":false}"#, #"{"anonymous":"true"}"#, #"{"anonymous":1}"#] {
+      #expect(try #require(Config.parse(Data(text.utf8))).anonymous == false, "\(text)")
+    }
+  }
+
   @Test func environmentFillsWhatTheFileLacks() throws {
     let env = ConfigEnvironment(url: "https://env.example.com", token: "envtok")
     let result = try settings(env: env)

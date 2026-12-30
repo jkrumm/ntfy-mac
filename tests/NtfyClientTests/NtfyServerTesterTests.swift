@@ -79,6 +79,41 @@ import Testing
     #expect(reason.contains("ntfy"))
   }
 
+  @Test func withoutATokenEachTopicIsReadOnceAndNoAccountIsAsked() async {
+    let base = serve(Stub())
+    let result = await tester().testPublic(
+      url: base.absoluteString, topics: ["builds", "alerts", "builds"])
+    #expect(result == .ok(topics: ["builds", "alerts"]))
+    let requests = StubURLProtocol.requests(for: base)
+    #expect(requests.compactMap(\.url?.path) == ["/builds/json", "/alerts/json"])
+    for request in requests {
+      #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+      #expect(request.url?.query?.contains("since=none") == true)
+    }
+  }
+
+  @Test(arguments: [401, 403]) func aProtectedTopicNeedsASignIn(status: Int) async {
+    let base = serve(Stub(status: status))
+    let result = await tester().testPublic(url: base.absoluteString, topics: ["ops", "alerts"])
+    #expect(result == .needsSignIn(topic: "ops"))
+    #expect(StubURLProtocol.requests(for: base).count == 1)
+  }
+
+  @Test func aThrottledPublicTestSaysSo() async {
+    let base = serve(Stub(status: 429))
+    let result = await tester().testPublic(url: base.absoluteString, topics: ["ops"])
+    #expect(result == .rateLimited)
+  }
+
+  @Test func withoutAUsableTopicNothingIsAsked() async {
+    let base = serve(Stub())
+    for topics in [[], ["bad topic"]] {
+      let result = await tester().testPublic(url: base.absoluteString, topics: topics)
+      #expect(result == .invalid(reason: "There is no topic to read."))
+    }
+    #expect(StubURLProtocol.requests(for: base).isEmpty)
+  }
+
   @Test(arguments: ["", "ftp://x.example.com", "https://"])
   func anUnusableAddressIsInvalidWithoutARequest(url: String) async {
     let result = await tester().test(url: url, token: "tk", allowInsecure: false)

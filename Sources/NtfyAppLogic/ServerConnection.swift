@@ -30,6 +30,8 @@ extension ServerTestResult {
     case .unauthorized:
       "The server rejected the access token. "
         + "Create a new one in the ntfy web app under Account, Access Tokens."
+    case .needsSignIn(let topic): "\(topic): This topic needs a sign-in."
+    case .rateLimited: "The server is limiting requests; try again in a minute."
     case .unreachable:
       "Could not reach the server. Check the address, your network or VPN, and try again."
     case .insecure:
@@ -91,6 +93,7 @@ struct ServerConnection {
       try await config.update { stored in
         stored.url = address
         stored.token = nil
+        stored.anonymous = false
       }
     } catch {
       return .invalid(reason: "The connection works, but saving failed: \(error).")
@@ -104,10 +107,12 @@ struct ServerConnection {
       var reason = "The connection works, but saving failed: \(error)."
       if let previous {
         let (oldURL, oldToken) = (previous.url, previous.token)
+        let wasAnonymous = previous.anonymous
         do throws(NtfyError) {
           try await config.update { stored in
             stored.url = oldURL
             stored.token = oldToken
+            stored.anonymous = wasAnonymous
           }
         } catch {
           reason += " The previous settings could not be restored."

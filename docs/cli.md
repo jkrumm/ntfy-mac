@@ -52,6 +52,7 @@ Every command takes --json for machine-readable output on stdout.
 | no-match | 1 | No sound matches the filter. |
 | cancelled | 1 | The user declined the confirmation. |
 | setup-cancelled | 1 | The setup wizard was cancelled. |
+| token-present | 1 | setup --anonymous found a token that would be used; see --forget-token. |
 | logs-failed | 1 | The log tool failed. |
 | error | 1 | Any other failure. |
 
@@ -109,15 +110,22 @@ Everything the History window does to a message has a command. A test fails when
 Connect ntfy-mac to your ntfy server.
 
 ```
-ntfy-mac setup [--url <url>] [--token <string>]
+ntfy-mac setup [--url <url>] [--token <string>] [--anonymous] [--topic <string>...] [--forget-token]
 ```
 
-Without options, an interactive wizard asks for the URL and token (terminal only).
+Without options, an interactive wizard asks for the URL and token (terminal only). --anonymous reads public topics without an account. It is refused while a token is stored, because that token would go to the new server; --forget-token deletes it.
+
+```sh
+ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
+```
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
 | `--url` | option | url |  | no | The ntfy server URL. |
 | `--token` | option | string |  | no | An access token for the server. |
+| `--anonymous` | flag | boolean | `false` | no | Read public topics without an account; needs --url. |
+| `--topic` | option | string |  | no | With --anonymous: a topic to read. Repeatable. |
+| `--forget-token` | flag | boolean | `false` | no | With --anonymous: delete the stored token. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 **Needs**
@@ -126,13 +134,14 @@ Without options, an interactive wizard asks for the URL and token (terminal only
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `permission-denied`, `rate-limited`, `redirected`, `server-unreachable`, `setup-cancelled`, `storage`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `permission-denied`, `rate-limited`, `redirected`, `server-unreachable`, `setup-cancelled`, `storage`, `token-present`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 
 ```sh
 ntfy-mac setup
 ntfy-mac setup --url https://ntfy.example.com --token tk_...
+ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
 ```
 
 ## `ntfy-mac doctor`

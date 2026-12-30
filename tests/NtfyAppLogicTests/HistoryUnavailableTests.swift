@@ -195,7 +195,7 @@ private struct RunnerRig {
     #expect(await fixture.poster.digests.isEmpty)
     await advance(1)
     let expected = Digest(
-      title: "ntfy-mac stopped receiving", body: "The server rejected the access token.")
+      title: "ntfy-mac stopped receiving", body: "Access refused: check sign-in and topics.")
     #expect(await eventually { await fixture.poster.digests == [expected] })
     await advance(3600)
     #expect(await fixture.poster.digests.count == 1)
