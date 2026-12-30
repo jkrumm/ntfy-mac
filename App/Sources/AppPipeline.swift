@@ -71,8 +71,6 @@ final class AppPipeline: Sendable {
     }
     let digest = AwayDigestRunner(
       events: SystemEventMonitor(), config: services.config, inbox: store,
-      summarizers: SummarizerProvider(
-        keys: KeychainSecretStore(account: "summary-key"), make: AnthropicSummarizer.make),
       poster: poster, status: statusSource(supervisor),
       clock: services.clock, meeting: services.meeting,
       log: { log.info("\($0, privacy: .private)") })

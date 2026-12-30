@@ -18,50 +18,32 @@ import Testing
     await rig.store.markNotified(topic: "ci", id: id, at: rig.clock.now())
   }
 
-  @Test func theModelsSummaryIsPrinted() async throws {
+  @Test func theJSONKeepsItsFieldsAndAddsTheFacts() async throws {
     let rig = CLIRig()
     await configured(rig)
-    for index in 0..<10 { await shown(rig, id: "m\(index)") }
+    for id in ["a", "b", "c"] { await shown(rig, id: id) }
     let result = await rig.run("summary", "--since", "1h", "--json")
     #expect(result.exit == .success, "\(result.stderr)")
     let document = try result.json()
-    #expect(document["count"] as? Int == 10)
-    #expect(document["source"] as? String == "model")
-    #expect(document["summary"] as? String == "summary")
-    #expect(await rig.summarizer.calls.first?.count == 10)
-  }
-
-  @Test func theTextShowsTheTitleAndTheSummary() async {
-    let rig = CLIRig()
-    await configured(rig)
-    for index in 0..<3 { await shown(rig, id: "m\(index)") }
-    let result = await rig.run("summary")
-    #expect(result.stdout == "While you were away · 3 messages\nsummary\n")
-  }
-
-  @Test func withoutTheDigestConfiguredTheCountsAreShownAndNoRequestIsMade() async throws {
-    let rig = CLIRig()
-    for index in 0..<4 { await shown(rig, id: "m\(index)") }
-    await shown(rig, id: "urgent", priority: 5)
-    let result = await rig.run("summary", "--json")
-    let document = try result.json()
+    #expect(
+      Set(document.keys).isSuperset(of: [
+        "since", "count", "source", "summary", "failure", "open", "recovered", "rest",
+      ]))
+    #expect(document["count"] as? Int == 3)
     #expect(document["source"] as? String == "deterministic")
-    #expect(document["summary"] as? String == "5 messages: ci 5, 1 unacknowledged")
+    #expect(document["failure"] is NSNull)
+    #expect((document["rest"] as? [Any])?.count == 3)
     #expect(await rig.summarizer.calls.isEmpty)
   }
 
-  @Test func aFailingEndpointFallsBackAndSaysWhy() async throws {
+  @Test func theTextShowsTheTitleAndTheFacts() async {
     let rig = CLIRig()
     await configured(rig)
-    await rig.summarizer.setOutcome(.failure(.serverUnreachable))
-    for index in 0..<3 { await shown(rig, id: "m\(index)") }
-    let result = await rig.run("summary", "--json")
-    #expect(result.exit == .success)
-    let document = try result.json()
-    #expect(document["source"] as? String == "deterministic")
-    #expect(document["failure"] is String)
-    let text = await rig.run("summary")
-    #expect(text.stdout.contains("(model unavailable:"))
+    for id in ["a", "b", "c"] { await shown(rig, id: id, priority: 5) }
+    let result = await rig.run("summary")
+    #expect(result.stdout.hasPrefix("While you were away\n3 open · 3 messages since "))
+    #expect(result.stdout.contains("\nOpen: Ta (ci, "))
+    #expect(await rig.summarizer.calls.isEmpty)
   }
 
   @Test func theWindowIsTheGivenDuration() async throws {

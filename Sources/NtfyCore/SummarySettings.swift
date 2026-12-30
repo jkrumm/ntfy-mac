@@ -37,9 +37,6 @@ public struct SummarySettings: Sendable, Hashable {
     static let minMessages = "minMessages"
   }
 
-  /// The digest is switched on and has somewhere to ask. The key is a separate question.
-  public var isConfigured: Bool { enabled && !(endpoint?.isEmpty ?? true) }
-
   /// Reads the `summary` object; wrong-typed or unknown fields read as their default.
   init(value: ConfigValue?) {
     let object = value?.objectValue ?? [:]

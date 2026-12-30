@@ -3,8 +3,8 @@ import NtfyCore
 
 /// Posts the digest of what was missed when the user comes back to the Mac or opens the History
 /// window. It follows `SystemEvents`, asks `ReturnPolicy` whether a digest is due, builds it with
-/// `DigestBuilder` and shows it through the poster. It never touches delivery: a failing model
-/// costs a plainer text, a failing poster costs the digest, nothing else.
+/// `DigestBuilder` and shows it through the poster. It never touches delivery: a history that
+/// cannot be read or a failing poster costs the digest, nothing else.
 ///
 /// After a return the stream first has to catch up on what was missed, so the digest waits for the
 /// next `.connected` (published once the catch-up is stored), at most `catchUpLimit`. When the limit
@@ -21,7 +21,6 @@ public actor AwayDigestRunner {
   private let events: any SystemEvents
   private let config: any ConfigStore
   private let inbox: any HistoryInbox
-  private let summarizers: SummarizerProvider
   private let poster: any NotificationPoster
   private let status: StatusSource?
   private let clock: any Clock
@@ -38,7 +37,7 @@ public actor AwayDigestRunner {
   /// - Parameter status: nil without a server connection (the local pipeline): nothing to wait for.
   public init(
     events: any SystemEvents, config: any ConfigStore, inbox: any HistoryInbox,
-    summarizers: SummarizerProvider, poster: any NotificationPoster,
+    poster: any NotificationPoster,
     status: StatusSource?, clock: any Clock,
     meeting: (any MeetingStateProviding)? = nil, calendar: Calendar = .autoupdatingCurrent,
     log: @escaping @Sendable (String) -> Void = { _ in }
@@ -46,7 +45,6 @@ public actor AwayDigestRunner {
     self.events = events
     self.config = config
     self.inbox = inbox
-    self.summarizers = summarizers
     self.poster = poster
     self.status = status
     self.clock = clock
@@ -160,27 +158,24 @@ public actor AwayDigestRunner {
     defer { building = false }
     guard !Task.isCancelled else { return }
     let config = await currentConfig()
-    guard config.summary.isConfigured else { return }
+    guard config.summary.enabled else { return }
     guard await !isHeld(config) else {
       log("digest held back by a pause, quiet hours or a meeting")
       return
     }
-    let builder = DigestBuilder(inbox: inbox, log: log)
-    // The next window starts here, not after the model has answered: a message stored meanwhile is
-    // not in this digest.
+    // The next window starts here: a message stored from now on is not in this digest.
     let collectedAt = clock.now()
-    let messages: [StoredMessage]
+    let digest: AwayDigest
     do throws(NtfyError) {
-      messages = try await builder.collect(since: since, config: config, includingQueued: true)
+      digest = try await DigestBuilder(inbox: inbox).digest(
+        since: since, config: config, now: collectedAt, calendar: calendar, includingQueued: true)
     } catch {
       log("digest not collected: \(error)")
       return
     }
-    guard messages.count >= config.summary.minMessages else { return }
-    let summarizer = await summarizers.summarizer(for: config)
-    let digest = await builder.digest(of: messages, config: config, summarizer: summarizer)
+    guard digest.count >= config.summary.minMessages else { return }
     do throws(NtfyError) {
-      try await poster.postDigest(title: digest.title, body: digest.text)
+      try await poster.postDigest(title: AwayDigest.title, body: digest.text)
       policy.markChecked(at: collectedAt)
     } catch {
       log("digest not posted: \(error)")

@@ -1448,7 +1448,7 @@ Summarize the notifications of a time window, as the away digest does.
 ntfy-mac summary [--since <duration-or-timestamp>] [--test]
 ```
 
-Reads the history read-only and prints the digest of the messages that were shown as notifications since --since (default 1h). With the digest on, an endpoint and a key (see config summary-key) the model writes it; otherwise, or when the endpoint fails, it is the counts per topic. Nothing is posted. NTFY_SUMMARY_KEY replaces the stored key for this run. --test sends one tiny request to the endpoint and prints the model's answer.
+Reads the history read-only and prints what the away digest says about the time since --since (default 1h): what is open, what recovered and how much else came. The count is the messages that were shown as notifications. No model is asked and nothing is posted. --test sends one tiny request to the summary endpoint (see config summary-key) and prints the model's answer; NTFY_SUMMARY_KEY replaces the stored key for this run.
 
 ```sh
 ntfy-mac summary --since 1h

@@ -10,7 +10,6 @@ import Testing
   @Test func theDigestIsOffByDefaultAndWritesNothing() throws {
     let config = Config()
     #expect(!config.summary.enabled)
-    #expect(!config.summary.isConfigured)
     #expect(config.summary.model == "claude-haiku-5-5")
     #expect(config.summary.minAwayMinutes == 15)
     #expect(config.summary.minMessages == 3)
@@ -24,7 +23,6 @@ import Testing
       minAwayMinutes: 30, minMessages: 5)
     let back = try parse(try #require(String(bytes: config.serialized(), encoding: .utf8)))
     #expect(back.summary == config.summary)
-    #expect(back.summary.isConfigured)
   }
 
   @Test func onlyWhatDiffersFromTheDefaultIsWritten() throws {
@@ -32,11 +30,6 @@ import Testing
     config.summary.enabled = true
     let object = try #require(config.object["summary"]?.objectValue)
     #expect(Set(object.keys) == ["enabled"])
-  }
-
-  @Test func anEnabledDigestWithoutAnEndpointIsNotConfigured() {
-    #expect(!SummarySettings(enabled: true).isConfigured)
-    #expect(!SummarySettings(enabled: false, endpoint: "https://x.example.com").isConfigured)
   }
 
   @Test func wrongTypesReadAsTheDefault() throws {

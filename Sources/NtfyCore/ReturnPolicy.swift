@@ -29,7 +29,7 @@ public struct ReturnPolicy: Sendable {
     case .screensDidWake, .screenUnlocked:
       guard let left = awaySince else { return nil }
       awaySince = nil
-      guard settings.isConfigured, now.timeIntervalSince(left) >= minimum(settings) else {
+      guard settings.enabled, now.timeIntervalSince(left) >= minimum(settings) else {
         return nil
       }
       return lastCheck
@@ -42,7 +42,7 @@ public struct ReturnPolicy: Sendable {
   public mutating func windowOpened(now: Date, settings: SummarySettings) -> Date? {
     let previous = lastCheck
     lastCheck = now
-    guard settings.isConfigured, now.timeIntervalSince(previous) >= minimum(settings) else {
+    guard settings.enabled, now.timeIntervalSince(previous) >= minimum(settings) else {
       return nil
     }
     return previous
@@ -58,8 +58,8 @@ public struct ReturnPolicy: Sendable {
   }
 }
 
-/// Builds the summarizer for a config, or nothing when the digest is off, has no endpoint or no
-/// key. Nothing else ever constructs one, so a disabled digest makes no network request.
+/// Builds the summarizer of an endpoint, or nothing without a key. Only the endpoint test asks for
+/// one: the digest itself makes no network request.
 public struct SummarizerProvider: Sendable {
   public typealias Make =
     @Sendable (
@@ -74,14 +74,7 @@ public struct SummarizerProvider: Sendable {
     self.make = make
   }
 
-  public func summarizer(for config: Config) async -> (any MessageSummarizing)? {
-    guard config.summary.isConfigured, let endpoint = config.summary.endpoint,
-      let key = try? await keys.token(), !key.isEmpty
-    else { return nil }
-    return make(endpoint, key, config.summary.model, config.allowInsecure)
-  }
-
-  /// For the Settings test: asks `make` with the typed values, whatever is saved.
+  /// Asks `make` with the given values and the stored key.
   public func summarizer(
     endpoint: String, model: String, allowInsecure: Bool
   ) async -> (any MessageSummarizing)? {
