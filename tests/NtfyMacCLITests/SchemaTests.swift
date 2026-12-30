@@ -150,7 +150,7 @@ import Testing
     let wait = try command("wait", in: document)
     let needs = try #require(wait["needs"] as? [String: Any])
     #expect(needs["app"] as? String == "launches")
-    #expect(needs["note"] as? String == "Starts the app only with --ack.")
+    #expect(needs["note"] as? String == "Starts the app.")
     #expect((wait["errorCodes"] as? [String])?.contains("timeout") == true)
     let publish = try #require(try command("publish", in: document)["needs"] as? [String: Any])
     #expect(publish["server"] as? Bool == true)

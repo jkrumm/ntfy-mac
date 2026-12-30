@@ -90,6 +90,9 @@ public actor StreamSupervisor {
 
   public var currentStatus: ConnectionStatus { machine.status }
 
+  /// The topics of the latest connection attempt; empty until one has resolved them.
+  public var subscribedTopics: [String] { currentTopics }
+
   public func start() {
     guard !running else { return }
     running = true

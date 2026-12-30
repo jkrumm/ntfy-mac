@@ -64,8 +64,12 @@ actor FakeApp: AppControlling {
   private(set) var calls: [Call] = []
   private var replies: [Command: Response] = [:]
   private let failure: NtfyError?
+  private var onSend: (@Sendable () async -> Void)?
 
   init(failure: NtfyError? = nil) { self.failure = failure }
+
+  /// Runs `body` while a request is being answered.
+  func whenSending(_ body: @escaping @Sendable () async -> Void) { onSend = body }
 
   func reply(to command: Command, with response: Response) { replies[command] = response }
 
@@ -73,6 +77,7 @@ actor FakeApp: AppControlling {
 
   func send(_ request: Request, launch: Bool) async throws(NtfyError) -> Response {
     calls.append(Call(request: request, launch: launch))
+    await onSend?()
     if let failure { throw failure }
     return replies[request.command] ?? Self.defaultReply(request)
   }

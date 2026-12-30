@@ -199,12 +199,13 @@ extension CommandSpec {
         "ntfy-mac tail --topic alerts --follow",
       ]),
     CommandSpec(
-      "wait", app: .launches, files: true, note: "Starts the app only with --ack.",
-      errors: ["timeout"] + appErrors + history,
+      "wait", app: .launches, files: true, note: "Starts the app.",
+      errors: ["timeout", "not-subscribed"] + appErrors + history,
       domains: ["--timeout": .seconds, "--min-priority": .priority],
       examples: [
         "ntfy-mac wait --topic alerts --match approve --timeout 600 --json",
         "ntfy-mac wait --topic alerts --match '/^approve/i' --ack",
+        "ntfy-mac wait --topic alerts --match approve --after 4kDiPzq5aXhl --json",
       ]),
     CommandSpec(
       "publish", server: true, files: true,
@@ -259,6 +260,9 @@ enum ErrorCatalog {
     Entry(code: "config-invalid", exitCode: 1, meaning: "The configured URL or token is unusable."),
     Entry(code: "not-found", exitCode: 1, meaning: "No such message in the history."),
     Entry(code: "timeout", exitCode: 1, meaning: "wait found no matching message in time."),
+    Entry(
+      code: "not-subscribed", exitCode: 1,
+      meaning: "The app does not follow the topic; run subscribe."),
     Entry(code: "unauthorized", exitCode: 3, meaning: "The server rejected the token (401/403)."),
     Entry(code: "server-unreachable", exitCode: 7, meaning: "The server did not answer."),
     Entry(code: "rate-limited", exitCode: 1, meaning: "The server answered 429; retry later."),

@@ -19,7 +19,115 @@ import Testing
     #expect(result.exit == .success)
     let found = try message(result)
     #expect(found["id"] as? String == "yes")
-    #expect(await rig.app.calls.isEmpty)
+    let call = try #require(await rig.app.calls.first)
+    #expect(call.request.command == .status)
+    #expect(call.launch)
+  }
+
+  private func errorCode(_ result: RunResult) throws -> String? {
+    (try result.json()["error"] as? [String: Any])?["code"] as? String
+  }
+
+  private func status(topics: [String]?, connection: String = "connected") -> Response {
+    .success(
+      id: "1",
+      result: ResultPayload(
+        status: StatusResult(connection: connection, appVersion: "t", topics: topics)))
+  }
+
+  private func waitAfterQ(_ rig: CLIRig) async -> RunResult {
+    await rig.runAdvancing([
+      "wait", "--topic", "alerts", "--match", "approved", "--after", "q", "--min-priority", "3",
+      "--timeout", "3", "--json",
+    ])
+  }
+
+  @Test func afterMatchesAReplyStoredBeforeWaitStarted() async throws {
+    let rig = CLIRig()
+    await rig.add("alerts", id: "q", body: "approved?", priority: 1, age: 90)
+    await rig.add("alerts", id: "yes", body: "approved", age: 90)
+    let result = await waitAfterQ(rig)
+    #expect(try message(result)["id"] as? String == "yes")
+  }
+
+  @Test func afterIgnoresOlderRowsAndTheMessageItself() async throws {
+    let rig = CLIRig()
+    await rig.add("alerts", id: "old", body: "approved", age: 40)
+    await rig.add("alerts", id: "q", body: "approved?", age: 30)
+    let result = await waitAfterQ(rig)
+    #expect(try errorCode(result) == "timeout")
+  }
+
+  @Test func afterAnUnknownIdIsNotFound() async throws {
+    let result = await waitAfterQ(CLIRig())
+    #expect(result.exit == .runtime)
+    #expect(try errorCode(result) == "not-found")
+  }
+
+  @Test func aReplyStoredWhileTheAppIsAskedMatches() async throws {
+    let rig = CLIRig()
+    await rig.app.whenSending { await rig.add("alerts", id: "yes", body: "approved") }
+    let result = await rig.runAdvancing([
+      "wait", "--topic", "alerts", "--match", "approved", "--timeout", "3", "--json",
+    ])
+    #expect(try message(result)["id"] as? String == "yes")
+  }
+
+  @Test func aCatchUpOfOlderMessagesDoesNotMatch() async throws {
+    let rig = CLIRig()
+    await rig.app.whenSending {
+      await rig.add("alerts", id: "earlier", body: "approved", age: 5)
+    }
+    let result = await rig.runAdvancing([
+      "wait", "--topic", "alerts", "--match", "approved", "--timeout", "3", "--json",
+    ])
+    #expect(try errorCode(result) == "timeout")
+  }
+
+  @Test func anUnfollowedTopicFailsAtOnce() async throws {
+    let rig = CLIRig()
+    await rig.app.reply(to: .status, with: status(topics: ["builds", "local"]))
+    let result = await rig.run("wait", "--topic", "alerts", "--match", "x", "--json")
+    #expect(result.exit == .runtime)
+    #expect(try errorCode(result) == "not-subscribed")
+    #expect(result.stderr.contains("ntfy-mac subscribe alerts"))
+  }
+
+  @Test func aJustSubscribedTopicIsAskedForAgain() async throws {
+    let rig = CLIRig()
+    await rig.config.update { $0.extraTopics = ["alerts"] }
+    await rig.app.reply(to: .status, with: status(topics: ["local"]))
+    let result = await rig.runAdvancing([
+      "wait", "--topic", "alerts", "--match", "go", "--timeout", "3", "--json",
+    ]) { rig in
+      await rig.app.reply(
+        to: .status,
+        with: .success(
+          id: "1",
+          result: ResultPayload(
+            status: StatusResult(
+              connection: "connected", appVersion: "t", topics: ["alerts", "local"]))))
+      await rig.add("alerts", id: "yes", body: "go")
+    }
+    #expect(try message(result)["id"] as? String == "yes")
+  }
+
+  @Test func aConnectingAppIsAskedForTenSecondsThenWaitedOn() async throws {
+    let rig = CLIRig()
+    await rig.app.reply(to: .status, with: status(topics: nil, connection: "connecting"))
+    let result = await rig.runAdvancing([
+      "wait", "--topic", "alerts", "--match", "x", "--timeout", "12", "--json",
+    ])
+    #expect(try errorCode(result) == "timeout")
+    #expect(result.stderr.contains("cannot check that the app follows alerts"))
+    #expect(await rig.app.calls.count == 21)
+  }
+
+  @Test func aDownAppExitsFour() async throws {
+    let rig = CLIRig(app: FakeApp(failure: .appUnavailable))
+    let result = await rig.run("wait", "--topic", "alerts", "--match", "x", "--json")
+    #expect(result.exit == .appUnavailable)
+    #expect(try errorCode(result) == "app-unavailable")
   }
 
   @Test func messagesAlreadyInTheHistoryNeverMatch() async throws {
@@ -77,20 +185,16 @@ import Testing
     }
     #expect(result.exit == .success)
     #expect(result.stdout.contains("alerts/m9"))
-    let call = try #require(await rig.app.calls.first)
+    let call = try #require(await rig.app.calls.last)
     #expect(call.request.command == .ack)
     #expect(call.request.ack == MessageTarget(topic: "alerts", id: "m9"))
   }
 
-  @Test func ackWithTheAppDownStillPrintsTheMatchThenFails() async throws {
+  @Test func ackWithTheAppDownFailsBeforeAnyMessage() async throws {
     let rig = CLIRig(app: FakeApp(failure: .appUnavailable))
-    let result = await rig.runAdvancing(
-      ["wait", "--topic", "alerts", "--match", "ok", "--ack", "--json"]
-    ) { rig in
-      await rig.add("alerts", id: "m9", body: "ok")
-    }
+    let result = await rig.run("wait", "--topic", "alerts", "--match", "ok", "--ack", "--json")
     #expect(result.exit == .appUnavailable)
-    #expect(result.stdout.contains("\"id\":\"m9\""))
+    #expect(!result.stdout.contains("\"id\""))
   }
 
   @Test(arguments: [

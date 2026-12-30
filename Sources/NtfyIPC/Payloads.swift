@@ -195,16 +195,20 @@ public struct StatusResult: Codable, Sendable, Hashable {
   public let permission: PermissionSummary?
   /// Nil from an app that predates meeting awareness.
   public let meeting: MeetingSummary?
+  /// The topics the app follows, `local` included; nil while it does not know them yet, and
+  /// from an older app.
+  public let topics: [String]?
 
   public init(
     connection: String, pausedUntil: Date? = nil, appVersion: String,
-    permission: PermissionSummary? = nil, meeting: MeetingSummary? = nil
+    permission: PermissionSummary? = nil, meeting: MeetingSummary? = nil, topics: [String]? = nil
   ) {
     self.connection = connection
     self.pausedUntil = pausedUntil
     self.appVersion = appVersion
     self.permission = permission
     self.meeting = meeting
+    self.topics = topics
   }
 }
 

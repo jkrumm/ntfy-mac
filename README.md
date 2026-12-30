@@ -66,8 +66,8 @@ The Settings window and the CLI edit the same `config.json`. [Settings](docs/set
 Every command takes `--json`, exit codes are stable, and prompts appear only on a terminal. `wait` blocks until a matching message arrives, so a script can ask a human and get the reply:
 
 ```bash
-ntfy-mac publish builds -m "Deploy v2?" -p 4
-ntfy-mac wait --topic builds --match '/^(yes|no)/i' --timeout 600 --json
+id=$(ntfy-mac publish builds -m "Deploy v2?" -p 4 --json | jq -r .id)
+ntfy-mac wait --topic builds --after "$id" --match '/^(yes|no)/i' --timeout 600 --json
 ```
 
 Point your agent to [llms.txt](llms.txt). `ntfy-mac schema` lists the commands and `ntfy-mac schema <command> --json` describes one. [Usage](docs/usage.md) covers the JSON contract, exit codes and waiting in detail.
