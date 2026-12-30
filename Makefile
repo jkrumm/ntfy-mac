@@ -8,7 +8,8 @@ APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
 check: apple-guard check-fragment ci-select-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
-# `app` (and so `check`) is CI's job, and `snapshots` is run by hand only: an xcodebuild holds the mini's one Apple slot (the
+# `app` (and so `check`) is CI's job, and `snapshots` is run by hand or by a lead that changed a window (AGENTS.md
+# "Gate"): an xcodebuild holds the mini's one Apple slot (the
 # factory's apple class), which iris waits on too. No CI job compiles the snapshot harness (App/Sources/Snapshots,
 # SNAPSHOT_HARNESS): only `FORCE=1 make snapshots` does, a second full build. These targets run when CI=true (GitHub
 # Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the `app` they need. `check` lists the guard
@@ -92,9 +93,10 @@ build:
 	swift build -j $(SWIFT_JOBS)
 
 # test-watch.sh prints the thread stacks of a test run that stands still. FILTER=<regex> runs part of the suite under the
-# same job cap.
+# same job cap. The factory sets FACTORY_JUNIT_DIR to read the name of a failed test from the XML written there.
 test:
-	scripts/test-watch.sh swift test -j $(SWIFT_JOBS) $(if $(FILTER),--filter '$(FILTER)')
+	scripts/test-watch.sh swift test -j $(SWIFT_JOBS) $(if $(FILTER),--filter '$(FILTER)') \
+		$${FACTORY_JUNIT_DIR:+--parallel --xunit-output "$$FACTORY_JUNIT_DIR/test.xml"}
 
 # Regenerates docs/cli.md, docs/settings.md and llms.txt from the debug CLI's `schema --json`. Offline: temp config and
 # data dirs, no app, no Keychain. `docs-check` writes to a temp dir and fails when the checked-in files differ.
