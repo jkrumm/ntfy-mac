@@ -4,6 +4,7 @@
 
 - macOS on Apple Silicon with Xcode and Swift 6.2 or later
 - `shellcheck` (`brew install shellcheck`) for the script lint in `make check`
+- Bun (CI pins 1.5.0): the `Makefile` runs the `basalt-config` package with `bunx`, which downloads it on first use
 - The pinned tools (SwiftLint, Periphery, XcodeGen) download into `.tools/` on first use, SHA-256 verified; do not install them with Homebrew
 
 ```bash
@@ -26,7 +27,7 @@ make analyze          # Periphery dead-code scan
 make docs             # regenerate docs/cli.md, docs/settings.md and llms.txt from the CLI schema
 ```
 
-`make check` is the full gate; CI runs the parts the changed paths call for (`scripts/ci-select.sh`); `make check-fast` is the quick local tier. Never edit the generated docs by hand. A new command or setting needs a `CommandSpec` or `SettingsCatalog` entry first; `AGENTS.md` has the rules and `docs/layout.md` the layout.
+`make check` is the full gate; CI runs the parts the changed paths call for (`basalt-changed.json`); `make check-fast` is the quick local tier. Never edit the generated docs by hand. A new command or setting needs a `CommandSpec` or `SettingsCatalog` entry first; `AGENTS.md` has the rules and `docs/layout.md` the layout.
 
 A change a user can notice comes with a release note, one sentence in the same commit; `make check-fast` asks for it on a `feat` or `fix`:
 
