@@ -1,0 +1,32 @@
+---
+import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
+import SiteHead from 'basalt-ui/astro/SiteHead.astro'
+
+// A place to stand. Design, words and pictures come with the real home page, which also drops `noindex`.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead title="ntfy-mac" description="A native ntfy client for the Mac." noindex />
+    <BasaltFonts />
+  </head>
+  <body>
+    <main class="basalt-prose">
+      <h1>ntfy-mac</h1>
+      <p>A native ntfy client for the Mac.</p>
+      <pre><code>brew install --cask jkrumm/tap/ntfy-mac</code></pre>
+      <p><a href="https://github.com/jkrumm/ntfy-mac">Source on GitHub</a></p>
+      <p>Not affiliated with ntfy LLC.</p>
+      <p><a href="https://jkrumm.com/imprint">Imprint</a></p>
+    </main>
+  </body>
+</html>
+
+<style>
+  main {
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: calc(var(--basalt-space) * 12) calc(var(--basalt-space) * 4);
+  }
+</style>

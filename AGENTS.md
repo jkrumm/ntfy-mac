@@ -18,6 +18,8 @@ The away digest (off by default) is built from the history (`Glance`) and asks n
 
 Rules: actors own mutable state (stream supervisor, delivery queue); no singletons or global state; one composition root each in the app and the CLI; logging via `os.Logger` (subsystem `com.jkrumm.ntfy-mac`, categories per area); tests go through module interfaces, not internals.
 
+- `site/` is the website, ntfy-mac.jkrumm.com (Astro, basalt-ui, own lockfile): `make site-check` builds it, `.github/workflows/site.yml` previews a pull request and deploys master; commit it as `chore(site)`, since `feat` and `fix` raise the app's version.
+
 ## Gate
 
 A lead runs `make preflight` (the linters, no build, no test slot) until green, then `make check-fast` (no `xcodebuild`); CI runs `make check`. One suite: `make test FILTER=<regex>`; never bare `swift test` or `build`. What each target runs, where CI runs it and the `FORCE=1` guard: [docs/gate.md](docs/gate.md).

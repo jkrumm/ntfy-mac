@@ -1,0 +1,31 @@
+{
+  "name": "ntfy-mac-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "build": "astro build",
+    "alchemy": "bun --bun node_modules/.bin/alchemy"
+  },
+  "dependencies": {
+    "astro": "7.5.2",
+    "basalt-ui": "3.87.0"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
+    "@effect/platform-bun": "4.2.2",
+    "@effect/platform-node": "4.2.2",
+    "@tailwindcss/vite": "4.3.5",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "4.2.2",
+    "tailwindcss": "4.3.5"
+  },
+  "overrides": {
+    "@effect/sql-d1": "4.2.2",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "htmlparser2": "12.0.0"
+  }
+}
