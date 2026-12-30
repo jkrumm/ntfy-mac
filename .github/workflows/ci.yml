@@ -11,36 +11,33 @@ permissions:
   pull-requests: read # commitlint lists the pull request's commits
 
 jobs:
-  # Which Mac jobs this push or pull request needs (scripts/ci-select.sh). A job-level `if`, not `paths-ignore`: the run
-  # must end with a conclusion. When this job fails, both Mac jobs run.
+  # Which Mac jobs this push or pull request needs (basalt-changed.json). A job-level `if`, not `paths-ignore`: the run
+  # must end with a conclusion. When this job fails, both Mac jobs run. A job is skipped when an earlier run of it
+  # succeeded on the identical tree (the merged pull request), or nothing it reads changed since its last green run.
   select:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # ci-base.sh reads earlier runs and their jobs
+      actions: read # basalt-changed reads earlier runs and their jobs
     outputs:
       check: ${{ steps.select.outputs.check }}
       app: ${{ steps.select.outputs.app }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the base commit has to be there to diff against
+          fetch-depth: 0 # the proven commit has to be there to diff against
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
 
       - name: Select jobs
         id: select
+        shell: bash # pipefail: a failed select fails the job, and both Mac jobs run
         env:
-          EVENT: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [ "$EVENT" = pull_request ]; then
-            base="$(git merge-base "$PR_BASE" "$PR_HEAD" || true)" head="$PR_HEAD"
-          else
-            base="$(bash scripts/ci-base.sh)" head="$GITHUB_SHA"
-          fi
-          bash scripts/ci-select.sh "$base" "$head" | tee -a "$GITHUB_OUTPUT"
+        run: bunx --package basalt-config@2.2.0 basalt-changed select --workflow ci.yml | tee -a "$GITHUB_OUTPUT"
 
   check:
     needs: select
@@ -49,8 +46,13 @@ jobs:
     timeout-minutes: 12 # green runs take 3-6 minutes; a hang is cancelled, not waited out
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
+      APPLE_JOBS: "0" # the runner is this job's alone: no -jobs cap from basalt-apple-slot
     steps:
       - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
@@ -82,8 +84,13 @@ jobs:
     timeout-minutes: 10 # green runs take 2.5-5 minutes
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
+      APPLE_JOBS: "0" # the runner is this job's alone: no -jobs cap from basalt-apple-slot
     steps:
       - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app

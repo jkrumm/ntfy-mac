@@ -1,10 +1,12 @@
 APP := .build/xcode/Build/Products/Release/NtfyMac.app
 SWIFT_FILES := Sources tests App/Sources Package.swift
 TOOLS := scripts/tools.sh
+# Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
+APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment apple-slot-test release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
 
-check: apple-guard check-fragment ci-select-test apple-slot-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment ci-select-test release-notes-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) is CI's job, and `snapshots` is run by hand only: an xcodebuild holds the mini's one Apple slot (the
 # factory's apple class), which iris waits on too. No CI job compiles the snapshot harness (App/Sources/Snapshots,
@@ -18,7 +20,7 @@ apple-guard:
 		exit 1; }
 
 # The lead's tier (project.yaml `checks.fast`): everything `check` runs except the Release xcodebuild (`app`) and the
-# installer test. CI runs those two as well, in the Mac jobs the changed paths call for (scripts/ci-select.sh).
+# installer test. CI runs those two as well, in the Mac jobs the changed paths call for (basalt-changed.json).
 # A tree whose only changes since the merge base are prose nothing reads (scripts/docs-only.sh) has nothing to build:
 # a fresh worktree would spend about two minutes of the test slot compiling it cold. CI=true never skips.
 check-fast:
@@ -29,7 +31,7 @@ check-fast:
 	fi
 
 # The linters come first: they need no build and fail most red runs.
-check-fast-run: preflight check-fragment ci-select-test apple-slot-test release-notes-test toolchain build docs-check test
+check-fast-run: preflight check-fragment ci-select-test release-notes-test toolchain build docs-check test
 
 # The linters of `check-fast` alone, run before taking a test slot (AGENTS.md "Gate").
 preflight: lint-format lint lint-sh
@@ -40,13 +42,9 @@ check-fragment:
 	bash scripts/check-fragment.test.sh
 	bash scripts/check-fragment.sh origin/master
 
-# scripts/ci-select.sh, which picks the Mac jobs CI starts (plain bash and a throwaway repo).
+# basalt-changed.json, which picks the Mac jobs CI starts (needs bun).
 ci-select-test:
 	bash scripts/ci-select.test.sh
-
-# scripts/apple-slot.sh's step names and exit codes, against a stand-in factory (plain bash).
-apple-slot-test:
-	bash scripts/apple-slot.test.sh
 
 # scripts/release-notes.mjs and its title handling, against a throwaway checkout and the pinned changie (node:test).
 release-notes-test:
@@ -117,7 +115,7 @@ docs-check: build
 
 app: apple-guard
 	cd App && "$$(../$(TOOLS) xcodegen)" generate
-	APPLE_SLOT_NAME=ntfy-mac-app-apple scripts/apple-slot.sh scripts/build-app.sh .build/xcode
+	$(APPLE_SLOT) --name ntfy-mac-app-apple scripts/build-app.sh .build/xcode
 	scripts/sign.sh $(APP)
 	test -x $(APP)/Contents/MacOS/ntfy-mac
 	$(APP)/Contents/MacOS/ntfy-mac version
@@ -131,7 +129,7 @@ SNAP_DIR ?= .build/snapshots
 
 snapshots: apple-guard
 	cd App && "$$(../$(TOOLS) xcodegen)" generate
-	APPLE_SLOT_NAME=ntfy-mac-snapshots-apple scripts/apple-slot.sh scripts/build-app.sh .build/xcode-snap \
+	$(APPLE_SLOT) --name ntfy-mac-snapshots-apple scripts/build-app.sh .build/xcode-snap \
 		SWIFT_ACTIVE_COMPILATION_CONDITIONS='$$(inherited) SNAPSHOT_HARNESS'
 	scripts/sign.sh $(SNAP_APP)
 	home=$$(mktemp -d) && trap 'rm -r "$$home"' EXIT && \
