@@ -71,13 +71,15 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
     case history(HistoryScenario)
     case settings(SettingsSection)
     case onboarding(OnboardingModel.Step)
+    /// The Topics section with ten topics.
+    case settingsTenTopics
 
     /// The window this shows; nil for the popover.
     public var window: AppWindow? {
       switch self {
       case .popover: nil
       case .history: .history
-      case .settings: .settings
+      case .settings, .settingsTenTopics: .settings
       case .onboarding: .onboarding
       }
     }
@@ -87,7 +89,7 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
       switch self {
       case .popover: "popover"
       case .history: "history"
-      case .settings: "settings"
+      case .settings, .settingsTenTopics: "settings"
       case .onboarding: "onboarding"
       }
     }
@@ -99,6 +101,7 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
       case .history(let scenario): scenario.rawValue
       case .settings(let section): section.rawValue
       case .onboarding(let step): String(describing: step)
+      case .settingsTenTopics: "tenTopics"
       }
     }
   }
@@ -162,12 +165,14 @@ public enum SnapshotPlan {
     } + defaultOnly.map { SnapshotSpec(.history($0), size: window.defaultSize) }
   }()
 
-  /// Every section at the default and the minimum size.
-  private static let settings = SettingsSection.allCases.flatMap { section in
-    [AppWindow.settings.defaultSize, AppWindow.settings.minimumSize].map {
-      SnapshotSpec(.settings(section), size: $0)
+  /// Every section, and Topics with ten topics, at the default and the minimum size.
+  private static let settings =
+    (SettingsSection.allCases.map(SnapshotSpec.Target.settings) + [.settingsTenTopics])
+    .flatMap { target in
+      [AppWindow.settings.defaultSize, AppWindow.settings.minimumSize].map {
+        SnapshotSpec(target, size: $0)
+      }
     }
-  }
 
   private static let onboarding = OnboardingModel.Step.allCases.map {
     SnapshotSpec(.onboarding($0), size: AppWindow.onboarding.defaultSize)

@@ -33,7 +33,7 @@ extension SettingsModel {
   }
 
   /// What re-alert does with the current settings, for the section's footer. It names which
-  /// priorities re-alert: the same ones that get an Acknowledge button (`AcknowledgePolicy`).
+  /// priorities re-alert: the same ones that get a Done button (`AcknowledgePolicy`).
   public var reAlertSummary: String {
     guard config.reAlert else {
       return "Re-alert is off: every message notifies once, whatever its priority."
@@ -45,9 +45,9 @@ extension SettingsModel {
       : "Messages with priority \(minimum.rawValue) (\(minimum.label)) or higher"
     let every = Self.durationText(seconds: config.reAlertIntervalSeconds)
     let repeats = config.reAlertMaxRepeats == 1 ? "once" : "\(config.reAlertMaxRepeats) times"
-    return "\(scope) notify again every \(every), up to \(repeats), until you acknowledge them. "
-      + "Lower priorities never re-alert, and only these messages have an Acknowledge button "
-      + "in the menu and in History."
+    return "\(scope) notify again every \(every), up to \(repeats), "
+      + "until you press Done in the menu or Acknowledge on the notification or in History. "
+      + "Lower priorities never re-alert, and only these messages have those buttons."
   }
 
   /// `300` is "5 minutes", `90` is "90 seconds".

@@ -6,6 +6,9 @@ public actor InMemoryConfigStore: ConfigStore {
   /// How often the config was read, by `load` or `loadChecked`.
   public private(set) var readCount = 0
 
+  /// How often the config was written, by `save` or `update`.
+  public private(set) var writeCount = 0
+
   public init(_ config: Config = Config()) {
     self.config = config
   }
@@ -25,6 +28,13 @@ public actor InMemoryConfigStore: ConfigStore {
     return config
   }
 
-  public func save(_ config: Config) { self.config = config }
-  public func update(_ change: @Sendable (inout Config) -> Void) { change(&config) }
+  public func save(_ config: Config) {
+    writeCount += 1
+    self.config = config
+  }
+
+  public func update(_ change: @Sendable (inout Config) -> Void) {
+    writeCount += 1
+    change(&config)
+  }
 }

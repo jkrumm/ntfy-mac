@@ -89,9 +89,6 @@ private enum Exposure {
       apply: { await $0.setMeetingMode(.pause) }, verify: { $0.meeting.mode == .pause }),
     .meetingUrgentBypass: Change(
       apply: { await $0.setMeetingUrgentBypass(false) }, verify: { !$0.meeting.urgentBypass }),
-    .presenting: Change(
-      apply: { await $0.setPresenting(true) },
-      verify: { $0.meeting.presentingUntil.map { !PauseWindow.isIndefinite($0) } == true }),
     .summaryEnabled: Change(
       apply: { await $0.setSummaryEnabled(true) }, verify: { $0.summary.enabled }),
     .summaryEndpoint: Change(
@@ -140,6 +137,9 @@ private enum Exposure {
   /// Settable, but the window has no control yet: only `setup --anonymous` writes it.
   private static let onlyInTheCLI: Set<SettingID> = [.anonymous]
 
+  /// Set from the menu bar panel's pause options, not in the window.
+  private static let shownInTheMenuBar: Set<SettingID> = [.presenting]
+
   private func rig(_ scratch: SettingsScratch) throws -> SettingsRig {
     try scratch.write(Exposure.base)
     let rig = SettingsRig(
@@ -163,6 +163,7 @@ private enum Exposure {
     #expect(Set(exposed).count == exposed.count, "a setting appears in two sections")
     let expected = Set(SettingsCatalog.entries.map(\.id))
       .subtracting(Self.shownDifferently).subtracting(Self.onlyInTheCLI)
+      .subtracting(Self.shownInTheMenuBar)
     #expect(Set(exposed) == expected)
     for id in Self.shownDifferently {
       #expect(
@@ -171,6 +172,13 @@ private enum Exposure {
     for id in exposed {
       #expect(SettingsCatalog.entry(id).id == id)
     }
+  }
+
+  @Test func theWindowHasEightSectionsAndOpensAtTheOneUsedLast() {
+    #expect(SettingsSection.allCases.count == 8)
+    #expect(SettingsSection.restored(from: "topics") == .topics)
+    #expect(SettingsSection.restored(from: "actions") == .server)
+    #expect(SettingsSection.restored(from: nil) == .server)
   }
 
   @Test func everyExposedSettingHasAChangeThatIsCheckedBelow() {

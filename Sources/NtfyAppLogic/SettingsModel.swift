@@ -281,7 +281,7 @@ public final class SettingsModel {
     urlText = config.url ?? urlText
   }
 
-  // MARK: Actions safety
+  // MARK: Message buttons
 
   public func setAllowPrivateNetworkActions(_ allow: Bool) async {
     await write { $0.allowPrivateNetworkActions = allow }

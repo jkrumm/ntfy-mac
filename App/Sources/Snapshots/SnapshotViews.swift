@@ -24,6 +24,8 @@
             .overlay(alignment: .topTrailing) { newMessage(for: scenario, world: world) })
       case .settings(let section):
         AnyView(SettingsWindow(model: world.settings, section: section))
+      case .settingsTenTopics:
+        AnyView(SettingsWindow(model: world.settings, section: .topics))
       case .onboarding:
         AnyView(OnboardingWindow(model: world.onboarding))
       }
@@ -48,7 +50,7 @@
     /// Runs once the view is on screen (the windows reset themselves when they appear).
     static func prepare(_ target: SnapshotSpec.Target, world: SnapshotWorld) async {
       switch target {
-      case .popover, .settings:
+      case .popover, .settings, .settingsTenTopics:
         await world.app.refreshPermission()
       case .history(let scenario):
         // The failure sits over the same selection as `selected`.

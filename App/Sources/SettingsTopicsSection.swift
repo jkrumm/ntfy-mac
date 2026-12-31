@@ -2,52 +2,128 @@ import NtfyAppLogic
 import NtfyCore
 import SwiftUI
 
+/// One table line per topic, and below it the field that adds one.
 struct SettingsTopicsSection: View {
   @Bindable var model: SettingsModel
 
   var body: some View {
-    Form {
+    VStack(alignment: .leading, spacing: 0) {
+      table
+      Divider()
+      addTopic
+    }
+    .task { await model.reloadServerTopics() }
+  }
+
+  private var table: some View {
+    Table(model.topicRows) {
+      TableColumn("Topic") { row in
+        VStack(alignment: .leading, spacing: 0) {
+          Text(verbatim: row.name)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .help(row.name)
+          Text(origin(row)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+      }
+      .width(min: 110, ideal: 200)
+      TableColumn("Notify me about") { row in
+        Picker("Notify me about", selection: notify(row)) {
+          ForEach(TopicNotify.allCases, id: \.self) { choice in
+            Text(choice.title).tag(choice)
+          }
+        }
+        .labelsHidden()
+        .help(settingCommandHint(row.settings.mute ? .topicMute : .topicMinPriority))
+      }
+      .width(150)
+      TableColumn("In All") { row in
+        Toggle("In All messages", isOn: inAll(row))
+          .labelsHidden()
+          .disabled(row.settings.mute)
+          .help(
+            row.settings.mute
+              ? "A topic that notifies about nothing stays out of All messages."
+              : settingCommandHint(.topicHideFromAll))
+      }
+      .width(40)
+      TableColumn("Emoji") { row in
+        EmojiField(model: model, row: row)
+      }
+      .width(44)
+      TableColumn("") { row in
+        if row.isLocal {
+          Button {
+            Task { await model.unsubscribe(row.name) }
+          } label: {
+            Label("Remove \(row.name)", systemImage: "minus.circle")
+              .labelStyle(.iconOnly)
+          }
+          .buttonStyle(.borderless)
+          .help(settingCommandHint(.topicUnsubscribe))
+        }
+      }
+      .width(20)
+    }
+    .overlay {
       if model.topicRows.isEmpty {
-        Section {
-          Text("No topics yet. Add one below, or connect a server with subscriptions.")
-            .foregroundStyle(.secondary)
-        }
-      }
-      ForEach(model.topicRows) { row in
-        TopicRowView(model: model, row: row)
-      }
-      Section {
-        HStack {
-          TextField("Topic name", text: $model.newTopicText)
-            .labelsHidden()
-            .autocorrectionDisabled()
-            .onSubmit { Task { await model.addTypedTopic() } }
-          Button("Add") { Task { await model.addTypedTopic() } }
-            .disabled(model.newTopicText.isEmpty)
-        }
-        .help(settingCommandHint(.topicSubscribe))
-      } header: {
-        Text(settingLabel(.topicSubscribe))
-      } footer: {
-        Text(
-          "Topics from your ntfy account are managed in the ntfy web app. "
-            + "Muted topics are still stored in the history but stay out of All messages. A topic "
-            + "hidden from All messages still notifies and keeps its own view."
-        )
+        Text("No topics yet").foregroundStyle(.secondary)
       }
     }
-    .formStyle(.grouped)
-    .task { await model.reloadServerTopics() }
+  }
+
+  private var addTopic: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack {
+        TextField(
+          settingLabel(.topicSubscribe), text: $model.newTopicText, prompt: Text("Topic name")
+        )
+        .labelsHidden()
+        .textFieldStyle(.roundedBorder)
+        .autocorrectionDisabled()
+        .onSubmit { Task { await model.addTypedTopic() } }
+        Button("Add") { Task { await model.addTypedTopic() } }
+          .disabled(model.newTopicText.isEmpty)
+      }
+      .help(settingCommandHint(.topicSubscribe))
+      Text(
+        "Topics from your ntfy account are managed in the ntfy web app. "
+          + "Muted topics are still stored in the history but stay out of All messages. A topic "
+          + "hidden from All messages still notifies and keeps its own view."
+      )
+      .font(.caption)
+      .foregroundStyle(.secondary)
+    }
+    .padding(12)
+  }
+
+  private func notify(_ row: TopicRow) -> Binding<TopicNotify> {
+    Binding(
+      get: { TopicNotify(row.settings) },
+      set: { value in Task { await model.setNotify(value, topic: row.name) } })
+  }
+
+  private func inAll(_ row: TopicRow) -> Binding<Bool> {
+    Binding(
+      get: { !row.settings.isHiddenFromAll },
+      set: { value in Task { await model.setHideFromAll(!value, topic: row.name) } })
+  }
+
+  private func origin(_ row: TopicRow) -> String {
+    switch row.origin {
+    case .server: "on the server"
+    case .local: "added here"
+    case .seen: "seen in the history"
+    }
   }
 }
 
-/// One topic as its own group: the name and where it comes from on top, then its
-/// settings as labelled rows, so labels and controls line up the same way for every topic.
-private struct TopicRowView: View {
+/// The emoji of one topic, written on Return or when the field loses the focus.
+private struct EmojiField: View {
   let model: SettingsModel
   let row: TopicRow
   @State private var emoji: String
-  @FocusState private var emojiFocused: Bool
+  @FocusState private var focused: Bool
 
   init(model: SettingsModel, row: TopicRow) {
     self.model = model
@@ -56,84 +132,21 @@ private struct TopicRowView: View {
   }
 
   var body: some View {
-    Section {
-      Toggle(
-        "Mute",
-        isOn: Binding(
-          get: { row.settings.mute },
-          set: { value in Task { await model.setMute(value, topic: row.name) } })
-      )
-      .help(settingCommandHint(.topicMute))
-      Toggle(
-        "Hide from All messages",
-        isOn: Binding(
-          get: { row.settings.isHiddenFromAll },
-          set: { value in Task { await model.setHideFromAll(value, topic: row.name) } })
-      )
-      .disabled(row.settings.mute)
-      .help(
-        row.settings.mute
-          ? "Muted topics stay out of All messages."
-          : settingCommandHint(.topicHideFromAll))
-      LabeledContent("Minimum priority") {
-        Picker("Minimum priority", selection: priority) {
-          Text("Any").tag(0)
-          ForEach(SettingsModel.priorities.reversed(), id: \.self) { value in
-            Text(SettingsModel.priorityTitle(value)).tag(value)
-          }
-        }
-        .labelsHidden()
-        .fixedSize()
-      }
-      .help(settingCommandHint(.topicMinPriority))
-      LabeledContent("Emoji") {
-        TextField("Emoji", text: $emoji)
-          .labelsHidden()
-          .multilineTextAlignment(.trailing)
-          .frame(width: 72)
-          .focused($emojiFocused)
-          .onSubmit(commitEmoji)
-          .onChange(of: emojiFocused) { if !emojiFocused { commitEmoji() } }
-          // Set from outside: the field follows, so a later commit cannot write the old value back.
-          .onChange(of: row.settings.emoji) { emoji = row.settings.emoji ?? "" }
-      }
+    TextField("Emoji", text: $emoji, prompt: Text(verbatim: "–"))
+      .labelsHidden()
+      .textFieldStyle(.roundedBorder)
+      .multilineTextAlignment(.center)
+      .focused($focused)
+      .onSubmit(commit)
+      .onChange(of: focused) { if !focused { commit() } }
+      // Set from outside: the field follows, so a later commit cannot write the old value back.
+      .onChange(of: row.settings.emoji) { emoji = row.settings.emoji ?? "" }
+      // A table reuses its cells: the field follows the row it now shows.
+      .onChange(of: row.name) { emoji = row.settings.emoji ?? "" }
       .help(settingCommandHint(.topicEmoji))
-    } header: {
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Text(verbatim: row.name)
-          .font(.headline)
-          .lineLimit(1)
-          .truncationMode(.middle)
-          .help(row.name)
-        Text(origin).font(.caption).foregroundStyle(.secondary).fixedSize()
-        Spacer(minLength: 8)
-        if row.isLocal {
-          Button("Remove", role: .destructive) { Task { await model.unsubscribe(row.name) } }
-            .controlSize(.small)
-            .help(settingCommandHint(.topicUnsubscribe))
-        }
-      }
-      .textCase(nil)
-    }
   }
 
-  private var priority: Binding<Int> {
-    Binding(
-      get: { row.settings.minPriority ?? 0 },
-      set: { value in
-        Task { await model.setMinPriority(value == 0 ? nil : value, topic: row.name) }
-      })
-  }
-
-  private var origin: String {
-    switch row.origin {
-    case .server: "on the server"
-    case .local: "added here"
-    case .seen: "seen in the history"
-    }
-  }
-
-  private func commitEmoji() {
+  private func commit() {
     guard emoji != (row.settings.emoji ?? "") else { return }
     Task { await model.setEmoji(emoji, topic: row.name) }
   }

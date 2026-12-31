@@ -126,28 +126,3 @@ struct SettingsQuietHoursSection: View {
     .formStyle(.grouped)
   }
 }
-
-struct SettingsActionsSection: View {
-  let model: SettingsModel
-
-  var body: some View {
-    Form {
-      Section {
-        Toggle(
-          settingLabel(.allowPrivateNetworkActions),
-          isOn: Binding(
-            get: { model.config.allowPrivateNetworkActions },
-            set: { value in Task { await model.setAllowPrivateNetworkActions(value) } })
-        )
-        .help(settingCommandHint(.allowPrivateNetworkActions))
-      } footer: {
-        Text(
-          "A message can carry buttons that send an http request. By default ntfy-mac asks before "
-            + "a button reaches a device on your own network, such as your router. "
-            + "Turn this on only if you trust every topic you subscribe to."
-        )
-      }
-    }
-    .formStyle(.grouped)
-  }
-}

@@ -35,27 +35,16 @@ struct SettingsMeetingsSection: View {
         )
       }
       Section {
-        Toggle(
-          settingLabel(.presenting),
-          isOn: Binding(
-            get: {
-              // Read so the toggle redraws when the app model sees the hour end.
-              _ = model.app.presentingUntil
-              return model.isPresenting
-            },
-            set: { value in Task { await model.setPresenting(value) } })
-        )
-        .help(settingCommandHint(.presenting))
         Button("Open Notification Settings") {
           if let url = NotificationSettingsLink.displaySharingPane { NSWorkspace.shared.open(url) }
         }
       } header: {
-        Text("Presenting")
+        Text("Screen sharing")
       } footer: {
         VStack(alignment: .leading, spacing: 6) {
           Text(
-            "ntfy-mac cannot tell that you share your screen. Switch this on to hold "
-              + "notifications by hand for one hour, whatever the mode above says."
+            "ntfy-mac cannot tell that you share your screen. Choose \u{201C}While I present\u{201D} "
+              + "among the pause options in the menu bar to hold notifications for one hour."
           )
           Text(
             "macOS hides banners by itself while the display is shared or mirrored, unless "
@@ -70,8 +59,8 @@ struct SettingsMeetingsSection: View {
             + "Slack runs a huddle, or when a browser uses the microphone while a camera is on. "
             + "ntfy-mac only learns that audio or a camera is in use. It records nothing, never "
             + "sees what is said or shown, and needs no macOS permission for this. A call muted "
-            + "for more than 45 seconds is no longer detected; \u{201C}I am presenting\u{201D} "
-            + "covers that."
+            + "for more than 45 seconds is no longer detected; \u{201C}While I present\u{201D} "
+            + "in the menu bar covers that."
         )
         .font(.callout).foregroundStyle(.secondary)
       } header: {

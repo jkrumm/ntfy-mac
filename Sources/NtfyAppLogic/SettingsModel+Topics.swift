@@ -1,6 +1,40 @@
 import Foundation
 import NtfyCore
 
+/// What a topic notifies about, as the Topics table offers it. It is one choice over two stored
+/// values, `mute` and `minPriority`.
+public enum TopicNotify: Sendable, Hashable, CaseIterable {
+  case everything, from2, from3, from4, from5, nothing
+
+  /// The lowest priority that notifies; nil without a filter.
+  public var minPriority: Int? {
+    switch self {
+    case .everything, .nothing: nil
+    case .from2: 2
+    case .from3: 3
+    case .from4: 4
+    case .from5: 5
+    }
+  }
+
+  public var title: String {
+    switch self {
+    case .everything: "Everything"
+    case .nothing: "Nothing"
+    case .from2, .from3, .from4, .from5: "Priority \(minPriority ?? 0) and up"
+    }
+  }
+
+  /// A stored minimum of 1 filters nothing, so it reads as everything.
+  public init(_ settings: TopicSettings) {
+    if settings.mute {
+      self = .nothing
+    } else {
+      self = Self.allCases.first { $0.minPriority == settings.minPriority } ?? .everything
+    }
+  }
+}
+
 /// One line of the Topics section.
 public struct TopicRow: Sendable, Hashable, Identifiable {
   public enum Origin: Sendable, Hashable {
@@ -73,6 +107,15 @@ extension SettingsModel {
     }
     await write { $0.extraTopics.removeAll { $0 == topic } }
     return true
+  }
+
+  /// The table's one choice, in one write. Nothing mutes and keeps the filter for later; every
+  /// other choice unmutes and sets the filter.
+  public func setNotify(_ choice: TopicNotify, topic: String) async {
+    await updateTopic(topic) {
+      $0.mute = choice == .nothing
+      if choice != .nothing { $0.minPriority = choice.minPriority }
+    }
   }
 
   public func setMute(_ mute: Bool, topic: String) async {
