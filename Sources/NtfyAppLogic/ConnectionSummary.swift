@@ -75,14 +75,6 @@ public enum ConnectionSummary: Sendable, Hashable {
     }
   }
 
-  /// Messages cannot arrive right now.
-  public var isDisconnected: Bool {
-    switch self {
-    case .retrying, .offline, .needsAttention, .historyUnavailable: true
-    case .notConfigured, .connecting, .connected, .sleeping: false
-    }
-  }
-
   /// The storage error in its own words, which name the cause (disk full, no access, damaged).
   static func reason(forHistory error: NtfyError) -> String {
     guard case .storage(let detail) = error else { return "The history cannot be opened" }

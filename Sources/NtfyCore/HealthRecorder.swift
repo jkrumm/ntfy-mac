@@ -113,9 +113,16 @@ public protocol ProcessUsageReading: Sendable {
   func usage() -> ProcessUsage?
 }
 
+/// The last time the user looked, and the way to note a look.
+public protocol LookRecording: Sendable {
+  func lastLook() async -> Date?
+  /// A look at the menu bar panel (`panel`) or at the History window.
+  func look(panel: Bool) async
+}
+
 /// Writes the health record of one run. It has no timer of its own: the record is saved at the
 /// start and the end of the run, on a change of the connection, on a look and on `tick`.
-public actor HealthRecorder {
+public actor HealthRecorder: LookRecording {
   /// A message stored later than this after the server's time counts as late.
   public static let lateAfter: TimeInterval = 10
   /// A stretch longer than this is a gap.
@@ -278,6 +285,8 @@ public actor HealthRecorder {
     guard runStart != nil else { return }
     write(at: clock.now())
   }
+
+  public func lastLook() -> Date? { record.lastLook }
 
   /// The user looked at the menu bar panel (`panel`) or at the History window.
   public func look(panel: Bool) {

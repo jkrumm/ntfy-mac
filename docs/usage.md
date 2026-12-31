@@ -6,6 +6,20 @@ The first launch of the app opens a short welcome: test the server, allow notifi
 
 Open **Settings** from the menu bar, or launch the app a second time. Changes apply as you make them and are written to the same `config.json` the CLI edits, so the window and the terminal never disagree. The one exception is the server: the URL and token are tested first, and saved only if the server accepts them. The token goes to the Keychain and is never shown again. Every setting in the window has a command; [docs/settings.md](settings.md) is the table.
 
+## The bell in the menu bar
+
+The first sign that applies shows. A number appears only for what is new and open.
+
+| Sign | Meaning |
+|-|-|
+| Warning triangle | Nothing can arrive until you fix something. |
+| Crossed-out Wi-Fi | No connection for 2 minutes. |
+| Crossed-out bell | Notifications are held (paused, presenting or in a meeting). |
+| Bell with a badge | Something of priority 3 or higher arrived since you last looked and is unread. The number counts the new ones still open, up to "9+". |
+| Bell | Nothing new. |
+
+Opening the menu or the History window counts as looking. Muted topics and topics hidden from All messages never show on the bell.
+
 ## Notification sounds
 
 Default sounds per priority:
@@ -88,7 +102,7 @@ ntfy-mac ack --all --topic alerts             # clear what you have handled
 
 **Wait for a human.** `wait` blocks until a message on the topic matches a substring or a `/regex/`, then prints it and exits 0. No match within `--timeout` seconds exits 1 with the error code `timeout`. To ask a question, publish it with `--json` and pass the printed id as `--after`: a reply counts even if it came before `wait` started, and your own question does not. Without `--after` only messages sent after `wait` started count, so pick a pattern your published message does not match. `wait` starts the app, and exits 1 with `not-subscribed` for a topic the app does not follow. `--ack` acknowledges the match through the app.
 
-**See what needs you.** `ntfy-mac glance` groups repeats of one message into open (monitor still down, or unacknowledged priority 4 or 5), recovered, and other arrivals from the last 24 hours; `--since 2h` changes that window. Open groups with nothing in 24 hours are only counted, as "older", and messages held back by topic settings are left out. It works while the app is down, without starting it; `--json` gives the verdict line and groups with message ids for `ntfy-mac ack`.
+**See what needs you.** `ntfy-mac glance` groups repeats of one message into open (monitor still down, or unacknowledged priority 4 or 5), recovered, and other arrivals since your last look at the menu or the History window, else from the last 24 hours; `--since 2h` changes that window. Open groups with nothing in 24 hours are only counted, as "older", and messages held back by topic settings are left out. It works while the app is down, without starting it; `--json` gives the verdict line and groups with message ids for `ntfy-mac ack`.
 
 **Read the history.** `ls`, `search`, `read` and `tail` read the history database directly, so they work while the app is down; they just see nothing new. `tail` always prints NDJSON, oldest first. `read` marks a message read unless you pass `--no-mark`.
 

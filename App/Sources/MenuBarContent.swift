@@ -23,10 +23,10 @@ struct MenuBarContent: View {
     .frame(width: 340)
     .task { coordinator.install(openWindow) }
     .onChange(of: windows.request) { coordinator.fulfil(windows) }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+    .onOwnWindowKey {
       Task {
         await model.refreshPermission()
-        await model.noteOpened()
+        await model.menuOpened()
       }
     }
   }

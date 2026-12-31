@@ -38,7 +38,8 @@ import Testing
     #expect(rig.model.pausedUntil == end)
     #expect(rig.model.recent.map(\.key.id) == ["a"])
 
-    #expect(await rig.eventually { rig.pipeline.clock.sleeperCount > 0 })
+    // The end of the pause, and the glance load the new message asked for.
+    #expect(await rig.eventually { rig.pipeline.clock.sleeperCount == 2 })
     rig.pipeline.clock.advance(by: .seconds(601))
     #expect(await rig.eventually { rig.model.pausedUntil == nil })
     for _ in 0..<3000 { await Task.yield() }

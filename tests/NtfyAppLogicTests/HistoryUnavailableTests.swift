@@ -70,8 +70,9 @@ private struct RunnerRig {
   }
 
   /// Waits for the retry to be armed, then lets `delay` pass and the next open happen.
-  func passRetry(_ delay: Duration, opens: Int) async -> Bool {
-    guard await eventually({ fixture.clock.sleeperCount == 1 }) else { return false }
+  /// `sleepers` is how many timers then wait: the retry and whatever else the test started.
+  func passRetry(_ delay: Duration, opens: Int, sleepers: Int = 1) async -> Bool {
+    guard await eventually({ fixture.clock.sleeperCount == sleepers }) else { return false }
     fixture.clock.advance(by: delay - .seconds(1))
     guard factory.starts.count == opens - 1 else { return false }
     fixture.clock.advance(by: .seconds(1))
@@ -140,7 +141,8 @@ private struct RunnerRig {
     #expect(await eventually { window.unavailableReason == reason })
 
     rig.factory.heal()
-    #expect(await rig.passRetry(.seconds(2), opens: 2))
+    // Beside the retry, the menu bar counts the time without a connection.
+    #expect(await rig.passRetry(.seconds(2), opens: 2, sleepers: 2))
     #expect(await eventually { model.connection == .notConfigured })
     #expect(model.menuBarIcon == .idle)
     #expect(await eventually { window.isAvailable && window.unavailableReason == nil })

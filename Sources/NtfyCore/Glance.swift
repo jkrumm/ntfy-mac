@@ -30,6 +30,14 @@ public struct MessageGroup: Sendable, Hashable {
   public let state: State
 }
 
+extension MessageGroup {
+  /// The one rule for "new", for the verdict and the menu bar: priority 3 or more, with an unread
+  /// message newer than `date`.
+  public func isNews(after date: Date = .distantPast) -> Bool {
+    priority >= .default && messages.contains { !$0.isRead && $0.message.time > date }
+  }
+}
+
 /// What the history says at a moment: what is open, what recovered and what else arrived.
 public struct Glance: Sendable, Hashable {
   public let asOf: Date
@@ -47,9 +55,7 @@ public struct Glance: Sendable, Hashable {
 
   /// Groups of the rest with priority 3 or more and something unread.
   public var newCount: Int {
-    rest.filter { group in
-      group.priority >= .default && group.messages.contains { !$0.isRead }
-    }.count
+    rest.filter { $0.isNews() }.count
   }
 
   public var verdict: String {
@@ -59,7 +65,8 @@ public struct Glance: Sendable, Hashable {
 }
 
 extension Glance {
-  private static let recent: TimeInterval = 24 * 60 * 60
+  /// What counts as recent: the open groups shown, and how far back a first look reaches.
+  public static let recent: TimeInterval = 24 * 60 * 60
   private static let lookback: TimeInterval = 7 * recent
   private static let pageSize = 1000
 

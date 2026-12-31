@@ -1,0 +1,3 @@
+kind: Changed
+body: The menu bar bell shows a number only for new, still open alerts since you last looked, and a clear sign when messages have not arrived for two minutes.
+time: 2026-12-31T04:53:26.721524+01:00
