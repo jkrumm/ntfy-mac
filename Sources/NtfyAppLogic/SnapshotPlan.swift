@@ -160,11 +160,31 @@ extension SnapshotSpec {
   }
 }
 
+/// A picture each release carries as an asset, `<name>-<light|dark>.png`. The names are fixed:
+/// links to `releases/latest/download/` use them.
+public struct ReleaseShot: Sendable {
+  public let name: String
+  public let spec: SnapshotSpec
+
+  public func fileName(_ appearance: SnapshotAppearance) -> String {
+    "\(name)-\(appearance.rawValue).png"
+  }
+}
+
 /// Every image of the UI snapshot set. Adding a surface or a state is one line here.
 public enum SnapshotPlan {
   public static let popoverWidth = 360
 
   public static let specs: [SnapshotSpec] = popovers + histories + settings + onboarding
+
+  /// What `SNAP_SET=release` draws, instead of `specs`. History is drawn with nothing selected.
+  public static let releaseShots = [
+    ReleaseShot(
+      name: "panel", spec: SnapshotSpec(.popover(.open), width: popoverWidth, height: nil)),
+    ReleaseShot(
+      name: "history",
+      spec: SnapshotSpec(.history(.busy), size: AppWindow.history.defaultSize)),
+  ]
 
   private static let popovers = PopoverScenario.allCases.map {
     SnapshotSpec(.popover($0), width: popoverWidth, height: nil)
