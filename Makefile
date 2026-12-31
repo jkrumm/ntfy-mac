@@ -4,15 +4,15 @@ TOOLS := scripts/tools.sh
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots package installer-check docs docs-check install-macbook
+.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test release-due-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
-# `app` (and so `check`) is CI's job, and `snapshots` is run by hand or by a lead that changed a window (AGENTS.md
-# "Gate"): an xcodebuild holds the mini's one Apple slot (the
-# factory's apple class), which iris waits on too. No CI job compiles the snapshot harness (App/Sources/Snapshots,
-# SNAPSHOT_HARNESS): only `FORCE=1 make snapshots` does, a second full build. These targets run when CI=true (GitHub
-# Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the `app` they need. `check` lists the guard
+# `app` (and so `check`) and `snapshots` are CI's job; a lead that changed a window also runs `snapshots` (AGENTS.md
+# "Gate"): an xcodebuild holds the mini's one Apple slot (the factory's apple class), which iris waits on too. A pull
+# request's CI builds the snapshot harness (App/Sources/Snapshots, target NtfyMacSnapshots, Debug), draws it and offers
+# the pictures for download; the Release app is built after the merge (job `warm`). These targets run when CI=true
+# (GitHub Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the `app` they need. `check` lists the guard
 # first, so a refusal costs nothing instead of coming after the whole gate.
 apple-guard:
 	@[ "$(CI)" = true ] || [ "$(FORCE)" = 1 ] || { \
@@ -149,20 +149,22 @@ app: apple-guard
 	test -x $(APP)/Contents/MacOS/ntfy-mac
 	$(APP)/Contents/MacOS/ntfy-mac version
 
-# UI snapshots: a review aid, not a test. A separate build of the app with the SNAPSHOT_HARNESS flag (its own
+# UI snapshots: a review aid, not a test. A second app target with the SNAPSHOT_HARNESS flag (built Debug, its own
 # derived-data path, so the release app never contains the harness) draws every window and the popover offscreen,
 # in light and dark, into SNAP_DIR. Isolated: temp HOME, in-memory fixtures, no real config, Keychain, network,
 # notifications or windows on screen.
-SNAP_APP := .build/xcode-snap/Build/Products/Release/NtfyMac.app
+SNAP_APP := .build/xcode-snap/Build/Products/Debug/NtfyMacSnapshots.app
 SNAP_DIR ?= .build/snapshots
 
-snapshots: apple-guard
+snapshots-build: apple-guard
 	cd App && "$$(../$(TOOLS) xcodegen)" generate
-	$(APPLE_SLOT) --name ntfy-mac-snapshots-apple scripts/build-app.sh .build/xcode-snap \
-		SWIFT_ACTIVE_COMPILATION_CONDITIONS='$$(inherited) SNAPSHOT_HARNESS'
+	APP_SCHEME=NtfyMacSnapshots APP_CONFIGURATION=Debug \
+		$(APPLE_SLOT) --name ntfy-mac-snapshots-apple scripts/build-app.sh .build/xcode-snap
 	scripts/sign.sh $(SNAP_APP)
+
+snapshots: snapshots-build
 	home=$$(mktemp -d) && trap 'rm -r "$$home"' EXIT && \
-		HOME="$$home" CFFIXED_USER_HOME="$$home" $(SNAP_APP)/Contents/MacOS/NtfyMac --ui-snapshot "$(SNAP_DIR)"
+		HOME="$$home" CFFIXED_USER_HOME="$$home" $(SNAP_APP)/Contents/MacOS/NtfyMacSnapshots --ui-snapshot "$(SNAP_DIR)"
 
 # Checks an app's signature: make verify-signature [APP=path] [MODE=--developer-id|--release].
 verify-signature:
