@@ -105,35 +105,43 @@
         await model.acknowledge(MessageKey(topic: "alerts", id: "al-2"))
         model.show(.open)
         await model.refresh()
-      case .all, .busy, .empty, .unavailable, .actionFailed, .senderActions:
+      case .all, .empty, .unavailable, .actionFailed, .senderActions:
         break
       case .filtered:
         model.minPriority = .high
         model.dateFilter = .week
         model.unreadOnly = true
         await model.refresh()
-      case .long:
-        model.selectedTopic = "home"
-        await model.select(MessageKey(topic: "home", id: "ho-4"))
+      // `busy` picks an older member of the burst: its row stays highlighted, the pane lists times.
+      case .long, .busy:
+        let long = scenario == .long
+        let key = MessageKey(topic: long ? "home" : "builds", id: long ? "ho-4" : "bld-20")
+        model.selectedTopic = long ? key.topic : nil
+        await model.select(key)
       case .noMatch:
         model.minPriority = .max
         model.dateFilter = .today
         model.unreadOnly = true
         model.selectedTopic = "home"
         await model.refresh()
-      case .newMessage:
-        model.selectedTopic = "ci"
-        model.openComposer()
-        model.draft = "Deploy finished, please check the staging build"
-      case .sending, .failed:
-        model.selectedTopic = "ci"
-        model.openComposer()
-        model.composerPriority = .high
-        model.draft = "Deploy finished, please check the staging build"
-        // The sending state never ends (the publisher hangs), so the send is not awaited.
-        Task { await model.send() }
-        try? await Task.sleep(for: .milliseconds(300))
+      case .newMessage, .sending, .failed:
+        await compose(scenario, model: model)
       }
+    }
+
+    /// The New message popover with a draft, and for `sending` and `failed` a send under way.
+    private static func compose(_ scenario: HistoryScenario, model: HistoryModel) async {
+      model.selectedTopic = "ci"
+      model.openComposer()
+      if scenario == .newMessage {
+        model.draft = "Deploy finished, please check the staging build"
+        return
+      }
+      model.composerPriority = .high
+      model.draft = "Deploy finished, please check the staging build"
+      // The sending state never ends (the publisher hangs), so the send is not awaited.
+      Task { await model.send() }
+      try? await Task.sleep(for: .milliseconds(300))
     }
 
     /// One action done and one that never answers, so its button stays running.

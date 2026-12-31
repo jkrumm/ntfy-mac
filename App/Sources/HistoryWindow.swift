@@ -9,7 +9,7 @@ import SwiftUI
 struct HistoryWindow: View {
   @Bindable var model: HistoryModel
   let windows: WindowRouter
-  @State private var deleting: MessageKey?
+  @State private var deleting: HistoryDeletion?
   @State private var quickLook: URL?
   @State private var notice: String?
 
@@ -36,12 +36,12 @@ struct HistoryWindow: View {
     .fileQuickLook($quickLook)
     .environment(\.openURL, OpenURLAction(handler: Self.open))
     .confirmationDialog(
-      "Delete this message?",
+      deleting?.question ?? "",
       isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
       titleVisibility: .visible
     ) {
       Button("Delete", role: .destructive) {
-        if let key = deleting { Task { await model.delete(key) } }
+        if let deletion = deleting { Task { await model.delete(deletion) } }
         deleting = nil
       }
     } message: {
@@ -82,9 +82,9 @@ struct HistoryWindow: View {
         } actions: {
           Button("Try Again") { model.setSelection(model.selection) }
         }
-      } else if let shown = model.detail {
+      } else if let shown = model.detail, let group = model.shownGroup {
         HistoryDetail(
-          model: model, detail: shown, quickLook: $quickLook, deleting: $deleting,
+          model: model, detail: shown, group: group, quickLook: $quickLook, deleting: $deleting,
           report: { notice = $0 }
         )
         .id(shown.key)

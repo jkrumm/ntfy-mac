@@ -65,7 +65,7 @@ Everything the History window does to a message has a command, except running a 
 
 | Action in the window | Command | Example | Notes |
 |-|-|-|-|
-| Acknowledge | `ntfy-mac ack` | `ntfy-mac ack alerts m1` | `--all` acknowledges everything that waits for it (Clear in Open), `--all --topic <topic>` a whole topic. |
+| Done | `ntfy-mac ack` | `ntfy-mac ack alerts m1` | `--all` acknowledges everything that waits for it (Clear in Open), `--all --topic <topic>` a whole topic. |
 | Mark read | `ntfy-mac read` | `ntfy-mac read alerts m1 --json` | Reading a message marks it read; `--no-mark` leaves it. Mark unread and mark all read have no command; `ack --all --topic <topic>` also marks a topic read, and acknowledges it. |
 | Remind me | `ntfy-mac remind` | `ntfy-mac remind alerts m1 --in 1h` | The window offers 15 minutes, 1 hour and tomorrow 08:00; `--until` takes any time. |
 | Delete | `ntfy-mac delete` | `ntfy-mac delete alerts m1` | `--topic <topic> --all` deletes every message of a topic. |

@@ -1,29 +1,31 @@
 import NtfyAppLogic
 import SwiftUI
 
-/// The selected message in full: header, actions, body, link, tags, attachment and the sender's
-/// own actions.
+/// The selected message in full: title, its group's times, the group's actions, the text with the
+/// link and the sender's own buttons right under it, tags and attachment.
 struct HistoryDetail: View {
   let model: HistoryModel
   let detail: MessageDetail
+  let group: HistoryRow
   @Binding var quickLook: URL?
-  @Binding var deleting: MessageKey?
+  @Binding var deleting: HistoryDeletion?
   let report: (String) -> Void
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
         header
-        HistoryDetailActions(model: model, detail: detail, deleting: $deleting)
+        HistoryDetailActions(
+          model: model, detail: detail, group: group, deleting: $deleting)
         Divider()
         bodyText
-        if let url = detail.clickURL { link(url) }
+          .frame(maxWidth: 640, alignment: .leading)
+        if detail.clickURL != nil || !detail.actions.isEmpty { buttons }
         if !detail.tagLabels.isEmpty { tags }
         if let file = detail.attachment {
           AttachmentPreview(
             model: model, key: detail.key, file: file, quickLook: $quickLook, report: report)
         }
-        if !detail.actions.isEmpty { senderActions }
       }
       .padding(16)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,15 +37,13 @@ struct HistoryDetail: View {
       Text(verbatim: detail.title)
         .font(.title3.bold())
         .textSelection(.enabled)
-      HistoryFlowLayout(spacing: 10) {
-        Label(detail.key.topic, systemImage: "number")
-        Label {
-          Text("\(detail.priority.name) priority")
-        } icon: {
-          Image(systemName: detail.priority.symbol ?? "minus")
-        }
-        .foregroundStyle(detail.priority.tint)
-        Text(detail.time.formatted(date: .abbreviated, time: .standard))
+      HistoryFlowLayout(spacing: 6) {
+        Text(verbatim: "\(detail.key.topic),")
+        let priority = detail.priority.name.lowercased()
+        Text(verbatim: group.count > 1 ? "\(priority)," : priority)
+          .foregroundStyle(detail.priority.tint)
+        if group.count > 1 { Text(verbatim: "\(group.count) times:") }
+        ForEach(group.messages.reversed()) { message in time(of: message) }
         if let remindAt = detail.remindAt {
           Label(
             "Reminder \(remindAt.formatted(date: .abbreviated, time: .shortened))",
@@ -55,6 +55,26 @@ struct HistoryDetail: View {
     }
   }
 
+  /// A time of the group, which selects that message; the shown one stands out. The date is named
+  /// where the group spans more than one day.
+  private func time(of message: MessageRow) -> some View {
+    let shown = message.key == detail.key
+    let oneDay = group.messages.allSatisfy {
+      Calendar.current.isDate($0.time, inSameDayAs: detail.time)
+    }
+    return Button {
+      model.setSelection(message.key)
+    } label: {
+      Text(message.time.formatted(date: oneDay ? .omitted : .abbreviated, time: .shortened))
+        .fontWeight(shown ? .semibold : .regular)
+        .underline(shown && group.messages.count > 1)
+        .monospacedDigit()
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(shown ? .primary : .secondary)
+    .accessibilityAddTraits(shown ? .isSelected : [])
+  }
+
   @ViewBuilder private var bodyText: some View {
     if detail.body.isEmpty {
       EmptyView()
@@ -63,16 +83,6 @@ struct HistoryDetail: View {
     } else {
       Text(verbatim: detail.body).textSelection(.enabled)
     }
-  }
-
-  private func link(_ url: URL) -> some View {
-    Button {
-      Task { _ = await model.open(url) }
-    } label: {
-      Label(url.absoluteString, systemImage: "link").lineLimit(1).truncationMode(.middle)
-    }
-    .buttonStyle(.link)
-    .help("Open \(url.absoluteString)")
   }
 
   private var tags: some View {
@@ -87,13 +97,26 @@ struct HistoryDetail: View {
     }
   }
 
-  /// The sender's buttons. None is a default button: a key press alone never runs one.
-  private var senderActions: some View {
+  /// The link and the sender's buttons. None is a default button: a key press alone never runs one.
+  private var buttons: some View {
     HistoryFlowLayout(spacing: 6) {
+      if let url = detail.clickURL { link(url) }
       ForEach(detail.actions) { action in
         senderAction(action, state: state(of: action))
       }
     }
+  }
+
+  private func link(_ url: URL) -> some View {
+    Button {
+      Task { _ = await model.open(url) }
+    } label: {
+      Label(url.host().map { "Open \($0)" } ?? "Open Link", systemImage: "link")
+        .lineLimit(1)
+    }
+    .buttonStyle(.bordered)
+    .controlSize(.small)
+    .help("Open \(url.absoluteString)")
   }
 
   private func state(of action: MessageDetail.Action) -> SenderActionState? {

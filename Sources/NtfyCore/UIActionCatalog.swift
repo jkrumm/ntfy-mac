@@ -23,7 +23,7 @@ public struct UIActionEntry: Sendable, Hashable {
 public enum UIActionCatalog {
   public static let entries: [UIActionEntry] = [
     UIActionEntry(
-      id: .acknowledge, label: "Acknowledge", command: "ack", example: "ntfy-mac ack alerts m1",
+      id: .acknowledge, label: "Done", command: "ack", example: "ntfy-mac ack alerts m1",
       note:
         "`--all` acknowledges everything that waits for it (Clear in Open), "
         + "`--all --topic <topic>` a whole topic."),
