@@ -75,6 +75,10 @@ ntfy-mac ask "Deploy v2?" --option Now --option Tonight --option No
 
 Point your agent to [llms.txt](llms.txt). `ntfy-mac schema` lists the commands and `ntfy-mac schema <command> --json` describes one. [Usage](docs/usage.md) covers the JSON contract, exit codes and waiting in detail.
 
+## Shortcuts and Spotlight
+
+Pause, resume and clear alerts, or send a message, from the Shortcuts app, Spotlight or a launcher. [Usage](docs/usage.md#shortcuts-spotlight-and-launchers) lists the four actions.
+
 ## Documentation
 
 - [Usage](docs/usage.md): sounds, local notifications, agents

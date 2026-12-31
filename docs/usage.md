@@ -41,6 +41,17 @@ The menu bar panel says whether something needs you, and you settle it there wit
 
 The panel's bell button holds notifications for an hour, until 8:00, until you resume, or an hour while presenting. Other lengths: `ntfy-mac pause --for 30m`.
 
+## Shortcuts, Spotlight and launchers
+
+ntfy-mac offers four actions, with no setup, to the Shortcuts app, Spotlight and launchers that run shortcuts. None opens a window, and the app starts in the background if it is not running.
+
+| Action | What it does |
+|-|-|
+| Pause Alerts | Holds notifications for 30 minutes, 1 hour (default), until 08:00 or until resumed. |
+| Resume Alerts | Ends a pause. |
+| Clear Alerts | Like the panel's Clear, marks alerts read and stops their repeats. Name a topic to clear only that one. |
+| Send Message | Publishes text with a priority to a topic on your server, without asking first. |
+
 ## Notification sounds
 
 Default sounds per priority:

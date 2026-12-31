@@ -14,7 +14,20 @@ extension AppModel {
   /// came after the glance was read stays.
   public func clear() async {
     guard let glance else { return }
-    await settle(glance.open + glance.older + glance.recovered + glance.rest)
+    await settle(Self.groups(of: glance))
+  }
+
+  /// `clear` on a glance read now, for a caller that has no panel open; `topic` narrows it to one
+  /// topic. Returns how many messages it acknowledged.
+  func clearShown(topic: String?) async throws(NtfyError) -> Int {
+    guard let glance = try await glanceNow(including: topic) else { throw ActionFailure.noHistory }
+    var groups = Self.groups(of: glance)
+    if let topic { groups = groups.filter { $0.topic == topic } }
+    return try await acknowledge(groups)
+  }
+
+  private static func groups(of glance: Glance) -> [MessageGroup] {
+    glance.open + glance.older + glance.recovered + glance.rest
   }
 
   /// Marks the group's messages read. Reading is not Done: an open group stays open.
@@ -28,24 +41,55 @@ extension AppModel {
   }
 
   private func settle(_ groups: [MessageGroup]) async {
-    await record("Not done") { handles throws(NtfyError) in
+    do throws(NtfyError) {
+      _ = try await acknowledge(groups)
+    } catch {
+      noteFailure("Not done", error)
+    }
+  }
+
+  private func acknowledge(_ groups: [MessageGroup]) async throws(NtfyError) -> Int {
+    guard let handles else { throw ActionFailure.noHistory }
+    var count = 0
+    do throws(NtfyError) {
       for entry in groups.flatMap(\.messages) where !entry.isAcknowledged {
         try await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
+        count += 1
       }
+    } catch {
+      await refresh()
+      await loadGlance()
+      throw error
     }
+    actionFailure = nil
+    await refresh()
     await loadGlance()
+    return count
   }
 
   /// Holds notifications back until the choice's end. Messages still arrive and are stored.
   public func pause(_ choice: PauseChoice) async {
     let until = choice.end(from: clock.now(), calendar: calendar)
-    _ = await store(pausedUntil: until, failure: "Not paused")
+    do throws(NtfyError) {
+      try await savePause(until: until)
+    } catch {
+      noteFailure("Not paused", error)
+    }
   }
 
   /// Ends a pause and shows what was held back, as far as quiet hours and meetings allow: the same
   /// recheck a `ntfy-mac resume` causes through the config watcher.
   public func resume() async {
-    guard await store(pausedUntil: nil, failure: "Not resumed") else { return }
+    do throws(NtfyError) {
+      try await endPause()
+    } catch {
+      noteFailure("Not resumed", error)
+    }
+  }
+
+  /// `resume` for a caller that reports the failure itself.
+  func endPause() async throws(NtfyError) {
+    try await savePause(until: nil)
     await handles?.delivery.recheckHold()
   }
 
@@ -67,17 +111,15 @@ extension AppModel {
     await handles?.supervisor?.restart()
   }
 
-  private func store(pausedUntil until: Date?, failure: String) async -> Bool {
-    var stored = false
+  func savePause(until: Date?) async throws(NtfyError) {
     do throws(NtfyError) {
       try await config.update { $0.pausedUntil = until }
-      actionFailure = nil
-      stored = true
     } catch {
-      noteFailure(failure, error)
+      await refresh()
+      throw error
     }
+    actionFailure = nil
     await refresh()
-    return stored
   }
 
   /// Runs a write: its success drops the line about the last failed one.

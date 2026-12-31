@@ -308,20 +308,28 @@ extension AppModel {
   }
 
   private func readGlance() async {
-    guard let inbox = handles?.inbox else { return }
+    do throws(NtfyError) {
+      if let next = try await glanceNow() { glance = next }
+    } catch {
+      log("glance not read: \(error)")
+    }
+  }
+
+  /// The glance as the history has it now, nil without a history. A topic named in `including`
+  /// is in it although it is hidden from "All messages".
+  func glanceNow(including: String? = nil) async throws(NtfyError) -> Glance? {
+    guard let inbox = handles?.inbox else { return nil }
     var config = await readConfig()
     // Hidden from "All messages" is left out of the menu bar as a muted topic is.
-    for topic in config.hiddenFromAll { config.updateTopic(topic) { $0.mute = true } }
+    for topic in config.hiddenFromAll where topic != including {
+      config.updateTopic(topic) { $0.mute = true }
+    }
     let now = clock.now()
     let looked = await lastLook()
     lookedAt = lookedAt ?? looked
     let since = glanceSince ?? looked ?? now.addingTimeInterval(-Glance.recent)
     lastGap = await looks?.lastGap()
-    do throws(NtfyError) {
-      glance = try await Glance.load(inbox, config: config, since: since, now: now)
-    } catch {
-      log("glance not read: \(error)")
-    }
+    return try await Glance.load(inbox, config: config, since: since, now: now)
   }
 
   private func lastLook() async -> Date? {
