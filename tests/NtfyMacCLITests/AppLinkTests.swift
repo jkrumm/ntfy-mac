@@ -71,7 +71,7 @@ extension FakeClock {
 
 @Suite struct AppLinkTests {
   private let socket = URL(
-    fileURLWithPath: "/tmp/ntfylink-\(UUID().uuidString.prefix(8))/app.sock")
+    fileURLWithPath: "\(socketRoot)/ntfylink-\(UUID().uuidString.prefix(8))/app.sock")
   private let app = URL(fileURLWithPath: "/tmp/NtfyMac.app")
   private let ping = Request(id: "1", command: .ping)
 
