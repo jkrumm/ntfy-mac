@@ -170,6 +170,10 @@ private struct Rig {
       calendar: rig.utc)
     await rig.earlierRun()
     rig.pass(minutes: 120)
+    // Away long enough for a digest to be due, and over before the connection: a longer wait after
+    // it would let the notice's own countdown end first.
+    await digest.process(.screenLocked)
+    rig.pass(minutes: 20)
     for id in ["a", "b", "c"] {
       let message = rig.message(id)
       _ = try? await history.append(message)
@@ -177,9 +181,6 @@ private struct Rig {
     }
     await rig.status(await rig.run(), .connected)
     rig.pass(minutes: 0.5)
-    // The first look comes long enough after the launch for a digest to be due.
-    await digest.process(.screenLocked)
-    rig.clock.advance(by: .seconds(20 * 60))
     await digest.process(.screenUnlocked)
     let lines = await rig.poster.digests.first?.body.split(separator: "\n") ?? []
     #expect(lines.first?.hasPrefix("ntfy-mac was not receiving for 2 hours,") == true)
