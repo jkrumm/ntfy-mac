@@ -53,7 +53,7 @@ public struct AwayDigest: Sendable, Hashable {
     if glance.open.count > maxListed { lines.append("+\(glance.open.count - maxListed) more") }
     if !glance.older.isEmpty { lines.append("\(glance.older.count) older open") }
     lines += glance.recovered.prefix(maxListed).map {
-      "Recovered: \($0.title), down \(length($0.outageLength))"
+      "Recovered: \($0.title), down \(OutageDuration.text($0.outageLength))"
     }
 
     let largest = glance.rest.sorted {
@@ -70,14 +70,6 @@ public struct AwayDigest: Sendable, Hashable {
     return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
   }
 
-  private static func length(_ seconds: TimeInterval) -> String {
-    let minutes = Int(seconds) / 60
-    if minutes < 1 { return "under 1 min" }
-    if minutes < 60 { return "\(minutes) min" }
-    let (hours, rest) = (minutes / 60, minutes % 60)
-    if hours < 24 { return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min" }
-    return hours % 24 == 0 ? "\(hours / 24) d" : "\(hours / 24) d \(hours % 24) h"
-  }
 }
 
 extension AwayDigest {
@@ -155,5 +147,18 @@ public struct DigestBuilder: Sendable {
     return AwayDigest(
       count: count, glance: Glance.make(messages, config: config, since: since, now: now),
       calendar: calendar)
+  }
+}
+
+/// How long an outage lasted, as History, the panel and the digest write it: "11 min", "1 h 30 min",
+/// "2 d 3 h"; "under 1 min" below that.
+public enum OutageDuration {
+  public static func text(_ seconds: TimeInterval) -> String {
+    let minutes = Int(max(seconds, 0) / 60)
+    if minutes < 1 { return "under 1 min" }
+    if minutes < 60 { return "\(minutes) min" }
+    let (hours, rest) = (minutes / 60, minutes % 60)
+    if hours < 24 { return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min" }
+    return hours % 24 == 0 ? "\(hours / 24) d" : "\(hours / 24) d \(hours % 24) h"
   }
 }

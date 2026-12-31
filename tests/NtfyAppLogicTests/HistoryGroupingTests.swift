@@ -67,6 +67,14 @@ import Testing
     #expect(row?.outageText(now: rig.pipeline.clock.now()) == "recovered, 11 min")
   }
 
+  @Test func anUpWhoseDownIsHiddenClaimsNoLength() async {
+    let rig = HistoryModelRig()
+    await monitor(rig, "up", "Up", age: 60)
+    await rig.start()
+    let now = rig.pipeline.clock.now()
+    #expect(rig.model.groups.map { $0.outageText(now: now) } == [nil])
+  }
+
   @Test func anOutageThatLastsSaysSinceWhen() async {
     let rig = HistoryModelRig()
     await monitor(rig, "first", "Down", age: 24 * 60)

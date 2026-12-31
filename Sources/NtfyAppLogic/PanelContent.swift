@@ -106,7 +106,7 @@ public struct PanelContent: Sendable, Hashable {
     return PanelLine(
       kind: .recovered,
       text: "\(groups.count) recovered, \(groups.count > 1 ? "longest" : "after") "
-        + PanelText.duration(longest))
+        + OutageDuration.text(longest))
   }
 
   /// "ci 5 · home 2": messages by topic, the busiest first.

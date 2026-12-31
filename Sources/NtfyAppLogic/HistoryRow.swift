@@ -32,8 +32,8 @@ public struct HistoryRow: Sendable, Hashable, Identifiable {
 
   /// "recovered, 11 min" or "down for 24 min"; nil for what is no outage.
   public func outageText(now: Date) -> String? {
-    if let recoveredAfter { return "recovered, \(Self.span(recoveredAfter))" }
-    return downSince.map { "down for \(Self.span(now.timeIntervalSince($0)))" }
+    if let recoveredAfter { return "recovered, \(OutageDuration.text(recoveredAfter))" }
+    return downSince.map { "down for \(OutageDuration.text(now.timeIntervalSince($0)))" }
   }
 
   /// The groups of these messages, newest first.
@@ -56,14 +56,5 @@ public struct HistoryRow: Sendable, Hashable, Identifiable {
     isOpen = group.state == .open
     downSince = narrowed ? nil : group.downSince
     recoveredAfter = group.state == .recovered ? group.outageLength : nil
-  }
-
-  private static func span(_ seconds: TimeInterval) -> String {
-    let minutes = Int(seconds / 60)
-    if minutes < 1 { return "under 1 min" }
-    if minutes < 60 { return "\(minutes) min" }
-    let (hours, rest) = (minutes / 60, minutes % 60)
-    if hours < 24 { return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min" }
-    return hours % 24 == 0 ? "\(hours / 24) d" : "\(hours / 24) d \(hours % 24) h"
   }
 }
