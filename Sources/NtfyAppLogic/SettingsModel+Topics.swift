@@ -77,16 +77,16 @@ extension SettingsModel {
   /// Mirrors `ntfy-mac subscribe <topic>`: adds a local topic unless it is already one.
   @discardableResult
   public func subscribe(_ topic: String) async -> Bool {
-    let name = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard TopicResolver.isValid(name) else {
-      refuse("Invalid topic name \u{201C}\(name)\u{201D}: use 1-64 letters, digits, - or _.")
+    guard let name = TopicResolver.typedName(topic) else {
+      let typed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+      refuse("Invalid topic name \u{201C}\(typed)\u{201D}: use 1-64 letters, digits, - or _.")
       return false
     }
     guard !config.extraTopics.contains(name) else {
       refuse("Topic \u{201C}\(name)\u{201D} is already subscribed.")
       return false
     }
-    await write { if !$0.extraTopics.contains(name) { $0.extraTopics.append(name) } }
+    await write { $0.addExtraTopic(name) }
     return true
   }
 

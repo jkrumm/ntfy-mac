@@ -1,3 +1,5 @@
+import Foundation
+
 /// Which topics to subscribe to: the account's own, plus extras, unless an override replaces both.
 public struct TopicSelection: Sendable, Hashable {
   /// When set, exactly these topics and no discovery.
@@ -41,6 +43,12 @@ public enum TopicResolver {
     return ResolvedTopics(topics: topics, invalid: invalid, overflow: overflow)
   }
 
+  /// What the user typed as a topic name: trimmed, nil when it is no topic name.
+  public static func typedName(_ text: String) -> String? {
+    let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    return isValid(name) ? name : nil
+  }
+
   /// Letters, digits, `_` and `-`, 1 to 64 characters (docs.ntfy.sh/publish).
   public static func isValid(_ name: String) -> Bool {
     (1...64).contains(name.utf8.count)
@@ -50,5 +58,12 @@ public enum TopicResolver {
           || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
           || byte == UInt8(ascii: "-") || byte == UInt8(ascii: "_")
       }
+  }
+}
+
+extension Config {
+  /// Adds a local topic unless it is already one.
+  public mutating func addExtraTopic(_ name: String) {
+    if !extraTopics.contains(name) { extraTopics.append(name) }
   }
 }

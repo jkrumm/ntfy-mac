@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The Settings window's model; the window starts and stops it.
   let settingsModel: SettingsModel
   let onboardingModel: OnboardingModel
+  private let welcome: WelcomeLaunch
   let coordinator: WindowCoordinator
   let updater: SparkleUpdater
   private let config: any ConfigStore
@@ -72,13 +73,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         environment: ConfigEnvironment(ProcessInfo.processInfo.environment)),
       app: model, permission: permissionFlow(), windows: windows,
       log: { Log.logger(.interface).info("\($0, privacy: .private)") })
-    onboardingModel = OnboardingModel(
-      config: services.config, secrets: secrets, tester: tester, loginItem: loginItem,
-      permission: permissionFlow())
-    let onboarding = onboarding
-    coordinator = WindowCoordinator { window in
-      if window == .onboarding { onboarding.dismiss() }
-    }
+    let onboardingModel = AppDelegate.onboardingModel(
+      controller: controller, services: services, secrets: secrets, tester: tester,
+      loginItem: loginItem)
+    self.onboardingModel = onboardingModel
+    welcome = AppDelegate.welcomeLaunch(
+      permission: permissionFlow(), model: onboardingModel, windows: windows)
+    coordinator = AppDelegate.windowCoordinator(
+      onboarding: onboarding, model: onboardingModel, welcome: welcome)
     super.init()
     registerIntentActions()
   }
@@ -97,6 +99,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       clock: services.clock, configChanges: { ConfigWatcher().changes() },
       looks: services.health,
       log: { Log.logger(.interface).info("\($0, privacy: .private)") })
+  }
+
+  private static func onboardingModel(
+    controller: AppController, services: AppServices, secrets: any SecretStore,
+    tester: any ServerTesting, loginItem: any LoginItemControlling
+  ) -> OnboardingModel {
+    OnboardingModel(
+      OnboardingModel.Dependencies(
+        config: services.config, secrets: secrets, tester: tester, loginItem: loginItem,
+        source: controller, publisher: ConfiguredPublisherProvider.live(), clock: services.clock,
+        environment: ConfigEnvironment(ProcessInfo.processInfo.environment)),
+      permission: permissionFlow(controller: controller, services: services))
+  }
+
+  private static func welcomeLaunch(
+    permission: NotificationPermissionFlow, model: OnboardingModel, windows: WindowRouter
+  ) -> WelcomeLaunch {
+    WelcomeLaunch(permission: permission) {
+      model.isFirstWelcome = true
+      windows.showOnboarding()
+    }
+  }
+
+  /// Closing the welcome dismisses it for good and lets the permission prompt show.
+  private static func windowCoordinator(
+    onboarding: OnboardingState, model: OnboardingModel, welcome: WelcomeLaunch
+  ) -> WindowCoordinator {
+    WindowCoordinator { window in
+      guard window == .onboarding else { return }
+      onboarding.dismiss()
+      model.isFirstWelcome = false
+      Task { await welcome.welcomeClosed() }
+    }
   }
 
   private static func permissionFlow(
@@ -138,16 +173,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     Task {
       await controller.start()
-      await welcomeIfFirstLaunch()
+      // A first launch without a server opens the welcome window, once.
+      await welcome.launched(
+        dismissed: onboarding.isDismissed, pipeline: await controller.current())
     }
-  }
-
-  /// A first launch without a server opens the welcome window, once.
-  private func welcomeIfFirstLaunch() async {
-    guard !onboarding.isDismissed, let pipeline = await controller.current(),
-      pipeline.supervisor == nil
-    else { return }
-    windows.showOnboarding()
   }
 
   /// A second `open` of the running app, or a Dock icon click, arrives as a reopen: front the

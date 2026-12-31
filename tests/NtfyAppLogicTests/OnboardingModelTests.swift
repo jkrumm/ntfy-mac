@@ -33,20 +33,23 @@ private struct OnboardingRig {
       permissions: permissions, opener: opener, quitGuard: quitGuard, source: source,
       clock: pipeline.clock)
     model = OnboardingModel(
-      config: config, secrets: secrets, tester: tester, loginItem: loginItem, permission: flow)
+      OnboardingModel.Dependencies(
+        config: config, secrets: secrets, tester: tester, loginItem: loginItem, source: source,
+        publisher: StubPublisherProvider(resolution: .notConfigured), clock: pipeline.clock),
+      permission: flow)
   }
 }
 
 @MainActor @Suite struct OnboardingModelTests {
-  @Test func theServerStepSavesOnSuccessAndOnlyThenContinues() async {
+  @Test func aTokenSignInSavesOnSuccessAndMovesOn() async {
     let rig = OnboardingRig(test: .ok(topics: ["alerts", "ops"]))
-    #expect(!rig.model.canTest)
+    #expect(!rig.model.canConnect)
     rig.model.urlText = "ntfy.example.com"
     rig.model.tokenText = "tk_x"
-    #expect(rig.model.canTest && !rig.model.canContinue)
-    await rig.model.testConnection()
-    #expect(rig.model.serverTest == .finished(.ok(topics: ["alerts", "ops"])))
-    #expect(rig.model.serverTest.isSaved && rig.model.canContinue)
+    #expect(rig.model.canConnect)
+    await rig.model.connect()
+    #expect(rig.model.step == .see)
+    #expect(rig.model.topics == ["alerts", "ops"])
     #expect(await rig.config.load().url == "https://ntfy.example.com")
     #expect(await rig.config.load().token == nil)
     #expect(await rig.secrets.token() == "tk_x")
@@ -60,38 +63,11 @@ private struct OnboardingRig {
     let rig = OnboardingRig(test: result)
     rig.model.urlText = "https://ntfy.example.com"
     rig.model.tokenText = "tk_x"
-    await rig.model.testConnection()
+    await rig.model.connect()
     #expect(rig.model.serverTest == .finished(result))
-    #expect(!rig.model.canContinue)
+    #expect(rig.model.step == .connect)
     #expect(await rig.config.load().url == nil)
     #expect(await rig.secrets.token() == nil)
-    rig.model.next()
-    #expect(rig.model.step == .notifications, "Skip is next() without a saved server")
-  }
-
-  @Test func stepsMoveForwardAndBackWithinTheirBounds() {
-    let model = OnboardingRig().model
-    #expect(model.step == .server && model.isFirstStep)
-    model.back()
-    #expect(model.step == .server)
-    model.next()
-    model.next()
-    #expect(model.step == .login && model.isLastStep)
-    model.next()
-    #expect(model.step == .login)
-    model.back()
-    #expect(model.step == .notifications)
-  }
-
-  @Test func theLoginItemStaysOffUnlessChosen() async {
-    let off = OnboardingRig()
-    #expect(!off.model.launchAtLogin)
-    #expect(await off.model.finish())
-    #expect(off.loginItem.state() == .notRegistered)
-    let chosen = OnboardingRig()
-    chosen.model.launchAtLogin = true
-    #expect(await chosen.model.finish())
-    #expect(chosen.loginItem.state() == .enabled)
   }
 
   @Test func unchecking_anEnabledLoginItem_turnsItOff() async {

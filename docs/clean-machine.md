@@ -21,7 +21,7 @@ Only the mini runs it (Apple Silicon, Lima 2.3 or later, macOS 26 host). Results
 
 ## What a script can and cannot judge
 
-A prompt is a window of some owner: `windows.js` lists the owners on screen (`CoreServicesUIAgent` for the Gatekeeper and "install developer tools" dialogs), and the notification permission request is a `usernoted` log line (`Sending request for permission for com.jkrumm.ntfy-mac`). So "no unexpected prompt" and "exactly one permission request on first launch" are checked.
+A prompt is a window of some owner: `windows.js` lists the owners on screen (`CoreServicesUIAgent` for the Gatekeeper and "install developer tools" dialogs), and the notification permission request is a `usernoted` log line (`Sending request for permission for com.jkrumm.ntfy-mac`). So "no unexpected prompt" and "no permission request while the first launch's welcome is open" are checked.
 
 Nothing in a guest can click: the Accessibility and Automation grants need a click, `TCC.db` and the notification database are protected, and the host has no Accessibility trust. Three consequences:
 

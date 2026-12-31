@@ -232,8 +232,8 @@ cell_direct_fresh() {
   sleep 6
   check_no_prompt "first-launch"
   local requests
-  requests="$(permission_requests "$START" 1)"
-  [[ "$requests" == "1" ]] && ok "one-permission-request" "exactly one at first launch" || bad "one-permission-request" "$requests request(s) at first launch"
+  requests="$(permission_requests "$START")"
+  [[ "$requests" == "0" ]] && ok "no-early-permission-request" "none while the welcome is open" || bad "no-early-permission-request" "$requests request(s) before the welcome closed"
   doctor_checks "$(cli_of "$DIRECT_APP")" direct
   seed "$DIRECT_APP"
   data_state "after seed" "$(cli_of "$DIRECT_APP")"
@@ -332,8 +332,8 @@ cell_cask_fresh() {
   sleep 6
   check_no_prompt "first-launch"
   local requests
-  requests="$(permission_requests "$START" 1)"
-  [[ "$requests" == "1" ]] && ok "one-permission-request" "exactly one at first launch" || bad "one-permission-request" "$requests request(s) at first launch"
+  requests="$(permission_requests "$START")"
+  [[ "$requests" == "0" ]] && ok "no-early-permission-request" "none while the welcome is open" || bad "no-early-permission-request" "$requests request(s) before the welcome closed"
   doctor_checks "$(cli_of "$CASK_APP")" direct
   seed "$CASK_APP"
   data_state "after seed" "$(cli_of "$CASK_APP")"
