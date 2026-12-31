@@ -27,8 +27,9 @@ settings:
     CODE_SIGNING_ALLOWED: NO
     CODE_SIGN_IDENTITY: ""
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-targets:
-  NtfyMac:
+# What the app and the snapshot build share: the same sources, packages and accent colour.
+targetTemplates:
+  App:
     type: application
     platform: macOS
     sources:
@@ -52,17 +53,22 @@ targets:
         product: BasaltUI
     settings:
       base:
-        PRODUCT_NAME: NtfyMac
-        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.ntfy-mac
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+targets:
+  NtfyMac:
+    templates: [App]
+    settings:
+      base:
+        PRODUCT_NAME: NtfyMac
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.ntfy-mac
         # Nothing loads a symbol from the app's executable, so it carries no export table (about 370 KB).
         # The symbol names stay, for crash reports.
         OTHER_LDFLAGS: "$(inherited) -Wl,-no_exported_symbols"
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
       path: Info.plist
-      properties:
+      properties: &infoProperties
         CFBundleName: ntfy-mac
         CFBundleDisplayName: ntfy-mac
         CFBundleIconFile: AppIcon
@@ -95,3 +101,17 @@ targets:
           bin=$(env -u SDKROOT -u MACOSX_DEPLOYMENT_TARGET xcrun swift build -c "${cfg}" --arch arm64 --scratch-path .build/cli --show-bin-path)
           cp "${bin}/ntfy-mac" \
             "${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/MacOS/ntfy-mac"
+  # The picture harness (docs/ui-snapshots.md): built Debug by `make snapshots-build`, never shipped. Only this target
+  # carries SNAPSHOT_HARNESS, and it bundles no CLI.
+  NtfyMacSnapshots:
+    templates: [App]
+    settings:
+      base:
+        PRODUCT_NAME: NtfyMacSnapshots
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.ntfy-mac.snapshots
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG SNAPSHOT_HARNESS"
+        # One executable, as the Release app has: Debug would otherwise move the code into a second dylib.
+        ENABLE_DEBUG_DYLIB: NO
+    info:
+      path: InfoSnapshots.plist
+      properties: *infoProperties

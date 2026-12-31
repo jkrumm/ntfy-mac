@@ -115,13 +115,15 @@ jobs:
       - name: Check
         run: make check-compile
 
-  # Beside `check`, not after it: the Release app build is the slow step of the gate. Same image and Xcode, each with its own cache.
+  # Beside `check`, not after it: the app build is the slow step of the gate. Same image and Xcode, each with its own cache.
+  # It compiles the app's sources with the picture harness (Debug), draws every window and offers the pictures for
+  # download. The Release app is built after the merge, by `warm`.
   # CI=true (set by GitHub Actions) lets apple-guard pass.
   app:
     needs: select
     if: ${{ !cancelled() && (needs.select.result != 'success' || needs.select.outputs.app != 'false') }}
     runs-on: macos-26 # pinned image; macos-latest drifts
-    timeout-minutes: 15 # green runs take 2.5-5 minutes
+    timeout-minutes: 20
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
       APPLE_JOBS: "0" # the runner is this job's alone: no -jobs cap from basalt-apple-slot
@@ -159,8 +161,22 @@ jobs:
       - name: Ignore file system identity
         run: defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
 
-      - name: App
-        run: bash scripts/ci-cold-retry.sh make app
+      - name: Build the snapshot app
+        run: bash scripts/ci-cold-retry.sh make snapshots-build
+
+      - name: Draw the windows
+        run: make snapshots
+
+      # Also after a failed draw: the pictures drawn so far show which one is missing.
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: snapshots
+          path: .build/snapshots
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: true
 
   # Builds what `check` and `app` build on every merge and saves the caches, which only this job does. It does not wait
   # for `select`: the merged tree's jobs are skipped as proven, and the next pull request needs the merged build.
@@ -221,7 +237,9 @@ jobs:
 
       - name: App
         if: matrix.leg == 'app'
-        run: bash scripts/ci-cold-retry.sh make app
+        run: |
+          bash scripts/ci-cold-retry.sh make snapshots-build
+          bash scripts/ci-cold-retry.sh make app
 
       - name: Save SwiftPM and tools
         uses: actions/cache/save@v6

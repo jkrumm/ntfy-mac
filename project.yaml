@@ -6,7 +6,8 @@ deploy:
   # (AGENTS.md "Release process"). A change to the website (site/) is deployed by .github/workflows/site.yml on the push.
   # Done means merged with CI green.
   mode: none
-# A pull request, so factory land waits for CI on its exact head before master moves: an app-only break cannot land.
+# A pull request, so factory land waits for CI on its exact head before master moves. The app sources compile there (the
+# Debug snapshot build); a fault only a Release build has shows after the merge, in the `warm` job.
 ship:
   - { via: pr }
 signals:
@@ -19,7 +20,7 @@ steps:
   test: { make: test, needs: [mac, network, git], native: true }
   docs-check: { make: docs-check, needs: [mac, network, git], native: true }
   site-check: { make: site-check, needs: [network], remote: true, bun: "1.5.0" }
-# No lead cap: the only shared resource is xcodebuild, and `basalt-apple-slot` already serialises it (a factory slot of the apple class) for `app` and `snapshots`; CI runs `app`, a lead runs `snapshots` when it changed a window (AGENTS.md "Gate").
+# No lead cap: the only shared resource is xcodebuild, and `basalt-apple-slot` already serialises it (a factory slot of the apple class) for `app` and `snapshots`; a pull request's CI runs `snapshots` and `warm` builds `app`; a lead runs `snapshots` when it changed a window (AGENTS.md "Gate").
 # The weekly hygiene pass cannot run `make check` here: apple-guard refuses xcodebuild outside CI. It runs the lead tier
 # instead; CI runs the gate's parts that the changed paths call for (basalt-changed.json).
 hygiene:
