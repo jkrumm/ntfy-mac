@@ -31,13 +31,12 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
   public struct Question: Sendable, Hashable {
     let options: [Action]
     let answer: String?
-    let isAcknowledged: Bool
-    public let expires: Date?
+    let stored: StoredMessage
+    public var expires: Date? { stored.message.expires }
 
     public func status(at now: Date) -> QuestionStatus {
       if let answer { return .answered(answer) }
-      let isExpired = (expires ?? .distantPast) <= now
-      return isExpired || isAcknowledged ? .closed : .open(options)
+      return stored.isOpenQuestion(at: now) ? .open(options) : .closed
     }
   }
 
@@ -102,7 +101,7 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
       message.isQuestion
       ? Question(
         options: all.filter { $0.kind == MessageAction.Kind.answer.name }, answer: answer,
-        isAcknowledged: stored.isAcknowledged, expires: message.expires) : nil
+        stored: stored) : nil
     attachment = message.attachment.map { Attachment($0, now: now) }
   }
 }

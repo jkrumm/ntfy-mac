@@ -21,6 +21,11 @@ public struct StoredMessage: Sendable, Hashable {
 
   public var isRead: Bool { readAt != nil }
   public var isAcknowledged: Bool { ackedAt != nil }
+
+  /// A question somebody still waits on: not answered, not done and not expired.
+  public func isOpenQuestion(at now: Date) -> Bool {
+    message.isQuestion && !isAcknowledged && !message.isExpiredQuestion(at: now)
+  }
 }
 
 /// Where a message stands in the newest-first order of the history: its time, then the order it was

@@ -53,7 +53,7 @@ struct MenuBarContent: View {
           }
           Divider().padding(.horizontal, 14)
         }
-        footer(canClear: content?.canClear ?? false)
+        footer(canClear: content?.canClear(at: now) ?? false)
       }
       .frame(width: Self.width)
       .frame(maxHeight: Self.maxHeight)

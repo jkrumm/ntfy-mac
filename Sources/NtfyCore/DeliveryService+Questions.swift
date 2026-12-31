@@ -43,7 +43,7 @@ extension DeliveryService {
     _ ref: MessageRef, offering option: String
   ) async throws(NtfyError) -> Bool {
     guard let stored = try await inbox.message(topic: ref.topic, id: ref.id) else { return false }
-    return stored.ackedAt == nil && !stored.message.isExpiredQuestion(at: clock.now())
+    return stored.isOpenQuestion(at: clock.now())
       && stored.message.actions.contains { $0.kind == .answer && $0.label == option }
   }
 }

@@ -11,23 +11,30 @@ extension AppModel: SenderActionReporting {
   }
 
   /// Acknowledges everything the glance shows or counts, the older open groups too. A message that
-  /// came after the glance was read stays.
+  /// came after the glance was read stays, and so does a question somebody still waits on.
   public func clear() async {
     guard let glance else { return }
-    await settle(Self.groups(of: glance))
+    await settle(clearable(Self.groups(of: glance)))
   }
 
   /// `clear` on a glance read now, for a caller that has no panel open; `topic` narrows it to one
   /// topic. Returns how many messages it acknowledged.
   func clearShown(topic: String?) async throws(NtfyError) -> Int {
     guard let glance = try await glanceNow(including: topic) else { throw ActionFailure.noHistory }
-    var groups = Self.groups(of: glance)
+    var groups = clearable(Self.groups(of: glance))
     if let topic { groups = groups.filter { $0.topic == topic } }
     return try await acknowledge(groups)
   }
 
   private static func groups(of glance: Glance) -> [MessageGroup] {
     glance.open + glance.older + glance.recovered + glance.rest
+  }
+
+  /// What Clear takes: its notification is the place to answer a question, so only Done settles one
+  /// that still waits.
+  private func clearable(_ groups: [MessageGroup]) -> [MessageGroup] {
+    let now = clock.now()
+    return groups.filter { !$0.holdsOpenQuestion(at: now) }
   }
 
   /// Marks the group's messages read. Reading is not Done: an open group stays open.
