@@ -3,7 +3,7 @@ import Network
 import NtfyCore
 import Synchronization
 
-/// Wake, sleep, display and network-path changes of this Mac, as `SystemEvent`s.
+/// Wake, sleep, display, clock and network-path changes of this Mac, as `SystemEvent`s.
 ///
 /// Every `events()` call starts its own observers and tears them down when the stream ends. The
 /// first event is always the current network state; later `pathChanged` events are only sent
@@ -38,6 +38,14 @@ public struct SystemEventMonitor: SystemEvents {
           }
         }
       }
+      let clockObservers = SystemEventMapper.clockNotifications.map { name in
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+          if let event = SystemEventMapper.clockEvent(named: name) {
+            continuation.yield(event)
+          }
+        }
+      }
+      let clockTokens = Observers(clockObservers)
       let tokens = Observers(observers)
       let lockTokens = Observers(lockObservers)
       let monitor = NWPathMonitor()
@@ -51,6 +59,7 @@ public struct SystemEventMonitor: SystemEvents {
         monitor.cancel()
         tokens.remove(from: center)
         lockTokens.remove(from: distributed)
+        clockTokens.remove(from: NotificationCenter.default)
       }
     }
   }

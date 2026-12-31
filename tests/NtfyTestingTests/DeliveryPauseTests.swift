@@ -50,15 +50,15 @@ import Testing
     await rig.service.shutdown()
   }
 
-  @Test func clearingThePauseResumesAtTheNextReminderPoll() async throws {
+  @Test func clearingThePauseResumesAtTheRecheck() async throws {
     let rig = DeliveryRig()
     await pause(rig, seconds: 3600)
     try await rig.receive("a")
     await rig.settle()
     await rig.service.start()
-    #expect(await rig.waitForSleepers(2))
+    #expect(await rig.waitForSleepers(1))
     await rig.config.update { $0.pausedUntil = nil }
-    await rig.advance(31)
+    await rig.service.recheckHold()
     #expect(await rig.waitForPosts(1))
     await rig.service.shutdown()
   }
@@ -68,7 +68,6 @@ import Testing
     await rig.service.start()
     await pause(rig, seconds: 10)
     try await rig.history.append(rig.message("a"))
-    #expect(await rig.waitForSleepers(1))
     await rig.advance(60)
     #expect(await rig.poster.attempts == 0)
     await rig.service.shutdown()

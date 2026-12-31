@@ -96,4 +96,11 @@ extension SQLiteHistoryStore: HistoryInbox {
     select.ordered("m.remind_at ASC, m.pk ASC")
     return try await fetchStored(select)
   }
+
+  public func nextReminder(after: Date) async throws(NtfyError) -> Date? {
+    var select = HistorySelect(server: server)
+    select.and("m.remind_at > ?", after)
+    select.ordered("m.remind_at ASC, m.pk ASC", limit: 1)
+    return try await fetchStored(select).first?.remindAt
+  }
 }

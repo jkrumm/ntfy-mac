@@ -43,10 +43,11 @@ public struct LocalMessaging: Sendable {
     return pending.count
   }
 
-  /// False when the history does not know the message. It is shown again by the reminder poll.
+  /// False when the history does not know the message. Delivery stores the time, so its timer
+  /// knows it.
   public func remind(topic: String, id: String, until: Date) async throws(NtfyError) -> Bool {
     guard try await history.message(topic: topic, id: id) != nil else { return false }
-    try await history.snooze(topic: topic, id: id, until: until)
+    try await delivery.remind(topic: topic, id: id, until: until)
     return true
   }
 

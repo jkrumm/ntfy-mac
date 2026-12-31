@@ -1,27 +1,5 @@
 import Foundation
 
-/// How `reconcile` announces the messages it finds unnotified.
-enum Announcement {
-  /// By the age of the oldest (`MissedMessagePolicy`).
-  case byAge
-  /// As one summary, whatever the age (the end of quiet hours with `digest`); recent messages
-  /// that need an acknowledgement still go one by one.
-  case summary
-  /// Like `summary`, and it says the messages came in during a meeting.
-  case meetingSummary
-  /// Each one through the queue, whatever the age (the end of quiet hours without `digest`).
-  case each
-}
-
-/// What happened to a notification while its post was running.
-enum InFlightFate {
-  case keep
-  /// A newer version of the notification is queued and will replace this one.
-  case superseded
-  /// The user or the server settled it; the notification must not stay on screen.
-  case withdrawn
-}
-
 /// Turns stored messages into notifications and looks after them until the user is done.
 ///
 /// - Posts go through a paced priority queue (`DeliveryQueue`) drained by one task that sleeps on
@@ -32,8 +10,8 @@ enum InFlightFate {
 /// - After a post, an auto-dismiss timer and, for urgent messages, a re-alert timer run until
 ///   the user acknowledges, opens, or the server withdraws the message.
 /// - While `Config.pausedUntil` is in the future nothing is posted: messages stay unnotified in the
-///   history, and the first moment the pause is over (its end, or the next reminder poll after
-///   the config cleared it) `reconcile` shows them under `MissedMessagePolicy`. When quiet hours or a
+///   history, and the first moment the pause is over (its end, or `recheckHold` after the config
+///   cleared it) `reconcile` shows them under `MissedMessagePolicy`. When quiet hours or a
 ///   meeting still hold then, only what those let through is handed over, once per ended pause
 ///   (`releaseAfterPause`); the rest waits for their end.
 /// - Quiet hours (`Config.quietHours`) hold messages back the same way, except priority 5 when the
@@ -45,7 +23,7 @@ enum InFlightFate {
 /// - While a meeting is going on (`Config.meeting`: detected with `mode` `pause`, or the manual
 ///   override) messages are held back like quiet hours, priority 5 excepted with the urgent
 ///   bypass. The end of the meeting is not a time: the meeting source's change signal, the
-///   override's end, or the reminder poll wakes the service, and `reconcile` shows what was
+///   override's end or `recheckHold` wakes the service, and `reconcile` shows what was
 ///   held as one summary that says it came in during a meeting. Local messages (`notify`)
 ///   are exempt, as with quiet hours.
 /// - A topic that is muted, or a message below the topic's minimum priority, is stored and marked
@@ -56,15 +34,19 @@ enum InFlightFate {
 ///   needs an acknowledgement and was posted or due while away is posted again with a full
 ///   repeat budget (`DeliveryService+Presence`). The auto-dismiss of priority 3 and higher is
 ///   held the same way and gets its full time again, so the banner is not gone unseen.
-/// - Reminders that came due in the history are shown again, polled every
-///   `reminderPollInterval` (the CLI writes snoozes into the history from another process, so no
-///   in-process timer knows the next deadline).
+/// - Reminders that came due in the history are shown again. One timer (`DeliveryService+Wake`)
+///   sleeps until the next reminder, the end of a timed hold or a retry; with none of them there
+///   is no timer. Everything that changes a reminder goes through the service, so it reads the
+///   next time again. A wake of the Mac or a changed clock does too, which is also when a write
+///   by another program is noticed.
 ///
 /// The actor owns all mutable state. Every `await` that can interleave with a user response or a
 /// server withdrawal re-checks what it assumed afterwards; see `InFlight`.
 public actor DeliveryService: Delivering {
-  /// How often the history is asked for due reminders.
-  public static let reminderPollInterval: Duration = .seconds(30)
+  /// How long after a failure it is tried again; the last delay repeats until it works.
+  public static let retryDelays: [Duration] = [
+    .seconds(30), .seconds(60), .seconds(120), .seconds(300),
+  ]
   /// `reconcile` resumes re-alerting only for messages younger than this (seconds); older ones
   /// stay unacknowledged in history but quiet.
   public static let reAlertResumeLimit: TimeInterval = 24 * 60 * 60
@@ -114,10 +96,27 @@ public actor DeliveryService: Delivering {
   /// How often `deliver` queued each notification, so a suspended `retire` sees a newer version.
   private var deliveries: [String: Int] = [:]
   var drainTask: Task<Void, Never>?
-  var reminderTask: Task<Void, Never>?
   var meetingTask: Task<Void, Never>?
   var presenceTask: Task<Void, Never>?
   var isFiringReminders = false
+  /// Set by a call that came while reminders were being fired.
+  var fireAgain = false
+  /// Set by `start`; reminders and retries are only timed from then on.
+  var started = false
+  /// The one sleeping timer, and those that fired and are still at work.
+  var sleepTask: Task<Void, Never>?
+  var firedTasks: [Int: Task<Void, Never>] = [:]
+  var wakeGeneration = 0
+  /// The end of a timed hold.
+  var resumeAt: Date?
+  /// The earliest reminder that was not due at the last read.
+  var nextReminderAt: Date?
+  var troubles: Set<Trouble> = []
+  var retryAt: Date?
+  /// Retries since everything last worked; picks the delay.
+  var retries = 0
+  /// How the reconcile that could not read the history was to announce.
+  var retryAnnouncement = Announcement.byAge
   /// Set when a post was held back by `Config.pausedUntil`; the resume reconciles once.
   var heldBack = false
   /// Set when quiet hours (not only a pause) held something back; the resume then digests.
@@ -135,7 +134,6 @@ public actor DeliveryService: Delivering {
   /// identifier. Like `localIdentifiers` they stay for the process lifetime: a retry, a repeat and
   /// `reconcile` need them again.
   var dismissOverrides: [String: TimeInterval] = [:]
-  var resumeTask: Task<Void, Never>?
   /// Reminders handed to the queue and not yet shown or given up on.
   var queuedReminders: Set<MessageRef> = []
   /// Reminders that were shown but could not be cleared in the history; never shown again.
@@ -183,11 +181,11 @@ public actor DeliveryService: Delivering {
 
   // MARK: Lifecycle
 
-  /// Starts the reminder poll and, with a meeting source, the watch for the end of a meeting.
-  /// Idempotent.
-  public func start() {
-    guard !stopped, reminderTask == nil else { return }
-    reminderTask = Task { await self.pollReminders() }
+  /// Fires what is due, arms the timer and, with a meeting source, watches for the end of a
+  /// meeting. Idempotent.
+  public func start() async {
+    guard !stopped, !started else { return }
+    started = true
     if let presence {
       let events = presence.events()
       // Read after subscribing, so a wake in between still arrives as an event.
@@ -196,10 +194,12 @@ public actor DeliveryService: Delivering {
         for await event in events { await self.handlePresence(event) }
       }
     }
-    guard let meeting else { return }
-    meetingTask = Task {
-      for await _ in meeting.changes() { await self.resumeIfPauseOver() }
+    if let meeting {
+      meetingTask = Task {
+        for await _ in meeting.changes() { await self.wake() }
+      }
     }
+    await wake()
   }
 
   /// Cancels every task the service owns and returns once none is left running. Queued
@@ -209,11 +209,11 @@ public actor DeliveryService: Delivering {
     stopped = true
     queue.removeAll { _ in true }
     let tasks =
-      [drainTask, reminderTask, resumeTask, meetingTask, presenceTask].compactMap { $0 }
-      + timers.cancelAll()
+      [drainTask, sleepTask, meetingTask, presenceTask].compactMap { $0 }
+      + Array(firedTasks.values) + timers.cancelAll()
     drainTask = nil
-    reminderTask = nil
-    resumeTask = nil
+    sleepTask = nil
+    firedTasks = [:]
     meetingTask = nil
     presenceTask = nil
     for task in tasks { task.cancel() }

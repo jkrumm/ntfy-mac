@@ -44,6 +44,12 @@ import Testing
     #expect(SystemEventMapper.distributedEvent(named: NSWorkspace.didWakeNotification) == nil)
   }
 
+  @Test func clockAndTimeZoneNotificationsMapToAChangedClock() {
+    #expect(SystemEventMapper.clockEvent(named: .NSSystemClockDidChange) == .clockChanged)
+    #expect(SystemEventMapper.clockEvent(named: .NSSystemTimeZoneDidChange) == .clockChanged)
+    #expect(SystemEventMapper.clockEvent(named: NSWorkspace.didWakeNotification) == nil)
+  }
+
   @Test func everyObservedNotificationMapsToAnEvent() {
     for name in SystemEventMapper.workspaceNotifications {
       #expect(SystemEventMapper.workspaceEvent(named: name) != nil)

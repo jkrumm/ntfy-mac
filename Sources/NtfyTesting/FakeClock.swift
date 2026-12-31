@@ -35,6 +35,11 @@ public final class FakeClock: NtfyCore.Clock {
     }
   }
 
+  /// The wall clock is set: the time changes and no sleeper wakes, since a sleep measures a span.
+  public func jump(by duration: Duration) {
+    state.withLock { $0.now = $0.now.addingTimeInterval(duration.timeInterval) }
+  }
+
   public func advance(by duration: Duration) {
     let due = state.withLock { state -> [Sleeper] in
       state.now = state.now.addingTimeInterval(duration.timeInterval)

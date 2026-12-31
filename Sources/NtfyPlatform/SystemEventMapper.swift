@@ -45,6 +45,15 @@ public struct SystemEventMapper: Sendable {
     }
   }
 
+  /// The notifications `clockNotifications` lists, posted by `NotificationCenter.default`.
+  public static func clockEvent(named name: Notification.Name) -> SystemEvent? {
+    clockNotifications.contains(name) ? .clockChanged : nil
+  }
+
+  public static let clockNotifications: [Notification.Name] = [
+    .NSSystemClockDidChange, .NSSystemTimeZoneDidChange,
+  ]
+
   public static let workspaceNotifications: [Notification.Name] = [
     NSWorkspace.didWakeNotification, NSWorkspace.willSleepNotification,
     NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,

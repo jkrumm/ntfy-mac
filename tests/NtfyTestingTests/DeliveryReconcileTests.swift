@@ -242,18 +242,20 @@ private let hour: TimeInterval = 3600
     await rig.service.reconcile()
     #expect(await rig.waitForPosts(1))
     await rig.service.start()
-    for _ in 0..<3 {
+    // The clearing is tried again after 30 seconds, then after longer waits.
+    for delay in [30.0, 60, 120] {
       #expect(await rig.waitForSleepers(1))
-      await rig.advance(30)
+      await rig.advance(delay)
     }
     #expect(await rig.poster.posted.count == 1)
     #expect(await stillDue(rig))
 
     await rig.history.setClearReminderFailure(nil)
     #expect(await rig.waitForSleepers(1))
-    await rig.advance(30)
+    await rig.advance(300)
     #expect(await rig.eventually { await !stillDue(rig) })
     #expect(await rig.poster.posted.count == 1)
+    #expect(await rig.waitForSleepers(0))
     await rig.service.shutdown()
   }
 
@@ -284,7 +286,7 @@ private let hour: TimeInterval = 3600
     await rig.advance(30)
     #expect(await rig.waitForPosts(2))
     #expect(await rig.poster.postedIDs == ["a", "a"])
-    // Fired once: the poll keeps running, the reminder is gone.
+    // Fired once: the reminder is gone.
     await rig.advance(30)
     await rig.settle()
     #expect(await rig.poster.posted.count == 2)
@@ -292,8 +294,10 @@ private let hour: TimeInterval = 3600
     #expect(rig.clock.sleeperCount == 0)
   }
 
-  @Test func startingTwiceKeepsOnePoll() async throws {
+  @Test func startingTwiceKeepsOneTimer() async throws {
     let rig = DeliveryRig()
+    try await rig.history.append(rig.message("a"))
+    await rig.history.snooze(topic: "t", id: "a", until: rig.clock.now().addingTimeInterval(45))
     await rig.service.start()
     await rig.service.start()
     #expect(await rig.waitForSleepers(1))

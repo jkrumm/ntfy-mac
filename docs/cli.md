@@ -1148,7 +1148,7 @@ Show a message again later.
 ntfy-mac remind <topic> <id> [--in <duration>] [--until <timestamp>]
 ```
 
-Goes through the app (started if needed): the message is shown again as a notification when the time comes (the app checks every 30 seconds). Pass --in with a duration (s, m, h and d, alone or combined: 15m, 1h, 1h30m) or --until with an ISO 8601 time in the future. An unknown message exits 1 with the error code not-found.
+Goes through the app (started if needed): the message is shown again as a notification when the time comes. Pass --in with a duration (s, m, h and d, alone or combined: 15m, 1h, 1h30m) or --until with an ISO 8601 time in the future. An unknown message exits 1 with the error code not-found.
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|

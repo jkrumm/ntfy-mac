@@ -46,6 +46,8 @@ public enum SystemEvent: Sendable, Hashable {
   case screenLocked
   /// The screen was unlocked: the user is back at the Mac.
   case screenUnlocked
+  /// The wall clock or the time zone was set.
+  case clockChanged
   case pathChanged(online: Bool)
 }
 
@@ -160,6 +162,8 @@ public protocol HistoryInbox: Sendable {
   func clearReminder(topic: String, id: String) async throws(NtfyError)
   /// Snoozed messages whose time has come, earliest first.
   func dueReminders(now: Date) async throws(NtfyError) -> [StoredMessage]
+  /// The earliest reminder later than `after`, nil when there is none.
+  func nextReminder(after: Date) async throws(NtfyError) -> Date?
 }
 
 /// Tells an in-process observer that the history changed.

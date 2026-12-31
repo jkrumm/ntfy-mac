@@ -152,8 +152,8 @@ import Testing
     try await rig.receive("urgent", priority: 5)
     try await rig.receive("queued", priority: 3)
     #expect(await rig.waitForPosts(1))
-    // The reminder poll, the re-alert timer, and the drain waiting for its slot.
-    #expect(await rig.waitForSleepers(3))
+    // The re-alert timer and the drain waiting for its slot.
+    #expect(await rig.waitForSleepers(2))
     await rig.service.shutdown()
     #expect(rig.clock.sleeperCount == 0)
     await rig.advance(600)

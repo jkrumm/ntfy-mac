@@ -18,18 +18,28 @@ extension DeliveryService {
   func reconcile(announcing announcement: Announcement) async {
     guard !stopped else { return }
     let config = await currentConfig()
-    await announceUnnotified(announcement)
-    await resumeRealerts(config)
-    await expireDelivered(config)
+    // All three run whatever the others did.
+    let announced = await announceUnnotified(announcement)
+    let resumed = await resumeRealerts(config)
+    let expired = await expireDelivered(config)
+    if announced && resumed && expired {
+      recover(.reconcileRead)
+    } else {
+      retryAnnouncement = announcement
+      fail(.reconcileRead)
+    }
     await fireDueReminders()
   }
 
-  private func announceUnnotified(_ announcement: Announcement) async {
+  /// False when the history could not be read, here and in the two steps below.
+  private func announceUnnotified(_ announcement: Announcement) async -> Bool {
     do throws(NtfyError) {
       await announce(try await unnotifiedMessages(), as: announcement)
+      return true
     } catch {
       log("unnotified messages not read: \(error)")
       await announce(unshownUnstored, as: announcement)
+      return false
     }
   }
 
@@ -49,15 +59,15 @@ extension DeliveryService {
     return rows + unshownUnstored.filter { !stored.contains($0.ref) }
   }
 
-  private func resumeRealerts(_ config: Config) async {
-    guard config.reAlert else { return }
+  private func resumeRealerts(_ config: Config) async -> Bool {
+    guard config.reAlert else { return true }
     let threshold = Priority(clamping: config.reAlertMinPriority)
     let rows: [StoredMessage]
     do throws(NtfyError) {
       rows = try await inbox.unacknowledged(minPriority: threshold)
     } catch {
       log("unacknowledged messages not read: \(error)")
-      return
+      return false
     }
     let now = clock.now()
     for stored in rows where stored.notifiedAt != nil {
@@ -71,11 +81,13 @@ extension DeliveryService {
         stored.message, repeatsLeft: config.reAlertMaxRepeats,
         interval: TimeInterval(config.reAlertIntervalSeconds))
     }
+    return true
   }
 
-  private func expireDelivered(_ config: Config) async {
+  private func expireDelivered(_ config: Config) async -> Bool {
     let delivered = await poster.deliveredIdentifiers()
-    guard !delivered.isEmpty else { return }
+    guard !delivered.isEmpty else { return true }
+    var readAll = true
     let now = clock.now()
     var expired: [String] = []
     var found = Set<String>()
@@ -87,6 +99,7 @@ extension DeliveryService {
         rows = try await inbox.entries(HistoryQuery(limit: Self.reconcileLimit, offset: offset))
       } catch {
         log("history not read: \(error)")
+        readAll = false
         break
       }
       pages += 1
@@ -102,6 +115,7 @@ extension DeliveryService {
     }
     if pages > 1 { log("reconcile read \(offset) history rows in \(pages) pages") }
     if !expired.isEmpty { await poster.remove(identifiers: expired) }
+    return readAll
   }
 
   /// Schedules the auto-dismiss of a delivered notification for the rest of its time, or returns
