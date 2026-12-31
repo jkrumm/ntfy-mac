@@ -54,7 +54,7 @@ struct HistoryDetailActions: View {
     if pending || detail.isAcknowledged {
       InPlaceSwap(showsFirst: pending, animated: !reduceMotion) {
         Button {
-          Task { await model.acknowledge() }
+          Task { await model.acknowledge(detail.key) }
         } label: {
           Label("Acknowledge", systemImage: "checkmark.circle")
         }
@@ -72,7 +72,13 @@ struct HistoryDetailActions: View {
   private var others: some View {
     HStack(spacing: 6) {
       Button {
-        Task { if detail.isRead { await model.markUnread() } else { await model.markRead() } }
+        Task {
+          if detail.isRead {
+            await model.markUnread(detail.key)
+          } else {
+            await model.markRead(detail.key)
+          }
+        }
       } label: {
         InPlaceSwap(showsFirst: detail.isRead, animated: false) {
           Label("Mark Unread", systemImage: "envelope.badge")
@@ -83,7 +89,7 @@ struct HistoryDetailActions: View {
       .help(detail.isRead ? "Mark unread" : "Mark read")
       Menu {
         ForEach(RemindChoice.allCases, id: \.self) { choice in
-          Button(choice.title) { Task { await model.remind(choice) } }
+          Button(choice.title) { Task { await model.remind(choice, detail.key) } }
         }
       } label: {
         Label("Remind", systemImage: "bell")

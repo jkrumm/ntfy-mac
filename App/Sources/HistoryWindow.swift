@@ -69,13 +69,31 @@ struct HistoryWindow: View {
     }
   }
 
-  /// The selected message. Empty while a selection loads: the pane has no placeholder of its own.
-  @ViewBuilder private var detail: some View {
-    if let shown = model.detail {
-      HistoryDetail(
-        model: model, detail: shown, quickLook: $quickLook, deleting: $deleting,
-        report: { notice = $0 })
+  /// The selected message. The one before it stays, out of reach, until the selected one is read.
+  private var detail: some View {
+    ZStack {
+      if let failure = model.detailFailure {
+        ContentUnavailableView {
+          Label("Could not open this message", systemImage: "exclamationmark.triangle")
+        } description: {
+          Text(verbatim: failure)
+        } actions: {
+          Button("Try Again") { model.setSelection(model.selection) }
+        }
+      } else if let shown = model.detail {
+        HistoryDetail(
+          model: model, detail: shown, quickLook: $quickLook, deleting: $deleting,
+          report: { notice = $0 }
+        )
+        .id(shown.key)
+        .allowsHitTesting(model.isDetailCurrent)
+        .disabled(model.showsDetailSpinner)
+      }
+      if model.showsDetailSpinner {
+        ProgressView().controlSize(.small)
+      }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
   /// Applies the router's selection once the history is readable, and clears it.

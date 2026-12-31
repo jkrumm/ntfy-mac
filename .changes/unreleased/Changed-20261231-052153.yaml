@@ -1,0 +1,3 @@
+kind: Fixed
+body: The History window now keeps the open message visible until the next one loads, and new messages stay quick to take in after scrolling far down.
+time: 2026-12-31T05:21:53.933376+01:00

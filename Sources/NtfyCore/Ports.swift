@@ -127,6 +127,15 @@ public protocol HistoryInbox: Sendable {
   /// Newest first.
   func entries(_ query: HistoryQuery) async throws(NtfyError) -> [StoredMessage]
 
+  /// The next `query.limit` matches older than `position`, newest first; `query.offset` is not used.
+  /// Anchored on a message, so one arriving meanwhile shifts nothing.
+  func entries(_ query: HistoryQuery, after position: HistoryPosition) async throws(NtfyError)
+    -> [StoredMessage]
+  /// The marks of every match from the newest down to and including `position`, or of every match
+  /// without one, newest first. `limit` and `offset` are not used.
+  func marks(_ query: HistoryQuery, through position: HistoryPosition?) async throws(NtfyError)
+    -> [HistoryMark]
+
   /// One visible message by its key, nil when unknown, withdrawn or superseded. Callbacks from outside the
   /// process (a notification click) go through this, never through ids they carry.
   func message(topic: String, id: String) async throws(NtfyError) -> StoredMessage?
@@ -144,6 +153,8 @@ public protocol HistoryInbox: Sendable {
   func acknowledge(topic: String, id: String) async throws(NtfyError)
   /// Not yet acknowledged and at least `minPriority`, oldest first.
   func unacknowledged(minPriority: Priority) async throws(NtfyError) -> [StoredMessage]
+  /// How many of those each topic has; a topic with none is left out.
+  func unacknowledgedCounts(minPriority: Priority) async throws(NtfyError) -> [String: Int]
 
   func snooze(topic: String, id: String, until: Date) async throws(NtfyError)
   func clearReminder(topic: String, id: String) async throws(NtfyError)

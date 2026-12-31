@@ -36,6 +36,23 @@ struct HistorySelect: Sendable {
     and("message_ft MATCH ?", pattern)
   }
 
+  private static let anchorRow =
+    "SELECT a.pk FROM message a WHERE a.server = ? AND a.topic = ? AND a.id = ?"
+
+  /// Older than the anchor. An anchor that is gone keeps every row of its time, so none is skipped.
+  mutating func after(_ position: HistoryPosition, server: String) {
+    and(
+      "(m.time < ? OR (m.time = ? AND m.pk < COALESCE((\(Self.anchorRow)), 9223372036854775807)))",
+      position.time, position.time, server, position.topic, position.id)
+  }
+
+  /// The anchor and everything newer, with the same rule for an anchor that is gone.
+  mutating func through(_ position: HistoryPosition, server: String) {
+    and(
+      "(m.time > ? OR (m.time = ? AND m.pk >= COALESCE((\(Self.anchorRow)), 0)))",
+      position.time, position.time, server, position.topic, position.id)
+  }
+
   /// `order` is trusted SQL, never user input.
   mutating func ordered(_ order: String, limit: Int? = nil, offset: Int = 0) {
     tail = "ORDER BY \(order)"
@@ -60,6 +77,28 @@ struct HistorySelect: Sendable {
       TopicSummary(
         topic: $0["topic"], total: $0["total"], unread: $0["unread"], newest: $0["newest"])
     }
+  }
+
+  func marks(_ database: Database) throws -> [HistoryMark] {
+    let sql = """
+      SELECT m.topic, m.id, m.time, m.read_at, m.acked_at, m.remind_at
+      FROM message m \(join) WHERE \(conditions.joined(separator: " AND ")) \(tail)
+      """
+    return try Row.fetchAll(database, sql: sql, arguments: StatementArguments(arguments)).map {
+      HistoryMark(
+        position: HistoryPosition(time: $0["time"], topic: $0["topic"], id: $0["id"]),
+        readAt: $0["read_at"], ackedAt: $0["acked_at"], remindAt: $0["remind_at"])
+    }
+  }
+
+  func countsByTopic(_ database: Database) throws -> [String: Int] {
+    let sql = """
+      SELECT m.topic AS topic, COUNT(*) AS total
+      FROM message m \(join) WHERE \(conditions.joined(separator: " AND "))
+      GROUP BY m.topic
+      """
+    let rows = try Row.fetchAll(database, sql: sql, arguments: StatementArguments(arguments))
+    return Dictionary(uniqueKeysWithValues: rows.map { ($0["topic"], $0["total"]) })
   }
 
   func fetch(_ database: Database) throws -> [MessageRecord] {

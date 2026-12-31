@@ -18,8 +18,8 @@ public enum SenderActionState: Sendable, Hashable {
 }
 
 /// What the window can do to messages. Each action refreshes afterwards, so the model is right
-/// without waiting for the history signal. A `key` of nil means the selected message; an action
-/// on nothing does nothing.
+/// without waiting for the history signal. A `key` of nil means the message on screen
+/// (`shownKey`); an action on nothing does nothing.
 extension HistoryModel {
   /// The Acknowledge button belongs on this message: its priority needs one and it has none yet.
   public func canAcknowledge(_ detail: MessageDetail) -> Bool {
@@ -57,7 +57,7 @@ extension HistoryModel {
 
   /// Acknowledges the message (which also reads it) and withdraws its notification.
   public func acknowledge(_ key: MessageKey? = nil) async {
-    guard let key = key ?? selection else { return }
+    guard let key = key ?? shownKey else { return }
     await record("Not acknowledged") { handles throws(NtfyError) in
       try await handles.delivery.acknowledge(topic: key.topic, id: key.id)
     }
@@ -91,14 +91,14 @@ extension HistoryModel {
   }
 
   public func markRead(_ key: MessageKey? = nil) async {
-    guard let key = key ?? selection else { return }
+    guard let key = key ?? shownKey else { return }
     await perform("Not marked as read") { inbox throws(NtfyError) in
       try await inbox.markRead(topic: key.topic, id: key.id)
     }
   }
 
   public func markUnread(_ key: MessageKey? = nil) async {
-    guard let key = key ?? selection else { return }
+    guard let key = key ?? shownKey else { return }
     await perform("Not marked as unread") { inbox throws(NtfyError) in
       try await inbox.markUnread(topic: key.topic, id: key.id)
     }
@@ -115,7 +115,7 @@ extension HistoryModel {
 
   /// Shows the message again as a notification at the choice's time.
   public func remind(_ choice: RemindChoice, _ key: MessageKey? = nil) async {
-    guard let key = key ?? selection else { return }
+    guard let key = key ?? shownKey else { return }
     let time = choice.time(from: clock.now(), calendar: calendar)
     await record("Reminder not set") { handles throws(NtfyError) in
       let known = try await handles.messages.remind(topic: key.topic, id: key.id, until: time)
@@ -126,7 +126,7 @@ extension HistoryModel {
   /// Deletes the message (its whole sequence) and withdraws its notification. A selection on it is
   /// cleared once it is gone.
   public func delete(_ key: MessageKey? = nil) async {
-    guard let key = key ?? selection else { return }
+    guard let key = key ?? shownKey else { return }
     await record("Not deleted") { handles throws(NtfyError) in
       _ = try await handles.messages.delete(topic: key.topic, id: key.id)
       if key == selection { clearSelection() }
@@ -151,10 +151,10 @@ extension HistoryModel {
 
   public func clearActionFailure() { actionFailure = nil }
 
-  /// Opens the selected message's click URL, which `MessageDetail` already limited to http,
+  /// Opens the shown message's click URL, which `MessageDetail` already limited to http,
   /// https and mailto. False when there is none or nothing could open it.
   public func openClickURL() async -> Bool {
-    guard let url = detail?.clickURL else { return false }
+    guard isDetailCurrent, let url = detail?.clickURL else { return false }
     return await opener.open(url)
   }
 

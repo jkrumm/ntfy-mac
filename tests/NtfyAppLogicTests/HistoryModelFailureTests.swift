@@ -4,7 +4,7 @@ import NtfyTesting
 import Testing
 
 /// Holds whoever arrives until the test opens it.
-private actor ReadGate {
+actor ReadGate {
   private(set) var held = false
   private var waiter: CheckedContinuation<Void, Never>?
 
@@ -36,6 +36,9 @@ private actor UnwritableConfigStore: ConfigStore {
     let first = MessageKey(topic: "alerts", id: "first")
     let second = MessageKey(topic: "alerts", id: "second")
     await rig.model.select(first)
+    // Hidden from the list, the selection is read on its own.
+    rig.model.minPriority = .max
+    await rig.model.refresh()
 
     let gate = ReadGate()
     await rig.pipeline.history.setBeforeMessage { id in

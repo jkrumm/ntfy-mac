@@ -23,6 +23,8 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   /// Every query `entries` was asked, and how often `unacknowledged` was called.
   public private(set) var entriesQueries: [HistoryQuery] = []
   public private(set) var unacknowledgedReadCount = 0
+  /// How often one message was asked for in full.
+  public private(set) var messageReadCount = 0
 
   public init(clock: any NtfyCore.Clock = FakeClock()) {
     self.clock = clock
@@ -180,25 +182,68 @@ extension InMemoryHistoryStore {
   public func entries(_ query: HistoryQuery) async throws(NtfyError) -> [StoredMessage] {
     entriesQueries.append(query)
     if let readFailure { throw readFailure }
-    let words = SearchWords(query.text)
-    guard words.isSearchable else { return [] }
-    let matches = visible().map(\.stored).filter { query.accepts($0) && words.match($0.message) }
-    let page = Array(matches.reversed().dropFirst(max(query.offset, 0)).prefix(max(query.limit, 0)))
+    let page = Array(matching(query).dropFirst(max(query.offset, 0)).prefix(max(query.limit, 0)))
     await afterEntries?(query)
     return page
   }
 
+  public func entries(_ query: HistoryQuery, after position: HistoryPosition)
+    async throws(NtfyError) -> [StoredMessage]
+  {
+    entriesQueries.append(query)
+    if let readFailure { throw readFailure }
+    let order = storeOrder()
+    let anchor = order[[position.topic, position.id]] ?? Int.max
+    let older = matching(query).filter {
+      ($0.message.time, order[[$0.message.topic, $0.message.id]] ?? 0) < (position.time, anchor)
+    }
+    let page = Array(older.prefix(max(query.limit, 0)))
+    await afterEntries?(query)
+    return page
+  }
+
+  public func marks(_ query: HistoryQuery, through position: HistoryPosition?)
+    throws(NtfyError) -> [HistoryMark]
+  {
+    if let readFailure { throw readFailure }
+    var matches = matching(query)
+    if let position {
+      let order = storeOrder()
+      let anchor = order[[position.topic, position.id]] ?? 0
+      matches = matches.filter {
+        ($0.message.time, order[[$0.message.topic, $0.message.id]] ?? 0) >= (position.time, anchor)
+      }
+    }
+    return matches.map {
+      HistoryMark(
+        position: $0.position, readAt: $0.readAt, ackedAt: $0.ackedAt, remindAt: $0.remindAt)
+    }
+  }
+
+  /// Newest first.
+  private func matching(_ query: HistoryQuery) -> [StoredMessage] {
+    let words = SearchWords(query.text)
+    guard words.isSearchable else { return [] }
+    return visible().map(\.stored).reversed().filter {
+      query.accepts($0) && words.match($0.message)
+    }
+  }
+
+  /// Where each message was stored, by topic and id.
+  private func storeOrder() -> [[String]: Int] {
+    Dictionary(
+      rows.enumerated().map { ([$1.topic, $1.stored.message.id], $0) },
+      uniquingKeysWith: { first, _ in first })
+  }
+
   public func message(topic: String, id: String) async throws(NtfyError) -> StoredMessage? {
+    messageReadCount += 1
     await beforeMessage?(id)
     if let readFailure { throw readFailure }
     return visible().map(\.stored).first { $0.message.topic == topic && $0.message.id == id }
   }
 
-  public func count(_ query: HistoryQuery) -> Int {
-    let words = SearchWords(query.text)
-    guard words.isSearchable else { return 0 }
-    return visible().map(\.stored).filter { query.accepts($0) && words.match($0.message) }.count
-  }
+  public func count(_ query: HistoryQuery) -> Int { matching(query).count }
 
   public func topics() -> [TopicSummary] {
     let grouped = Dictionary(grouping: visible().map(\.stored), by: { $0.message.topic })
@@ -237,6 +282,13 @@ extension InMemoryHistoryStore {
     return visible().map(\.stored).filter {
       $0.ackedAt == nil && $0.message.priority >= minPriority
     }
+  }
+
+  public func unacknowledgedCounts(minPriority: Priority) -> [String: Int] {
+    let waiting = visible().map(\.stored).filter {
+      $0.ackedAt == nil && $0.message.priority >= minPriority
+    }
+    return Dictionary(grouping: waiting, by: \.message.topic).mapValues(\.count)
   }
 
   public func snooze(topic: String, id: String, until: Date) {
