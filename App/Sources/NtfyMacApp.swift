@@ -246,6 +246,7 @@ struct NtfyMacApp: App {
         Button("Settings…") { delegate.coordinator.show(.settings) }
           .keyboardShortcut(",")
       }
+      HistoryExportCommands()
     }
 
     Window(AppWindow.onboarding.title, id: AppWindow.onboarding.rawValue) {

@@ -4,7 +4,7 @@ import NtfyCore
 import SwiftUI
 
 /// The History window, a notification log: topics on the left, the messages of the selected one
-/// on the right under their filters, the selected message in full below them. The model is
+/// on the right, the selected message in full below them. The model is
 /// built by the app delegate; the window runs it while it is open.
 struct HistoryWindow: View {
   @Bindable var model: HistoryModel
@@ -25,8 +25,10 @@ struct HistoryWindow: View {
       }
     }
     .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search messages")
-    .toolbar { HistoryToolbar(model: model, export: export) }
-    .toolbar(removing: .title)
+    .toolbar { HistoryToolbar(model: model) }
+    .navigationTitle(model.scopeTitle)
+    .navigationSubtitle(model.resultCountTitle)
+    .focusedSceneValue(\.historyExport, HistoryExportAction(run: export))
     .frame(
       minWidth: CGFloat(AppWindow.history.minimumSize.width),
       minHeight: CGFloat(AppWindow.history.minimumSize.height)
