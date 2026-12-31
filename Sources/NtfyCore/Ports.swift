@@ -65,6 +65,12 @@ public protocol SecretStore: Sendable {
   /// True when an item was there and is removed now.
   @discardableResult
   func deleteToken() async throws(NtfyError) -> Bool
+  /// True when `token()` answers with a value given for this run only, never to be stored.
+  var isRunOnly: Bool { get }
+}
+
+extension SecretStore {
+  public var isRunOnly: Bool { false }
 }
 
 /// Why a summary notification stands in for messages.

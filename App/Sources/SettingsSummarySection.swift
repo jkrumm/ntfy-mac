@@ -51,7 +51,7 @@ struct SettingsSummarySection: View {
         .help(settingCommandHint(.summaryEndpoint))
         SecureField(
           settingLabel(.summaryKey), text: $model.summaryKeyText,
-          prompt: Text(model.hasSummaryKey ? "Saved in the Keychain" : "sk-ant-...")
+          prompt: Text(keyPrompt)
         )
         .onSubmit { Task { await model.saveSummaryKey() } }
         .help(settingCommandHint(.summaryKey))
@@ -92,6 +92,11 @@ struct SettingsSummarySection: View {
       }
     }
     .formStyle(.grouped)
+  }
+
+  private var keyPrompt: String {
+    if model.isSummaryKeyElsewhere { return "Enter the key for this endpoint" }
+    return model.hasSummaryKey ? "Saved in the Keychain" : "sk-ant-..."
   }
 }
 

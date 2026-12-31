@@ -150,13 +150,61 @@ import Testing
     #expect(await rig.current.summary.endpoint == "https://saved.example.com")
   }
 
+  @Test(arguments: [
+    "https://other.example.com", "https://gw.example.com:8443",
+  ])
+  func aSavedKeyNeverReachesAnotherOrigin(other: String) async {
+    let rig = SettingsRig()
+    await rig.model.reload()
+    rig.model.summaryEndpointText = "https://gw.example.com"
+    rig.model.summaryKeyText = "sk-typed"
+    await rig.model.testSummary()
+    #expect(await rig.summarizer.calls.count == 1)
+
+    rig.model.summaryEndpointText = other
+    await rig.model.testSummary()
+    #expect(await rig.summarizer.calls.count == 1)
+    #expect(rig.model.isSummaryKeyElsewhere)
+    #expect(
+      rig.model.summaryTest
+        == .failed("The saved key is for another endpoint. Enter the key for this one."))
+
+    rig.model.summaryKeyText = "sk-other"
+    await rig.model.testSummary()
+    #expect(await rig.summarizer.calls.count == 2)
+    #expect(!rig.model.isSummaryKeyElsewhere)
+  }
+
+  @Test(arguments: ["https://other.example.com", ""])
+  func aKeyWithoutAnEndpointStaysWithTheOneConfiguredBefore(next: String) async {
+    let rig = SettingsRig()
+    await rig.edit { $0.summary.endpoint = "https://gw.example.com" }
+    await rig.summaryKeys.setToken("door")
+    await rig.model.reload()
+    rig.model.summaryEndpointText = next
+    await rig.model.commitSummaryEndpoint()
+    rig.model.summaryEndpointText = "https://other.example.com"
+    await rig.model.testSummary()
+    #expect(await rig.summarizer.calls.isEmpty)
+  }
+
+  @Test func theSameOriginKeepsTheKey() async {
+    let rig = SettingsRig()
+    await rig.edit { $0.summary.endpoint = "https://gw.example.com/a" }
+    await rig.summaryKeys.setToken("door")
+    await rig.model.reload()
+    rig.model.summaryEndpointText = "https://GW.example.com:443/b"
+    await rig.model.testSummary()
+    #expect(await rig.summarizer.calls.count == 1)
+  }
+
   @Test func theTestSavesATypedKeyFirst() async {
     let rig = SettingsRig()
     await rig.model.reload()
     rig.model.summaryEndpointText = "https://gw.example.com"
     rig.model.summaryKeyText = "sk-typed"
     await rig.model.testSummary()
-    #expect(await rig.summaryKeys.token() == "sk-typed")
+    #expect(await rig.summaryKeys.token() == "sk-typed\nhttps://gw.example.com")
     #expect(rig.model.summaryTest == .succeeded("summary"))
   }
 }

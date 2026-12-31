@@ -111,13 +111,17 @@ public struct SummarizerProvider: Sendable {
       endpoint: endpoint, model: config.summary.model, allowInsecure: config.allowInsecure)
   }
 
-  /// Asks `make` with the given values and the stored key; nil without one. A key that cannot be
-  /// read counts as none.
+  /// Asks `make` with the given values and the stored key; nil without one, or when the key was
+  /// saved for another origin. A key that cannot be read counts as none.
   public func summarizer(
     endpoint: String, model: String, allowInsecure: Bool
   ) async -> (any MessageSummarizing)? {
-    guard let key = try? await keys.token(), !key.isEmpty else { return nil }
-    return make(endpoint, key, model, allowInsecure)
+    guard let saved = try? await keys.summaryKey(), saved.belongs(to: endpoint) else { return nil }
+    // A key from before it named an endpoint stays with the first one it is used for.
+    if saved.endpoint == nil, !keys.isRunOnly {
+      try? await keys.setSummaryKey(saved.key, for: endpoint)
+    }
+    return make(endpoint, saved.key, model, allowInsecure)
   }
 }
 
