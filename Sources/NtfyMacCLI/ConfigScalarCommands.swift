@@ -208,6 +208,9 @@ struct ConfigSet: CLICommand {
       }
     }
     let key = key
+    if key == .summaryEndpoint, case .string(let endpoint) = parsed {
+      try await environment.keepSummaryKey(movingTo: endpoint.isEmpty ? nil : endpoint, out)
+    }
     try await environment.config.update { key.apply(parsed, to: &$0) }
     let config = try await environment.config.load()
     let setting = ScalarSetting(key, value: key.value(in: config))
@@ -225,6 +228,7 @@ struct ConfigReset: CLICommand {
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let key = key
+    if key == .summaryEndpoint { try await environment.keepSummaryKey(movingTo: nil, out) }
     try await environment.config.update { key.apply(key.defaultValue, to: &$0) }
     let setting = ScalarSetting(key, value: key.defaultValue)
     out.result(setting, text: setting.text)

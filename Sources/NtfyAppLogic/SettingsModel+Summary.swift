@@ -28,7 +28,7 @@ extension SettingsModel {
     let sent = "The titles and texts of routine messages are sent to your endpoint."
     let free = "Free. Nothing leaves this Mac."
     let off = "Apple Intelligence is off on this Mac. You get the facts."
-    let hasEndpoint = config.summary.endpoint != nil && hasSummaryKey
+    let hasEndpoint = config.summary.endpoint != nil && hasSummaryKey && !isSummaryKeyElsewhere
     return switch config.summary.engine {
     case .auto where hasEndpoint: sent
     case .auto where isDeviceModelAvailable: "Written on this Mac. \(free)"
@@ -45,6 +45,7 @@ extension SettingsModel {
   public func commitSummaryEndpoint() async -> Bool {
     let typed = summaryEndpointText.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !typed.isEmpty else {
+      guard await keepSummaryKey(movingTo: nil) else { return false }
       await write { $0.summary.endpoint = nil }
       return true
     }
@@ -56,9 +57,21 @@ extension SettingsModel {
       refuse("A plain http endpoint would send the key unprotected. Use https.")
       return false
     }
+    guard await keepSummaryKey(movingTo: endpoint) else { return false }
     summaryEndpointText = endpoint
     await write { $0.summary.endpoint = endpoint }
     return true
+  }
+
+  private func keepSummaryKey(movingTo endpoint: String?) async -> Bool {
+    do throws(NtfyError) {
+      let saved = try await store.load().summary.endpoint
+      try await summaryKeys.keepSummaryKey(at: saved, movingTo: endpoint)
+      return true
+    } catch {
+      refuse("The endpoint was not changed, because the saved key could not be kept: \(error)")
+      return false
+    }
   }
 
   /// Saves the typed model; an empty one restores the default.
@@ -77,14 +90,18 @@ extension SettingsModel {
     await write { $0.summary.minAwayMinutes = minutes }
   }
 
-  /// Stores the typed key in the Keychain.
+  /// Stores the typed key in the Keychain, for the endpoint as typed, else the saved one.
   public func saveSummaryKey() async {
     let key = summaryKeyText.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !key.isEmpty else { return }
     do throws(NtfyError) {
-      try await summaryKeys.setToken(key)
+      let endpoint =
+        SummaryEndpoint.normalized(summaryEndpointText) ?? config.summary.endpoint
+      try await summaryKeys.setSummaryKey(key, for: endpoint)
       summaryKeyText = ""
       hasSummaryKey = true
+      isSummaryKeyElsewhere = !SummaryKey(key: key, endpoint: endpoint)
+        .belongs(to: config.summary.endpoint)
       notice = nil
     } catch {
       notice = "The key could not be saved: \(error)"
@@ -95,6 +112,7 @@ extension SettingsModel {
     do throws(NtfyError) {
       try await summaryKeys.deleteToken()
       hasSummaryKey = false
+      isSummaryKeyElsewhere = false
       notice = nil
     } catch {
       notice = "The key could not be removed: \(error)"
@@ -121,7 +139,10 @@ extension SettingsModel {
       let summarizer = await summarizers.summarizer(
         endpoint: endpoint, model: config.summary.model, allowInsecure: config.allowInsecure)
     else {
-      summaryTest = .failed("Store the key first.")
+      summaryTest = .failed(
+        isSummaryKeyElsewhere
+          ? "The saved key is for another endpoint. Enter the key for this one."
+          : "Store the key first.")
       return
     }
     do throws(NtfyError) {

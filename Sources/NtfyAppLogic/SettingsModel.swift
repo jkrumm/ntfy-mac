@@ -18,6 +18,8 @@ public final class SettingsModel {
   public private(set) var config = Config()
   public private(set) var hasStoredToken = false
   public internal(set) var hasSummaryKey = false
+  /// The saved key was saved for another origin than the configured endpoint: it is not sent.
+  public internal(set) var isSummaryKeyElsewhere = false
   /// Whether the model of this Mac can be asked, as of the last `reload`.
   public private(set) var isDeviceModelAvailable = false
   public internal(set) var summaryTest = SummaryTestState.idle
@@ -248,7 +250,9 @@ public final class SettingsModel {
       log("config not read: \(error)")
     }
     hasStoredToken = ((try? await secrets.token()) ?? nil).map { !$0.isEmpty } ?? false
-    hasSummaryKey = ((try? await summaryKeys.token()) ?? nil).map { !$0.isEmpty } ?? false
+    let summaryKey = (try? await summaryKeys.summaryKey()) ?? nil
+    hasSummaryKey = summaryKey != nil
+    isSummaryKeyElsewhere = summaryKey.map { !$0.belongs(to: config.summary.endpoint) } ?? false
     loginItem = loginItems.state()
     isDeviceModelAvailable = deviceModelAvailable()
   }

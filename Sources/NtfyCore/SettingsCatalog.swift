@@ -262,7 +262,9 @@ public enum SettingsCatalog {
     SettingEntry(
       .summaryKey, .summary, "Summary API key", command: "config summary-key set",
       example: "ntfy-mac config summary-key set", storage: .keychain,
-      note: "Read from stdin, sent as `x-api-key`. `config summary-key clear` removes it."),
+      note:
+        "Read from stdin, sent as `x-api-key` only to the origin it was saved for; another one "
+        + "needs its key again. `config summary-key clear` removes it."),
     SettingEntry(
       .summaryModel, .summary, "Summary model", key: "summary.model", command: "config set",
       example: "ntfy-mac config set summary.model claude-haiku-5-5",

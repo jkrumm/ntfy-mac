@@ -37,6 +37,21 @@ import Testing
     #expect(await rig.summarizer.calls.count == 1)
   }
 
+  @Test(arguments: [false, true])
+  func aSavedKeyNeverReachesAnotherEndpoint(reset: Bool) async {
+    let rig = CLIRig()
+    await configured(rig)
+    if reset { _ = await rig.run("config", "reset", "summary.endpoint") }
+    let moved = await rig.run("config", "set", "summary.endpoint", "https://other.example.com")
+    #expect(moved.exit == .success, "\(moved.stderr)")
+    #expect(moved.stderr.contains("another endpoint"))
+    let test = await rig.run("summary", "--test")
+    #expect(test.stderr.contains("another endpoint"), "\(test.stderr)")
+    #expect(await rig.summarizer.calls.isEmpty)
+    let status = await rig.run("config", "summary-key")
+    #expect(status.stdout.contains("A key is stored for another endpoint."))
+  }
+
   @Test func theEngineDecidesWhoWritesTheLine() async throws {
     let rig = CLIRig()
     await configured(rig)

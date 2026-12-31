@@ -134,9 +134,12 @@ struct SummaryCommand: CLICommand {
       let summarizer = await environment.summarizers.summarizer(
         endpoint: endpoint, model: config.summary.model, allowInsecure: config.allowInsecure)
     else {
+      let saved = try? await environment.summaryKeys.summaryKey()
+      let elsewhere = saved.map { !$0.belongs(to: endpoint) } ?? false
       throw CLIFailure.runtime(
         "summary-not-configured",
-        "No usable key or endpoint. Store the key: ntfy-mac config summary-key set")
+        (elsewhere ? "The saved key is for another endpoint." : "No usable key or endpoint.")
+          + " Store the key: ntfy-mac config summary-key set")
     }
     let reply = try await summarizer.line(SummaryPrompt.sample(now: environment.clock.now()))
     let report = SummaryTestReport(ok: true, model: config.summary.model, reply: reply)
@@ -162,14 +165,17 @@ struct ConfigSummaryKeyCommand: CLICommand {
     let override = environment.summaryKeys as? EnvironmentSecretStore
     let overridden = override?.override?.isEmpty == false
     let usingOverride = "This run uses the key from NTFY_SUMMARY_KEY."
-    let stored: Bool
+    let saved: SummaryKey?
     do {
-      stored = try await (override?.base ?? environment.summaryKeys).token() != nil
+      saved = try await environment.storedSummaryKeys.summaryKey()
     } catch {
       if overridden { out.note(usingOverride) }
       throw error
     }
+    let stored = saved != nil
     var text = stored ? "A key is stored." : "No key stored."
+    let endpoint = try? await environment.config.load().summary.endpoint
+    if let saved, !saved.belongs(to: endpoint) { text = "A key is stored for another endpoint." }
     if overridden { text += " " + usingOverride }
     out.result(SummaryKeyReport(stored: stored), text: text)
   }
@@ -194,7 +200,8 @@ struct SummaryKeySet: CLICommand {
       String(bytes: environment.readStandardInput(), encoding: .utf8)?
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     guard !key.isEmpty else { throw CLIFailure.usage("No key on stdin.") }
-    try await environment.summaryKeys.setToken(key)
+    let endpoint = try await environment.config.loadChecked().summary.endpoint
+    try await environment.summaryKeys.setSummaryKey(key, for: endpoint)
     out.result(SummaryKeyReport(stored: true), text: "Key stored in the Keychain.")
   }
 }
@@ -218,6 +225,8 @@ struct EnvironmentSecretStore: SecretStore {
   let override: String?
   let base: any SecretStore
 
+  var isRunOnly: Bool { override?.isEmpty == false }
+
   func token() async throws(NtfyError) -> String? {
     if let override, !override.isEmpty { return override }
     return try await base.token()
@@ -229,6 +238,24 @@ struct EnvironmentSecretStore: SecretStore {
 }
 
 extension CLIEnvironment {
+  /// The Keychain itself, past an `NTFY_SUMMARY_KEY` override.
+  var storedSummaryKeys: any SecretStore {
+    (summaryKeys as? EnvironmentSecretStore)?.base ?? summaryKeys
+  }
+
+  /// Run before `summary.endpoint` changes: the saved key stays with its origin, and a change
+  /// that leaves it behind says so.
+  func keepSummaryKey(movingTo endpoint: String?, _ out: Output) async throws {
+    let old = try await config.loadChecked().summary.endpoint
+    try await storedSummaryKeys.keepSummaryKey(at: old, movingTo: endpoint)
+    // Only a note: a Keychain that cannot be read was already refused above where it matters.
+    if let saved = try? await storedSummaryKeys.summaryKey(), !saved.belongs(to: endpoint) {
+      out.note(
+        "The saved summary key is for another endpoint and is not sent to this one. "
+          + "Store its key: ntfy-mac config summary-key set")
+    }
+  }
+
   var summarizers: SummarizerProvider {
     SummarizerProvider(keys: summaryKeys, make: summarizerMake, device: deviceSummarizer)
   }
