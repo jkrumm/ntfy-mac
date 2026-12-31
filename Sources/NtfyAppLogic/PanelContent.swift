@@ -37,6 +37,12 @@ public struct PanelButton: Sendable, Hashable, Identifiable {
   }
 }
 
+extension MessageGroup {
+  func holdsOpenQuestion(at now: Date) -> Bool {
+    messages.contains { $0.isOpenQuestion(at: now) }
+  }
+}
+
 /// One group as the menu bar panel lists it.
 public struct PanelRow: Sendable, Hashable, Identifiable {
   public enum Mark: Sendable, Hashable {
@@ -125,15 +131,20 @@ public struct PanelContent: Sendable, Hashable {
   public let since: Date
 
   public var rows: [PanelRow] { open + fresh }
-  /// Something is left that Clear would take away.
-  public let canClear: Bool
+  /// What Clear looks at: the open groups and the new ones.
+  private let clearCandidates: [MessageGroup]
+
+  /// Something is left that Clear would take away as of `now`: a question that still waits stays.
+  public func canClear(at now: Date) -> Bool {
+    clearCandidates.contains { !$0.holdsOpenQuestion(at: now) }
+  }
 
   public init(_ glance: Glance) {
     since = glance.since
     open = glance.open.prefix(Self.rowLimit).map(PanelRow.init)
     let news = glance.rest.filter { $0.isNews() }
     fresh = news.prefix(Self.rowLimit - open.count).map(PanelRow.init)
-    canClear = !(glance.open.isEmpty && glance.older.isEmpty && news.isEmpty)
+    clearCandidates = glance.open + glance.older + news
 
     let shown = Set(fresh.map(\.id))
     let hidden = glance.open.count - open.count

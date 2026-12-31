@@ -27,7 +27,7 @@ The menu bar panel says whether something needs you, and you settle it there wit
 - **Open**: click a row to read it in History and mark it read. Open ones stay until done.
 - **Buttons**: A panel row shows up to three buttons, either the options of a question from `ask` or the `view` and `http` buttons of its newest message. One click runs one. An answered question leaves the open rows. History shows the options under the question, then the answer.
 - **Done** acknowledges every message of a row. It appears on hover or arrow-key selection, or when you reach it with Tab (System Settings > Keyboard > Keyboard navigation). VoiceOver finds it after its row.
-- **Clear** does the same for everything shown or counted, including older open messages. New arrivals stay; History keeps everything.
+- **Clear** does the same for everything shown or counted, including older open messages. A question that still waits for an answer stays; answer it or press Done. New arrivals stay; History keeps everything.
 
 | Key | What it does |
 |-|-|

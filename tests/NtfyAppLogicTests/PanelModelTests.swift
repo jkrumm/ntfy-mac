@@ -237,7 +237,7 @@ private let day: TimeInterval = 24 * 60 * 60
       rig.pipeline.message("h1", age: 60, title: "Disk", priority: .high))
     try await history.append(rig.pipeline.message("n", age: 50, title: "Build"))
     await started(rig)
-    #expect(try panel(rig).canClear)
+    #expect(try panel(rig).canClear(at: rig.pipeline.clock.now()))
     // The same text as an open row, but stored after the panel was read.
     try await history.append(rig.pipeline.message("h2", title: "Disk", priority: .high))
     await rig.model.clear()
@@ -253,7 +253,7 @@ private let day: TimeInterval = 24 * 60 * 60
     try await rig.pipeline.history.append(
       rig.pipeline.message("l", age: 60, title: "Door", priority: .low))
     await started(rig)
-    #expect(try !panel(rig).canClear)
+    #expect(try !panel(rig).canClear(at: rig.pipeline.clock.now()))
     #expect(try panel(rig).lines.map(\.text) == ["alerts\u{A0}1"])
     rig.model.stop()
   }
@@ -280,5 +280,30 @@ private let day: TimeInterval = 24 * 60 * 60
     await next.model.menuOpened()
     #expect(next.model.gapNotice == nil)
     next.model.stop()
+  }
+}
+
+extension PanelModelTests {
+  @Test func clearLeavesAQuestionThatStillWaitsAndTakesAnExpiredOne() async throws {
+    let rig = ModelRig()
+    let history = rig.pipeline.history
+    let now = rig.pipeline.clock.now()
+    let waiting = Question("Deploy?", timeout: 600).message(id: "waiting", at: now)
+    let expired = Question("Merge?", timeout: 60).message(id: "expired", at: now - 120)
+    try await history.append(waiting)
+    try await history.append(expired)
+    try await history.append(rig.pipeline.message("h", title: "Disk", priority: .high))
+    await started(rig)
+    #expect(try panel(rig).canClear(at: now))
+    await rig.model.clear()
+    #expect(await history.unacknowledged(minPriority: .min).map(\.message.id) == ["waiting"])
+    #expect(try panel(rig).rows.map(\.newest?.id) == ["waiting"])
+    #expect(try !panel(rig).canClear(at: now))
+    // Nobody waits any more, so Clear takes it.
+    #expect(try panel(rig).canClear(at: now + 601))
+    let row = try #require(try panel(rig).open.first)
+    await rig.model.done(row.group)
+    #expect(try panel(rig).rows.isEmpty)
+    rig.model.stop()
   }
 }
