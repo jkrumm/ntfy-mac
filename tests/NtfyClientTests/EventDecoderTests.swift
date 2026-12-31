@@ -63,6 +63,21 @@ import Testing
       try decodeMessage(#"{"id":"b","time":1,"event":"message","topic":"t"}"#)?.sequenceID == nil)
   }
 
+  /// Only the app asks questions: neither the name nor its stored form becomes an answer button.
+  @Test(arguments: ["answer", "ntfy-mac/answer"])
+  func anAnswerActionFromAServerIsUnknownAlsoOnceStored(_ name: String) throws {
+    let line =
+      #"{"id":"a","time":1,"event":"message","topic":"local","actions":[{"action":"\#(name)","label":"Yes"}]}"#
+    let message = try #require(try decodeMessage(line))
+    let stored = try JSONDecoder().decode(
+      NtfyMessage.self, from: try JSONEncoder().encode(message))
+    for message in [message, stored] {
+      #expect(message.actions.count == 1)
+      #expect(!message.isQuestion)
+      #expect(DeliveryPolicy.content(for: message, config: Config()).buttons.isEmpty)
+    }
+  }
+
   @Test func decodesIconAttachmentActionsAndExpiry() throws {
     let message = try #require(
       try decodeMessage(

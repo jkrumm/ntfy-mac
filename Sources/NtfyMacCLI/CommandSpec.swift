@@ -142,6 +142,17 @@ extension CommandSpec {
         "ntfy-mac notify --id build -m \"50%\"", "ntfy-mac notify --clear build",
       ]),
     CommandSpec(
+      "ask", app: .launches, files: true,
+      errors: [
+        "timeout", "cancelled", "held", "app-unavailable", "app-outdated", "permission-denied",
+        "internal", "invalid-response",
+      ] + history,
+      domains: ["--timeout": .seconds],
+      examples: [
+        "ntfy-mac ask \"Deploy v2?\"",
+        "ntfy-mac ask \"Which branch?\" --option main --option next --from CI --timeout 600 --json",
+      ]),
+    CommandSpec(
       "sounds", files: true, errors: ["no-match"],
       examples: ["ntfy-mac sounds", "ntfy-mac sounds glass"]),
     CommandSpec(
@@ -264,7 +275,12 @@ enum ErrorCatalog {
     Entry(code: "not-configured", exitCode: 1, meaning: "No server URL or token yet; run setup."),
     Entry(code: "config-invalid", exitCode: 1, meaning: "The configured URL or token is unusable."),
     Entry(code: "not-found", exitCode: 1, meaning: "No such message in the history."),
-    Entry(code: "timeout", exitCode: 1, meaning: "wait found no matching message in time."),
+    Entry(
+      code: "timeout", exitCode: 1,
+      meaning: "wait found no matching message in time, or nobody answered ask."),
+    Entry(
+      code: "held", exitCode: 1,
+      meaning: "A pause, quiet hours or a meeting holds notifications back; nothing was asked."),
     Entry(
       code: "not-subscribed", exitCode: 1,
       meaning: "The app does not follow the topic; run subscribe."),
@@ -290,7 +306,9 @@ enum ErrorCatalog {
     Entry(code: "internal", exitCode: 1, meaning: "The app failed while handling the request."),
     Entry(code: "topic-not-local", exitCode: 1, meaning: "Only local topics can be removed."),
     Entry(code: "no-match", exitCode: 1, meaning: "No sound matches the filter."),
-    Entry(code: "cancelled", exitCode: 1, meaning: "The user declined the confirmation."),
+    Entry(
+      code: "cancelled", exitCode: 1,
+      meaning: "The user declined the confirmation, or stopped ask before an answer."),
     Entry(code: "setup-cancelled", exitCode: 1, meaning: "The setup wizard was cancelled."),
     Entry(
       code: "token-present", exitCode: 1,

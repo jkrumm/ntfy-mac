@@ -4,7 +4,13 @@ import Foundation
 public struct MessageAction: Sendable, Hashable, Codable {
   public enum Kind: Sendable, Hashable, Codable {
     case view, http, broadcast, copy
+    /// An option of a question asked on this Mac. No name a server sends yields it, see `storedAnswer`.
+    case answer
     case unknown(String)
+
+    /// How `answer` is written to the history. The name a server would send stays `unknown`, and so
+    /// does this one when it arrives as a name, so no server can put an answer button on a message.
+    private static let storedAnswer = "ntfy-mac/answer"
 
     public init(name: String) {
       switch name {
@@ -22,17 +28,23 @@ public struct MessageAction: Sendable, Hashable, Codable {
       case .http: "http"
       case .broadcast: "broadcast"
       case .copy: "copy"
+      case .answer: "answer"
       case .unknown(let name): name
       }
     }
 
     public init(from decoder: any Decoder) throws {
-      self.init(name: try decoder.singleValueContainer().decode(String.self))
+      let stored = try decoder.singleValueContainer().decode(String.self)
+      self = stored == Self.storedAnswer ? .answer : Self(name: stored)
     }
 
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.singleValueContainer()
-      try container.encode(name)
+      switch self {
+      case .answer: try container.encode(Self.storedAnswer)
+      case .unknown(Self.storedAnswer): try container.encode("answer")
+      default: try container.encode(name)
+      }
     }
   }
 

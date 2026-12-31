@@ -147,6 +147,8 @@ public actor DeliveryService: Delivering {
   var unstoredMessages: [NtfyMessage] = []
   /// Acknowledged before the history had them; it is told once they are stored.
   var acknowledgedUnstored = RecentRefs()
+  /// The answers being stored and the questions being withdrawn.
+  var questions = QuestionTraffic()
   /// What the summary covers whose post is running.
   var summaryInFlight: [MessageRef] = []
   var stopped = false
@@ -312,7 +314,7 @@ public actor DeliveryService: Delivering {
     for message in messages {
       let ref = MessageRef(topic: message.topic, id: message.id)
       guard !isPending(ref) else { continue }
-      if config.suppresses(message) {
+      if config.suppresses(message) || message.isExpiredQuestion(at: clock.now()) {
         await markNotified(ref)
         suppressed.append(message)
       } else {
@@ -322,18 +324,19 @@ public actor DeliveryService: Delivering {
     return (fresh, suppressed)
   }
 
-  /// Delivers the messages that need an acknowledgement and are younger than
-  /// `reAlertResumeLimit` one by one, and returns the rest. Their age does not matter and neither
+  /// Delivers the open questions, and the messages that need an acknowledgement and are younger
+  /// than `reAlertResumeLimit`, one by one, and returns the rest. Their age does not matter and neither
   /// does what else came in with them: a summary or silence would drop exactly what the user
   /// asked to be pestered about.
   private func deliverMustAcknowledge(_ messages: [NtfyMessage]) async -> [NtfyMessage] {
     let config = await currentConfig()
-    guard config.reAlert else { return messages }
     let now = clock.now()
     var rest: [NtfyMessage] = []
     for message in messages {
-      let urgent = message.priority.rawValue >= config.reAlertMinPriority
-      if urgent, now.timeIntervalSince(message.time) < Self.reAlertResumeLimit {
+      let urgent =
+        DeliveryPolicy.requiresAcknowledge(message, config: config)
+        && now.timeIntervalSince(message.time) < Self.reAlertResumeLimit
+      if urgent || message.isQuestion {
         deliver(message)
       } else {
         rest.append(message)

@@ -94,6 +94,9 @@ actor FakeApp: AppControlling {
       case .notify:
         ResultPayload(
           notify: NotifyResult(posted: true, id: request.notify?.sequenceID ?? "local-1"))
+      case .ask:
+        ResultPayload(
+          ask: AskResult(id: "local-q", askedAt: Date(timeIntervalSince1970: 1_700_000_000)))
       case .ackAll: ResultPayload(ackAll: AckAllResult(acknowledged: 0))
       case .delete: ResultPayload(delete: DeleteResult(deleted: request.delete?.id == nil ? 0 : 1))
       case .update:

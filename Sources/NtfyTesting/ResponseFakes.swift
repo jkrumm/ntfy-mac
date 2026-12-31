@@ -80,8 +80,13 @@ public actor StubImageFetcher: ImageFetching {
 public actor RecordingResponseDelivery: ResponseDelivering {
   public private(set) var acknowledged: [MessageRef] = []
   public private(set) var opened: [MessageRef] = []
+  public private(set) var answered: [MessageRef: String] = [:]
 
   public init() {}
+
+  public func answer(topic: String, id: String, option: String) {
+    answered[MessageRef(topic: topic, id: id)] = option
+  }
 
   public func unstoredMessage(_ ref: MessageRef) -> NtfyMessage? { nil }
 

@@ -70,7 +70,8 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
     isAcknowledged = stored.isAcknowledged
     remindAt = stored.remindAt
     clickURL = message.click.flatMap(URLPolicy.openable)
-    actions = message.actions.enumerated().map { Action($1, at: $0) }
+    // A question is answered in its notification only.
+    actions = message.actions.enumerated().filter { $1.kind != .answer }.map { Action($1, at: $0) }
     attachment = message.attachment.map { Attachment($0, now: now) }
   }
 }

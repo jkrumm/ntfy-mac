@@ -10,7 +10,7 @@ struct NtfyMac: AsyncParsableCommand {
     discussion: "Every command takes --json for machine-readable output on stdout.",
     subcommands: [
       SetupCommand.self, DoctorCommand.self, SubscribeCommand.self, UnsubscribeCommand.self,
-      ConfigCommand.self, NotifyCommand.self, SoundsCommand.self, LogsCommand.self,
+      ConfigCommand.self, NotifyCommand.self, AskCommand.self, SoundsCommand.self, LogsCommand.self,
       UpdateCommand.self, UninstallCommand.self, VersionCommand.self, StartCommand.self,
       StatusCommand.self, GlanceCommand.self, LsCommand.self, SearchCommand.self,
       ReadCommand.self, AckCommand.self, RemindCommand.self, DeleteCommand.self,

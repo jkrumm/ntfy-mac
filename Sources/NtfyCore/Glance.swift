@@ -220,6 +220,7 @@ extension NtfyMessage {
   /// Numbers do not tell two messages apart: "Build 9" and "Build 10" are one group.
   fileprivate var groupKey: String {
     if let outage { return "outage\n\(topic)\n\(outage.monitor)" }
+    if isQuestion { return "question\n\(topic)\n\(id)" }
     let line = Self.maskingNumbers(firstLine).prefix(Self.keyLineLength)
     return "message\n\(topic)\n\(Self.maskingNumbers(title ?? ""))\n\(line)"
   }

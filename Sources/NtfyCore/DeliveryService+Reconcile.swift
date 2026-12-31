@@ -64,7 +64,9 @@ extension DeliveryService {
       guard now.timeIntervalSince(stored.message.time) < Self.reAlertResumeLimit else { continue }
       let key = DeliveryTimers.Key(
         kind: .realert, identifier: stored.message.notificationIdentifier)
-      guard !timers.has(key), !config.suppresses(stored.message) else { continue }
+      guard !timers.has(key), !config.suppresses(stored.message),
+        !stored.message.isQuestion
+      else { continue }
       scheduleRealert(
         stored.message, repeatsLeft: config.reAlertMaxRepeats,
         interval: TimeInterval(config.reAlertIntervalSeconds))
@@ -107,7 +109,7 @@ extension DeliveryService {
   /// While nobody is there, priority 3 and higher are not removed: they get their full time.
   private func expire(_ stored: StoredMessage, config: Config, now: Date) -> String? {
     let identifier = stored.message.notificationIdentifier
-    guard let shownAt = stored.notifiedAt,
+    guard let shownAt = stored.notifiedAt, !stored.message.isQuestion,
       !timers.has(DeliveryTimers.Key(kind: .dismiss, identifier: identifier))
     else { return nil }
     let profile = PriorityProfile(
