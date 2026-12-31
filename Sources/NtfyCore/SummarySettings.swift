@@ -1,5 +1,16 @@
 import Foundation
 
+/// Who writes the digest's extra line about the routine messages.
+public enum SummaryEngine: String, Sendable, Hashable, CaseIterable {
+  /// The endpoint when its address and key are there, else this Mac, else nobody.
+  case auto
+  /// The model of this Mac, never the endpoint.
+  case device
+  case endpoint
+  /// Nobody: the facts alone.
+  case counts
+}
+
 /// The `summary` group of the config file: the optional "while you were away" digest.
 ///
 /// Off by default. The API key is not here; it lives in the Keychain (`SummaryKey`).
@@ -9,6 +20,7 @@ public struct SummarySettings: Sendable, Hashable {
   public static let defaultMinMessages = 3
 
   public var enabled: Bool
+  public var engine: SummaryEngine
   /// Base URL of an Anthropic-compatible API (`https://api.anthropic.com`, or a gateway prefix
   /// such as `https://gateway.example.com/anthropic`); `/v1/messages` is appended.
   public var endpoint: String?
@@ -19,10 +31,12 @@ public struct SummarySettings: Sendable, Hashable {
   public var minMessages: Int
 
   public init(
-    enabled: Bool = false, endpoint: String? = nil, model: String = defaultModel,
-    minAwayMinutes: Int = defaultMinAwayMinutes, minMessages: Int = defaultMinMessages
+    enabled: Bool = false, engine: SummaryEngine = .auto, endpoint: String? = nil,
+    model: String = defaultModel, minAwayMinutes: Int = defaultMinAwayMinutes,
+    minMessages: Int = defaultMinMessages
   ) {
     self.enabled = enabled
+    self.engine = engine
     self.endpoint = endpoint
     self.model = model
     self.minAwayMinutes = max(0, minAwayMinutes)
@@ -31,19 +45,24 @@ public struct SummarySettings: Sendable, Hashable {
 
   private enum Key {
     static let enabled = "enabled"
+    static let engine = "engine"
     static let endpoint = "endpoint"
     static let model = "model"
     static let minAwayMinutes = "minAwayMinutes"
     static let minMessages = "minMessages"
   }
 
-  /// Reads the `summary` object; wrong-typed or unknown fields read as their default.
+  /// Reads the `summary` object; wrong-typed or unknown fields read as their default. An engine
+  /// this version does not know reads as `counts`, so a typo never sends messages to the endpoint.
   init(value: ConfigValue?) {
     let object = value?.objectValue ?? [:]
     let endpoint = object[Key.endpoint]?.stringValue?.trimmingCharacters(in: .whitespaces)
     let model = object[Key.model]?.stringValue?.trimmingCharacters(in: .whitespaces)
     self.init(
       enabled: object[Key.enabled]?.isTrue ?? false,
+      engine: object[Key.engine].map {
+        $0.stringValue.flatMap(SummaryEngine.init(rawValue:)) ?? .counts
+      } ?? .auto,
       endpoint: endpoint.flatMap { $0.isEmpty ? nil : $0 },
       model: model.flatMap { $0.isEmpty ? nil : $0 } ?? Self.defaultModel,
       minAwayMinutes: object[Key.minAwayMinutes]?.intValue ?? Self.defaultMinAwayMinutes,
@@ -54,6 +73,7 @@ public struct SummarySettings: Sendable, Hashable {
   var configValue: ConfigValue? {
     var object: [String: ConfigValue] = [:]
     if enabled { object[Key.enabled] = .bool(true) }
+    if engine != .auto { object[Key.engine] = .string(engine.rawValue) }
     if let endpoint, !endpoint.isEmpty { object[Key.endpoint] = .string(endpoint) }
     if model != Self.defaultModel { object[Key.model] = .string(model) }
     if minAwayMinutes != Self.defaultMinAwayMinutes {

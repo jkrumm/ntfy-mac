@@ -95,8 +95,8 @@ final class AppPipeline: Sendable {
     let digest = AwayDigestRunner(
       events: SystemEventMonitor(), config: services.config, inbox: store,
       poster: poster, record: services.health, status: statusSource(supervisor),
-      clock: services.clock, meeting: services.meeting, gap: services.gapNotice,
-      log: { log.info("\($0, privacy: .private)") })
+      clock: services.clock, summarizers: summarizers(), meeting: services.meeting,
+      gap: services.gapNotice, log: { log.info("\($0, privacy: .private)") })
     await digest.start()
     // Before the stream starts, so the digest can claim what the first catch-up finds.
     await delivery.setSummaryOwner(digest)
@@ -105,6 +105,13 @@ final class AppPipeline: Sendable {
       services: services, store: store, delivery: delivery, supervisor: supervisor,
       attachments: attachments(settings: settings), digest: digest,
       connectionRecord: connectionRecord, responses: responses)
+  }
+
+  /// Who may write the extra line of the away digest.
+  private static func summarizers() -> SummarizerProvider {
+    SummarizerProvider(
+      keys: KeychainSecretStore.summaryKey, make: AnthropicSummarizer.make,
+      device: OnDeviceModel.summarizer)
   }
 
   private init(

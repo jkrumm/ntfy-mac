@@ -73,6 +73,33 @@ import Testing
     #expect(!rig.model.hasSummaryKey)
   }
 
+  @Test(arguments: [
+    (SummaryEngine.auto, true, "Written on this Mac. Free. Nothing leaves this Mac."),
+    (.auto, false, "Apple Intelligence is off on this Mac. You get the facts."),
+    (.device, true, "Free. Nothing leaves this Mac."),
+    (.device, false, "Apple Intelligence is off on this Mac. You get the facts."),
+    (.endpoint, true, "The endpoint or its key is missing. You get the facts."),
+    (.counts, true, "You get the facts."),
+  ])
+  func theNoteSaysWhoWritesTheLine(engine: SummaryEngine, deviceModel: Bool, note: String) async {
+    let rig = SettingsRig(deviceModel: deviceModel)
+    await rig.model.reload()
+    await rig.model.setSummaryEngine(engine)
+    #expect(rig.model.summaryEngineNote == note)
+  }
+
+  @Test(arguments: [SummaryEngine.auto, .endpoint])
+  func theNoteSaysWhenMessagesGoToTheEndpoint(engine: SummaryEngine) async {
+    let rig = SettingsRig(deviceModel: true)
+    await rig.edit { $0.summary.endpoint = "https://gw.example.com" }
+    await rig.summaryKeys.setToken("door")
+    await rig.model.reload()
+    await rig.model.setSummaryEngine(engine)
+    #expect(
+      rig.model.summaryEngineNote
+        == "The titles and texts of routine messages are sent to your endpoint.")
+  }
+
   @Test func theTestSendsOneTinyRequestAndShowsTheAnswer() async {
     let rig = SettingsRig()
     await rig.model.reload()

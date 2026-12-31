@@ -91,6 +91,8 @@ private enum Exposure {
       apply: { await $0.setMeetingUrgentBypass(false) }, verify: { !$0.meeting.urgentBypass }),
     .summaryEnabled: Change(
       apply: { await $0.setSummaryEnabled(true) }, verify: { $0.summary.enabled }),
+    .summaryEngine: Change(
+      apply: { await $0.setSummaryEngine(.device) }, verify: { $0.summary.engine == .device }),
     .summaryEndpoint: Change(
       apply: {
         $0.summaryEndpointText = "https://gateway.example.com/anthropic"

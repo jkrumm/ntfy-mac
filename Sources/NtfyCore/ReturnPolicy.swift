@@ -75,23 +75,44 @@ public struct ReturnPolicy: Sendable {
   }
 }
 
-/// Builds the summarizer of an endpoint, or nothing without a key. Only the endpoint test asks for
-/// one: the digest itself makes no network request.
+/// Chooses who writes the digest's extra line, and builds the summarizer of an endpoint for its
+/// test.
 public struct SummarizerProvider: Sendable {
   public typealias Make =
     @Sendable (
       _ endpoint: String, _ key: String, _ model: String, _ allowInsecure: Bool
     ) -> (any MessageSummarizing)?
+  /// The model of this Mac, nil when it cannot be asked now.
+  public typealias Device = @Sendable () -> (any MessageSummarizing)?
 
   private let keys: any SecretStore
   private let make: Make
+  private let device: Device
 
-  public init(keys: any SecretStore, make: @escaping Make) {
+  public init(keys: any SecretStore, make: @escaping Make, device: @escaping Device) {
     self.keys = keys
     self.make = make
+    self.device = device
   }
 
-  /// Asks `make` with the given values and the stored key.
+  /// Who writes the extra line under `summary.engine`; nil means the facts alone.
+  public func summarizer(for config: Config) async -> (any MessageSummarizing)? {
+    switch config.summary.engine {
+    case .auto: await endpoint(of: config) ?? device()
+    case .device: device()
+    case .endpoint: await endpoint(of: config)
+    case .counts: nil
+    }
+  }
+
+  private func endpoint(of config: Config) async -> (any MessageSummarizing)? {
+    guard let endpoint = config.summary.endpoint else { return nil }
+    return await summarizer(
+      endpoint: endpoint, model: config.summary.model, allowInsecure: config.allowInsecure)
+  }
+
+  /// Asks `make` with the given values and the stored key; nil without one. A key that cannot be
+  /// read counts as none.
   public func summarizer(
     endpoint: String, model: String, allowInsecure: Bool
   ) async -> (any MessageSummarizing)? {

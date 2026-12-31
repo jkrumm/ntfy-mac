@@ -12,6 +12,9 @@ public struct KeychainSecretStore: SecretStore {
     self.account = account
   }
 
+  /// The API key of the summary endpoint.
+  public static var summaryKey: KeychainSecretStore { KeychainSecretStore(account: "summary-key") }
+
   private var identity: [CFString: Any] {
     [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
   }

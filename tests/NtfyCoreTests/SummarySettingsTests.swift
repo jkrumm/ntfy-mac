@@ -10,6 +10,7 @@ import Testing
   @Test func theDigestIsOffByDefaultAndWritesNothing() throws {
     let config = Config()
     #expect(!config.summary.enabled)
+    #expect(config.summary.engine == .auto)
     #expect(config.summary.model == "claude-haiku-5-5")
     #expect(config.summary.minAwayMinutes == 60)
     #expect(config.summary.minMessages == 3)
@@ -19,7 +20,8 @@ import Testing
   @Test func theSettingsRoundTripThroughTheFile() throws {
     var config = Config()
     config.summary = SummarySettings(
-      enabled: true, endpoint: "https://gateway.example.com/anthropic", model: "haiku",
+      enabled: true, engine: .device, endpoint: "https://gateway.example.com/anthropic",
+      model: "haiku",
       minAwayMinutes: 30, minMessages: 5)
     let back = try parse(try #require(String(bytes: config.serialized(), encoding: .utf8)))
     #expect(back.summary == config.summary)
@@ -38,6 +40,12 @@ import Testing
     )
     #expect(config.summary == SummarySettings())
     #expect(try parse(#"{"summary":"on"}"#).summary == SummarySettings())
+  }
+
+  @Test(arguments: [#""devise""#, "5", "null"])
+  func anUnknownEngineAsksNobody(value: String) throws {
+    let config = try parse(#"{"summary":{"engine":\#(value)}}"#)
+    #expect(config.summary.engine == .counts)
   }
 
   @Test func theLimitsArePinned() {

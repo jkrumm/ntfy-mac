@@ -41,6 +41,8 @@ struct CLIEnvironment: Sendable {
   var summaryKeys: any SecretStore
   /// Builds the summarizer for an endpoint, key, model and `allowInsecure`.
   var summarizerMake: SummarizerProvider.Make
+  /// The model of this Mac.
+  var deviceSummarizer: SummarizerProvider.Device
   var app: any AppControlling
   var topicSource: TopicSourceFactory
   /// Builds the connection test of `setup --anonymous`.

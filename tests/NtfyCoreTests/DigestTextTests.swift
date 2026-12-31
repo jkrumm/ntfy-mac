@@ -99,26 +99,4 @@ private func digest(_ messages: [StoredMessage], count: Int) -> String {
         Also: Build finished 3
         """)
   }
-
-  @Test func thePromptKeepsTheNewestEntriesAndCutsLongBodies() {
-    let long = String(repeating: "x", count: 900)
-    let entries = (0..<250).map {
-      DigestEntry(
-        topic: "t", priority: 3, time: now, title: nil, body: $0 == 0 ? long : "m\($0)",
-        acknowledged: true)
-    }
-    let content = SummaryPrompt.content(for: entries)
-    #expect(content.split(separator: "\n").count == 1 + SummaryPrompt.entryLimit)
-    #expect(!content.contains(String(repeating: "x", count: 501)))
-    #expect(content.contains(String(repeating: "x", count: 500)))
-    #expect(content.contains("m199"))
-    #expect(!content.contains("m200"))
-  }
-
-  @Test func theEntryNamesTopicPriorityAndAcknowledgement() {
-    let entry = DigestEntry(
-      topic: "ci", priority: 5, time: now, title: "Build failed", body: "main is red")
-    let content = SummaryPrompt.content(for: [entry])
-    #expect(content.contains("topic=ci priority=5 unacknowledged Build failed: main is red"))
-  }
 }

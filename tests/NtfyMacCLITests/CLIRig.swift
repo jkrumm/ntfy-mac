@@ -196,6 +196,8 @@ struct CLIRig {
   let secrets: InMemorySecretStore
   let summaryKeys = InMemorySecretStore()
   let summarizer = ScriptedSummarizer()
+  /// Stands for the model of this Mac.
+  let deviceSummarizer = ScriptedSummarizer(.success("written here"))
   let topics: ScriptedTopicSource
   /// Answers `setup --anonymous`.
   var tester = ScriptedServerTester(.ok(topics: ["builds"]))
@@ -261,7 +263,8 @@ struct CLIRig {
     var environment = CLIEnvironment(
       paths: paths, variables: variables, terminal: terminal, executablePath: executablePath,
       config: config, secrets: secrets, summaryKeys: summaryKeys,
-      summarizerMake: { [summarizer] _, _, _, _ in summarizer }, app: app,
+      summarizerMake: { [summarizer] _, _, _, _ in summarizer },
+      deviceSummarizer: { [deviceSummarizer] in deviceSummarizer }, app: app,
       topicSource: { _, _, _ in source }, serverTester: { tester },
       publisher: { _, _, _ in publisher },
       history: FakeHistory(store: store, absent: historyAbsent), clock: clock,

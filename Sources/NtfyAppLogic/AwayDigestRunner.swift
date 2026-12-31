@@ -23,6 +23,8 @@ public struct CalmReturn: Sendable, Hashable {
 /// next `.connected` (published once the catch-up is stored), at most `catchUpLimit`. When the limit
 /// ends first and the server is not connected, the digest is dropped and its window goes into the
 /// next one. One digest at a time: while one waits or is built, another return starts none.
+/// A digest with enough routine groups may end with one line by the summarizer of
+/// `summary.engine`; the digest waits for it, at most `AwayDigest.lineLimit`.
 /// A sentence that waits in `GapNotice` becomes the first line of a posted digest.
 public actor AwayDigestRunner: MissedSummaryOwner {
   /// A fresh status stream; it starts with the current status, as `StreamSupervisor.status` does.
@@ -41,6 +43,7 @@ public actor AwayDigestRunner: MissedSummaryOwner {
   private let clock: any Clock
   private let meeting: (any MeetingStateProviding)?
   private let gap: GapNotice?
+  private let summarizers: SummarizerProvider
   private let calendar: Calendar
   private let log: @Sendable (String) -> Void
   private var policy = ReturnPolicy()
@@ -63,7 +66,7 @@ public actor AwayDigestRunner: MissedSummaryOwner {
   public init(
     events: any SystemEvents, config: any ConfigStore, inbox: any HistoryInbox,
     poster: any NotificationPoster, record: any DigestRecording,
-    status: StatusSource?, clock: any Clock,
+    status: StatusSource?, clock: any Clock, summarizers: SummarizerProvider,
     meeting: (any MeetingStateProviding)? = nil, gap: GapNotice? = nil,
     calendar: Calendar = .autoupdatingCurrent,
     log: @escaping @Sendable (String) -> Void = { _ in }
@@ -77,6 +80,7 @@ public actor AwayDigestRunner: MissedSummaryOwner {
     self.clock = clock
     self.meeting = meeting
     self.gap = gap
+    self.summarizers = summarizers
     self.calendar = calendar
     self.log = log
   }
@@ -226,12 +230,7 @@ public actor AwayDigestRunner: MissedSummaryOwner {
     }
     let open = digest.glance.open + digest.glance.older
     if open.contains(where: { $0.last > since }) {
-      var body = digest.text
-      if let sentence = await gap?.take() { body = "\(sentence)\n\(body)" }
-      do throws(NtfyError) {
-        try await poster.postDigest(title: AwayDigest.title, body: body)
-      } catch {
-        log("digest not posted: \(error)")
+      guard await show(digest, config: config) else {
         unsettled = since
         return
       }
@@ -242,5 +241,29 @@ public actor AwayDigestRunner: MissedSummaryOwner {
     unsettled = nil
     settledAt = collectedAt
     await record.digestSettled(at: collectedAt)
+  }
+
+  /// Posts the digest, with the extra line when there is one. False when it was not posted.
+  private func show(_ digest: AwayDigest, config: Config) async -> Bool {
+    let digest = await digest.addingLine(clock: clock) { [summarizers] in
+      await summarizers.summarizer(for: config)
+    }
+    if case .missing(let reason) = digest.extraLine { log("digest without its line: \(reason)") }
+    // Asking can take `lineLimit`: the runner may have stopped, or a hold begun.
+    guard !Task.isCancelled else { return false }
+    let current = await currentConfig()
+    guard current.summary.enabled, await !isHeld(current) else {
+      log("digest held back while it waited for its line")
+      return false
+    }
+    var body = digest.text
+    if let sentence = await gap?.take() { body = "\(sentence)\n\(body)" }
+    do throws(NtfyError) {
+      try await poster.postDigest(title: AwayDigest.title, body: body)
+      return true
+    } catch {
+      log("digest not posted: \(error)")
+      return false
+    }
   }
 }

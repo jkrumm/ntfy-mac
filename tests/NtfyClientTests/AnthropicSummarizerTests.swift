@@ -6,11 +6,7 @@ import Testing
 
 @Suite struct AnthropicSummarizerTests {
   private let json = ["Content-Type": "application/json"]
-  private let entries = [
-    DigestEntry(
-      topic: "ci", priority: 5, time: Date(timeIntervalSince1970: 1_700_000_000), title: "Red",
-      body: "main is red")
-  ]
+  private let rest = SummaryPrompt.sample(now: Date(timeIntervalSince1970: 1_700_000_000))
 
   private func reply(_ text: String) -> Stub {
     Stub(
@@ -33,7 +29,7 @@ import Testing
 
   @Test func theRequestHasTheDocumentedShape() async throws {
     let base = StubURLProtocol.register(reply("All quiet."))
-    let text = try await summarizer(base).summarize(entries)
+    let text = try await summarizer(base).line(rest)
     #expect(text == "All quiet.")
     let sent = try #require(StubURLProtocol.requests(for: base).first)
     #expect(sent.httpMethod == "POST")
@@ -51,13 +47,14 @@ import Testing
     #expect(messages.count == 1)
     #expect(messages.first?["role"] as? String == "user")
     let content = try #require(messages.first?["content"] as? String)
-    #expect(content.contains("topic=ci priority=5 unacknowledged Red: main is red"))
+    #expect(content.hasPrefix("<alert>test, 1x: Test: "))
+    #expect(content == SummaryPrompt.content(for: rest))
   }
 
   @Test func aGatewayPrefixIsKeptAndTheModelIsWhatWasConfigured() async throws {
     let root = StubURLProtocol.register(reply("ok"))
     let base = try #require(URL(string: root.absoluteString + "/anthropic"))
-    _ = try await summarizer(base, key: "door-token", model: "haiku").summarize(entries)
+    _ = try await summarizer(base, key: "door-token", model: "haiku").line(rest)
     let sent = try #require(StubURLProtocol.requests(for: root).first)
     #expect(sent.url?.path == "/anthropic/v1/messages")
     #expect(sent.value(forHTTPHeaderField: "x-api-key") == "door-token")
@@ -68,7 +65,7 @@ import Testing
     model: String
   ) async throws {
     let base = StubURLProtocol.register(reply("ok"))
-    _ = try await summarizer(base, model: model).summarize(entries)
+    _ = try await summarizer(base, model: model).line(rest)
     let sent = try #require(StubURLProtocol.requests(for: base).first)
     #expect((try body(sent)["thinking"] as? [String: String]) == ["type": "disabled"])
   }
@@ -77,7 +74,7 @@ import Testing
     model: String
   ) async throws {
     let base = StubURLProtocol.register(reply("ok"))
-    _ = try await summarizer(base, model: model).summarize(entries)
+    _ = try await summarizer(base, model: model).line(rest)
     let sent = try #require(StubURLProtocol.requests(for: base).first)
     #expect(try body(sent)["thinking"] == nil)
   }
@@ -89,26 +86,26 @@ import Testing
         lines: [
           #"{"content":[{"type":"thinking","thinking":"x"},{"type":"text","text":"one"},{"type":"text","text":"two"}]}"#
         ]))
-    #expect(try await summarizer(base).summarize(entries) == "one\ntwo")
+    #expect(try await summarizer(base).line(rest) == "one\ntwo")
   }
 
   @Test(arguments: [401, 403]) func rejectedCredentialsAreUnauthorized(status: Int) async {
     let base = StubURLProtocol.register(Stub(status: status, headers: json))
-    await #expect(throws: NtfyError.unauthorized) { try await summarizer(base).summarize(entries) }
+    await #expect(throws: NtfyError.unauthorized) { try await summarizer(base).line(rest) }
   }
 
   @Test func aThrottledRequestCarriesTheRetryDelay() async {
     let base = StubURLProtocol.register(
       Stub(status: 429, headers: json.merging(["Retry-After": "12"]) { $1 }))
     await #expect(throws: NtfyError.rateLimited(retryAfter: 12)) {
-      try await summarizer(base).summarize(entries)
+      try await summarizer(base).line(rest)
     }
   }
 
   @Test(arguments: [500, 502, 529]) func aServerErrorIsUnreachable(status: Int) async {
     let base = StubURLProtocol.register(Stub(status: status, headers: json))
     await #expect(throws: NtfyError.serverUnreachable) {
-      try await summarizer(base).summarize(entries)
+      try await summarizer(base).line(rest)
     }
   }
 
@@ -118,51 +115,51 @@ import Testing
         status: 404, headers: json,
         lines: [#"{"type":"error","error":{"type":"not_found_error","message":"model: nope"}}"#]))
     await #expect(throws: NtfyError.invalidResponse("HTTP 404: model: nope")) {
-      try await summarizer(base, model: "nope").summarize(entries)
+      try await summarizer(base, model: "nope").line(rest)
     }
   }
 
   @Test func aRejectedRequestWithoutABodyStillSaysTheStatus() async {
     let base = StubURLProtocol.register(Stub(status: 400, headers: json))
     await #expect(throws: NtfyError.invalidResponse("HTTP 400")) {
-      try await summarizer(base).summarize(entries)
+      try await summarizer(base).line(rest)
     }
   }
 
   @Test func aReplyWithoutTextIsInvalid() async {
     let base = StubURLProtocol.register(Stub(headers: json, lines: [#"{"content":[]}"#]))
     await #expect(throws: NtfyError.invalidResponse("no text in the response")) {
-      try await summarizer(base).summarize(entries)
+      try await summarizer(base).line(rest)
     }
   }
 
   @Test func somethingThatIsNotJSONIsInvalid() async {
     let base = StubURLProtocol.register(
       Stub(headers: ["Content-Type": "text/html"], lines: ["<html>"]))
-    await #expect(throws: NtfyError.self) { try await summarizer(base).summarize(entries) }
+    await #expect(throws: NtfyError.self) { try await summarizer(base).line(rest) }
   }
 
   @Test func aRedirectIsNeverFollowed() async throws {
     let target = try #require(URL(string: "https://elsewhere.test/v1/messages"))
     let base = StubURLProtocol.register(Stub(status: 302, headers: json, redirectTo: target))
-    await #expect(throws: NtfyError.redirected) { try await summarizer(base).summarize(entries) }
+    await #expect(throws: NtfyError.redirected) { try await summarizer(base).line(rest) }
     #expect(StubURLProtocol.requests(for: target).isEmpty)
   }
 
   @Test func aSilentEndpointTimesOut() async {
     let base = StubURLProtocol.register(Stub(stall: true))
     await #expect(throws: NtfyError.serverUnreachable) {
-      try await summarizer(base, timeout: 0.3).summarize(entries)
+      try await summarizer(base, timeout: 0.3).line(rest)
     }
   }
 
   @Test func theKeyNeverTravelsOverPlainHttpWithoutTheOptIn() async {
     let base = StubURLProtocol.register(reply("ok"), scheme: "http")
     await #expect(throws: NtfyError.insecureServer) {
-      try await summarizer(base).summarize(entries)
+      try await summarizer(base).line(rest)
     }
     #expect(StubURLProtocol.requests(for: base).isEmpty)
-    #expect((try? await summarizer(base, allowInsecure: true).summarize(entries)) == "ok")
+    #expect((try? await summarizer(base, allowInsecure: true).line(rest)) == "ok")
   }
 
   @Test func theFactoryRefusesAnAddressThatIsNoUrl() {

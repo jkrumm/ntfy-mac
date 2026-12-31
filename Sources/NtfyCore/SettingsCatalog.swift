@@ -26,6 +26,7 @@ public enum SettingID: String, Sendable, CaseIterable, Hashable {
   case reAlertMinPriority
   case reAlertMaxRepeats
   case summaryEnabled
+  case summaryEngine
   case summaryEndpoint
   case summaryKey
   case summaryModel
@@ -242,14 +243,22 @@ public enum SettingsCatalog {
       command: "config set", example: "ntfy-mac config set summary.enabled on",
       note: "Off by default. One notification when you come back and something new is open, "
         + "saying what is open, what recovered and how much else came. Otherwise the menu bar "
-        + "panel says how much came. No model, endpoint or key is needed, and nothing is sent."),
+        + "panel says how much came. No model, endpoint or key is needed."),
+    SettingEntry(
+      .summaryEngine, .summary, "Extra line by", key: "summary.engine", command: "config set",
+      example: "ntfy-mac config set summary.engine device",
+      note: "Who writes one more line, marked ✦, when three or more kinds of routine message "
+        + "came. `auto` (default): the endpoint when its address and key are set, else this Mac. "
+        + "`device`: only this Mac, free, and nothing leaves it; needs Apple Intelligence. "
+        + "`endpoint`: only the endpoint, which gets titles and texts of those messages. "
+        + "`counts`: nobody. Without an answer the digest has the facts alone."),
     SettingEntry(
       .summaryEndpoint, .summary, "Summary endpoint", key: "summary.endpoint",
       command: "config set",
       example: "ntfy-mac config set summary.endpoint https://api.anthropic.com",
       note: "The base URL of an Anthropic-compatible API; `/v1/messages` is appended. https "
-        + "unless `allowInsecure` is on. An empty value clears it. The digest does not ask it; "
-        + "only `summary --test` does."),
+        + "unless `allowInsecure` is on. An empty value clears it. With a key and "
+        + "`summary.engine` at `auto` or `endpoint`, the digest asks it."),
     SettingEntry(
       .summaryKey, .summary, "Summary API key", command: "config summary-key set",
       example: "ntfy-mac config summary-key set", storage: .keychain,

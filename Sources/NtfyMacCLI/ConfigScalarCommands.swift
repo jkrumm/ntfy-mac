@@ -10,6 +10,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
   case reAlertMinPriority
   case reAlertMaxRepeats
   case summaryEnabled = "summary.enabled"
+  case summaryEngine = "summary.engine"
   case summaryEndpoint = "summary.endpoint"
   case summaryModel = "summary.model"
   case summaryMinAwayMinutes = "summary.minAwayMinutes"
@@ -19,6 +20,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     switch self {
     case .allowInsecure, .allowPrivateNetworkActions, .reAlert, .summaryEnabled:
       "true, false, on or off"
+    case .summaryEngine: SummaryEngine.allCases.map(\.rawValue).joined(separator: ", ")
     case .summaryEndpoint: "an http(s) URL, or an empty value to clear it"
     case .summaryModel: "a model name"
     case .summaryMinAwayMinutes: "a whole number of minutes, 0 or more"
@@ -34,6 +36,9 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     switch self {
     case .allowInsecure, .allowPrivateNetworkActions, .reAlert, .summaryEnabled:
       return .bool(try Self.flag(text, otherwise: invalid))
+    case .summaryEngine:
+      guard let engine = SummaryEngine(rawValue: text) else { throw invalid }
+      return .string(engine.rawValue)
     case .summaryEndpoint:
       let trimmed = text.trimmingCharacters(in: .whitespaces)
       if trimmed.isEmpty { return .string("") }
@@ -74,7 +79,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case .reAlertIntervalSeconds: .int(config.reAlertIntervalSeconds)
     case .reAlertMinPriority: .int(config.reAlertMinPriority)
     case .reAlertMaxRepeats: .int(config.reAlertMaxRepeats)
-    case .summaryEnabled, .summaryEndpoint, .summaryModel, .summaryMinAwayMinutes:
+    case .summaryEnabled, .summaryEngine, .summaryEndpoint, .summaryModel, .summaryMinAwayMinutes:
       summaryValue(config.summary)
     }
   }
@@ -82,6 +87,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
   private func summaryValue(_ summary: SummarySettings) -> ScalarValue {
     switch self {
     case .summaryEnabled: .bool(summary.enabled)
+    case .summaryEngine: .string(summary.engine.rawValue)
     case .summaryEndpoint: .string(summary.endpoint ?? "")
     case .summaryModel: .string(summary.model)
     default: .int(summary.minAwayMinutes)
@@ -106,6 +112,8 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
   private func applySummary(_ value: ScalarValue, to summary: inout SummarySettings) {
     switch (self, value) {
     case (.summaryEnabled, .bool(let flag)): summary.enabled = flag
+    case (.summaryEngine, .string(let text)):
+      if let engine = SummaryEngine(rawValue: text) { summary.engine = engine }
     case (.summaryEndpoint, .string(let text)): summary.endpoint = text.isEmpty ? nil : text
     case (.summaryModel, .string(let text)): summary.model = text
     case (.summaryMinAwayMinutes, .int(let number)): summary.minAwayMinutes = number

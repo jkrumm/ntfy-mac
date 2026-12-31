@@ -17,11 +17,12 @@ extension CLIEnvironment {
       config: FileConfigStore(url: paths.configFile),
       secrets: KeychainSecretStore(),
       summaryKeys: EnvironmentSecretStore(
-        override: variables["NTFY_SUMMARY_KEY"], base: KeychainSecretStore(account: "summary-key")),
+        override: variables["NTFY_SUMMARY_KEY"], base: KeychainSecretStore.summaryKey),
       summarizerMake: { endpoint, key, model, allowInsecure in
         AnthropicSummarizer.make(
           endpoint: endpoint, key: key, model: model, allowInsecure: allowInsecure)
       },
+      deviceSummarizer: OnDeviceModel.summarizer,
       app: AppLink(socket: paths.socket),
       topicSource: { base, token, allowInsecure in
         NtfyAccountClient(base: base, token: token, allowInsecure: allowInsecure, timeout: 10)
