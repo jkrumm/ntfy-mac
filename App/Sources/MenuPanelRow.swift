@@ -2,8 +2,9 @@ import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
-/// One group in the menu bar panel: a button that opens it in History, with Done beside it while the
-/// pointer is over the row or the row is chosen by key.
+/// One group in the menu bar panel: a button that opens it in History, and Done beside it. Done is
+/// always there for VoiceOver and Tab; it is drawn while the pointer is over the row, the row is
+/// chosen by key or Done has the focus.
 struct MenuPanelRow: View {
   let row: PanelRow
   let now: Date
@@ -11,6 +12,7 @@ struct MenuPanelRow: View {
   let open: () -> Void
   let done: () -> Void
   @State private var hovering = false
+  @FocusState private var doneFocused: Bool
 
   /// As wide as Done, which takes the place of the age.
   private static let ageWidth: CGFloat = 46
@@ -19,26 +21,24 @@ struct MenuPanelRow: View {
     Button(action: open) { label }
       .buttonStyle(MenuRowStyle(chosen: chosen, radius: 8))
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(row.title), \(row.detail), \(age)")
+      .accessibilityLabel(row.spoken(age: age))
       .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
       .accessibilityAction(.default, open)
-      .accessibilityAction(named: "Done", done)
       .help(row.title)
       .overlay(alignment: .topTrailing) {
-        if showsDone {
-          Button("Done", action: done)
-            .controlSize(.small)
-            .help("Mark as done (⌘D)")
-            .accessibilityHidden(true)
-            .padding(.trailing, 8)
-            .padding(.top, 5)
-        }
+        Button("Done", action: done)
+          .buttonStyle(MenuDoneStyle(shown: showsDone))
+          .focused($doneFocused)
+          .help("Mark as done (⌘D)")
+          .accessibilityLabel("Done: \(row.title)")
+          .padding(.trailing, 8)
+          .padding(.top, 3)
       }
       .onHover { hovering = $0 }
       .padding(.horizontal, 6)
   }
 
-  private var showsDone: Bool { hovering || chosen }
+  private var showsDone: Bool { hovering || chosen || doneFocused }
   private var age: String { PanelText.age(of: row.group.last, now: now) }
 
   private var label: some View {

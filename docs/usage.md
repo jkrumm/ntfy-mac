@@ -25,7 +25,7 @@ Opening the panel or the History window counts as looking. Muted topics and topi
 The menu bar panel says whether something needs you, and you settle it there with Done or Clear. Click the bell: below that answer are open groups from the last 24 hours, then new ones since your last look, six rows at most. Repeats share a row; the rest is only counted.
 
 - **Open**: click a row to read it in History and mark it read. Open ones stay until done.
-- **Done** acknowledges every message of a row. It appears on hover or arrow-key selection.
+- **Done** acknowledges every message of a row. It appears on hover or arrow-key selection, or when you reach it with Tab (System Settings > Keyboard > Keyboard navigation). VoiceOver finds it after its row.
 - **Clear** does the same for everything shown or counted, including older open messages. New arrivals stay; History keeps everything.
 
 | Key | What it does |

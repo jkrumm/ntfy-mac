@@ -116,7 +116,7 @@ jobs:
         run: make check-compile
 
   # Beside `check`, not after it: the app build is the slow step of the gate. Same image and Xcode, each with its own cache.
-  # It compiles the app's sources with the picture harness (Debug), draws every window and offers the pictures for
+  # It compiles the app's sources with the picture harness (Debug), tests the views, draws every window and offers the pictures for
   # download. The Release app is built after the merge, by `warm`.
   # CI=true (set by GitHub Actions) lets apple-guard pass.
   app:
@@ -163,6 +163,10 @@ jobs:
 
       - name: Build the snapshot app
         run: bash scripts/ci-cold-retry.sh make snapshots-build
+
+      # Never retried, unlike a build.
+      - name: Test the views
+        run: make view-tests
 
       - name: Draw the windows
         run: make snapshots

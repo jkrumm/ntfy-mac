@@ -25,7 +25,11 @@ struct MenuPanelNotices: View {
         strip(NoticeStrip(.neutral, away))
       }
       if let gap = model.gapNotice {
-        strip(NoticeStrip(.warn, gap, dismiss: { model.dismissGapNotice() }))
+        // The strip's own dismiss button is smaller than a Mac's 24 pt hit area.
+        strip(
+          NoticeStrip(.warn, gap) {
+            Button("Dismiss") { model.dismissGapNotice() }
+          })
       }
       if case .available(let version) = updates.state {
         strip(
@@ -34,7 +38,6 @@ struct MenuPanelNotices: View {
           })
       }
     }
-    .controlSize(.small)
   }
 
   @ViewBuilder private var connection: some View {

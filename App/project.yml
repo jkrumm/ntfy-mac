@@ -16,7 +16,7 @@ packages:
   # tags yet, so a commit.
   basalt-swift:
     url: https://github.com/jkrumm/basalt-swift
-    revision: 88be17280ac377b0602c12f236977862dea18934
+    revision: b7fd4ba25f1387ef5b81e898e90ff262055f90b6
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -27,14 +27,10 @@ settings:
     CODE_SIGNING_ALLOWED: NO
     CODE_SIGN_IDENTITY: ""
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-# What the app and the snapshot build share: the same sources, packages and accent colour.
 targetTemplates:
-  App:
-    type: application
+  # What everything that compiles App/Sources links.
+  Linked:
     platform: macOS
-    sources:
-      - path: Sources
-      - path: Resources
     dependencies:
       - package: NtfyMacPackage
         product: NtfyCore
@@ -51,6 +47,13 @@ targetTemplates:
       - package: Sparkle
       - package: basalt-swift
         product: BasaltUI
+  # What the app and the snapshot build share: the same sources, packages and accent colour.
+  App:
+    templates: [Linked]
+    type: application
+    sources:
+      - path: Sources
+      - path: Resources
     settings:
       base:
         GENERATE_INFOPLIST_FILE: NO
@@ -115,3 +118,24 @@ targets:
     info:
       path: InfoSnapshots.plist
       properties: *infoProperties
+  # The views' tests (`make view-tests`): the views and the snapshot fixtures without an entry point and without a host app,
+  # so no test starts the real one.
+  NtfyMacViewTests:
+    templates: [Linked]
+    type: bundle.unit-test
+    sources:
+      - path: Sources
+        excludes:
+          - NtfyMacApp.swift
+          - Snapshots/SnapshotRunner.swift
+      - path: Tests
+    dependencies:
+      - package: basalt-swift
+        product: BasaltUITesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.ntfy-mac.view-tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG SNAPSHOT_HARNESS"
+    scheme:
+      testTargets: [NtfyMacViewTests]

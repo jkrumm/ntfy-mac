@@ -83,6 +83,7 @@ import Testing
     #expect(PanelOption.untilMorning.title == "Until 8:00")
     #expect(press(.open, on: &selection) == .choose(.untilMorning))
     #expect(selection.menu == nil)
+    #expect(press(.pause, .arrowDown, .open, on: &selection) == .choose(.untilResume))
     #expect(press(.pause, .arrowUp, .arrowUp, .open, on: &selection) == .choose(.hour))
     #expect(
       press(.pause, .arrowDown, .arrowDown, .arrowDown, .open, on: &selection)

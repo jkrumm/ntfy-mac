@@ -1,10 +1,10 @@
 APP := .build/xcode/Build/Products/Release/NtfyMac.app
-SWIFT_FILES := Sources tests App/Sources Package.swift
+SWIFT_FILES := Sources tests App/Sources App/Tests Package.swift
 TOOLS := scripts/tools.sh
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build package installer-check docs docs-check install-macbook
+.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build view-tests package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test release-due-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -165,6 +165,15 @@ snapshots-build: apple-guard
 snapshots: snapshots-build
 	home=$$(mktemp -d) && trap 'rm -r "$$home"' EXIT && \
 		HOME="$$home" CFFIXED_USER_HOME="$$home" $(SNAP_APP)/Contents/MacOS/NtfyMacSnapshots --ui-snapshot "$(SNAP_DIR)"
+
+# Tests of the views (App/Tests): the menu bar panel in an offscreen window, walked as VoiceOver sees it and driven with
+# key events. No host app, and the snapshot fixtures instead of real config, Keychain or network. It shares the snapshot
+# build's derived data.
+view-tests: apple-guard
+	cd App && "$$(../$(TOOLS) xcodegen)" generate
+	APP_SCHEME=NtfyMacViewTests APP_CONFIGURATION=Debug APP_ACTION=test \
+		$(APPLE_SLOT) --name ntfy-mac-view-tests-apple scripts/build-app.sh .build/xcode-snap \
+		-destination platform=macOS,arch=arm64
 
 # Checks an app's signature: make verify-signature [APP=path] [MODE=--developer-id|--release].
 verify-signature:

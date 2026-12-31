@@ -16,6 +16,8 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
   public let title: String
   /// The topic, how often it happened and the first line of the text.
   public let detail: String
+  /// How often it happened and the first line of the text, for VoiceOver.
+  private let more: [String]
 
   public var id: String { group.key }
   /// The message that History selects for the row.
@@ -40,13 +42,19 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
       }
     }
     let times = group.count > 1 ? "\(group.count) times" : ""
-    detail = [PanelText.topic(group.topic), times, line].filter { !$0.isEmpty }.joined(
-      separator: " · ")
+    more = [times, line].filter { !$0.isEmpty }
+    detail = ([PanelText.topic(group.topic)] + more).joined(separator: " · ")
     guard isOpen else {
       mark = .none
       return
     }
     mark = group.isOutage || group.priority >= .max ? .alarm : .open
+  }
+
+  /// The row as VoiceOver reads it: topic, title, what else it shows, age, and whether it is open.
+  public func spoken(age: String) -> String {
+    let state = mark == .none ? [] : ["open"]
+    return ([group.topic, title] + more + [age] + state).joined(separator: ", ")
   }
 }
 
