@@ -8,6 +8,8 @@
   /// What differs between the worlds the snapshots are drawn from.
   struct SnapshotWorldOptions {
     var seeded = true
+    /// The busy week (`SnapshotFixtures.busy`) instead of the plain set.
+    var busy = false
     /// The stream connects (the status reads "Connected") or fails (the status reads "Reconnecting").
     var connected = true
     /// Set when the history cannot be opened: no pipeline runs.
@@ -27,6 +29,7 @@
         prepare(popover: scenario)
       case .history(let scenario):
         seeded = scenario != .empty
+        if scenario == .busy { useBusySet() }
         if scenario == .unavailable { historyFailure = Self.damagedHistory }
         composer = scenario == .sending ? .hang : .fail
       case .settings, .onboarding:
@@ -34,10 +37,20 @@
       }
     }
 
+    /// Ten topics in the settings, the deploys topic muted.
+    private mutating func useBusySet() {
+      busy = true
+      config = { config, _ in
+        config.extraTopics = SnapshotFixtures.busyTopics
+        config.topicSettings["deploys"] = TopicSettings(mute: true)
+      }
+    }
+
     private mutating func prepare(popover scenario: PopoverScenario) {
       switch scenario {
       case .empty: seeded = false
       case .messages, .hover, .actionFailed: break
+      case .busy: useBusySet()
       case .pausedUntil:
         config = { config, now in config.pausedUntil = now.addingTimeInterval(95 * 60) }
       case .pausedIndefinitely:
@@ -80,7 +93,7 @@
       let store = try SQLiteHistoryStore.open(
         at: directory.appending(path: "history.sqlite"), server: "https://ntfy.example.com",
         clock: clock)
-      if options.seeded { try await Self.seed(store, now: now) }
+      if options.seeded { try await Self.seed(store, entries: Self.fixtures(options, now: now)) }
 
       let delivery = DeliveryService(
         poster: SnapshotPoster(), history: store, inbox: store, config: config, clock: clock)
@@ -162,10 +175,19 @@
       await supervisor.stop()
     }
 
+    /// The plain set, or the busy week for the busy scenarios.
+    private static func fixtures(_ options: SnapshotWorldOptions, now: Date)
+      -> [SnapshotFixtures.Entry]
+    {
+      options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
+    }
+
     /// Writes the fixtures through the store's own interface, then sets their read and
     /// acknowledged state.
-    private static func seed(_ store: SQLiteHistoryStore, now: Date) async throws {
-      for entry in SnapshotFixtures.entries(now: now) {
+    private static func seed(_ store: SQLiteHistoryStore, entries: [SnapshotFixtures.Entry])
+      async throws
+    {
+      for entry in entries {
         let message = entry.message
         try await store.append(message)
         if entry.isRead { try await store.markRead(topic: message.topic, id: message.id) }

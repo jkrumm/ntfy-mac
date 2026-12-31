@@ -91,7 +91,7 @@
         await model.acknowledge(MessageKey(topic: "alerts", id: "al-2"))
         model.show(.needsAcknowledgement)
         await model.refresh()
-      case .all, .empty, .unavailable, .actionFailed:
+      case .all, .busy, .empty, .unavailable, .actionFailed:
         break
       case .filtered:
         model.minPriority = .high

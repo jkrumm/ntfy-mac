@@ -61,6 +61,16 @@ import Testing
     }
   }
 
+  @Test func theBusyWeekIsDrawnAsThePopoverAndAtBothHistorySizes() {
+    #expect(specs.contains { $0.target == .popover(.busy) }, "popover-busy")
+    for size in [AppWindow.history.defaultSize, AppWindow.history.minimumSize] {
+      let drawn = specs.contains {
+        $0.target == .history(.busy) && $0.width == size.width && $0.height == size.height
+      }
+      #expect(drawn, "history-busy at \(size.width)x\(size.height)")
+    }
+  }
+
   @Test func windowSizesLeaveRoomAndTheMinimumIsSmaller() {
     for window in AppWindow.allCases {
       #expect(window.minimumSize.width <= window.defaultSize.width)

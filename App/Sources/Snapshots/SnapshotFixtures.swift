@@ -28,6 +28,127 @@
       alerts(now: now) + ci(now: now) + home(now: now) + kubernetes(now: now)
     }
 
+    /// The busy week: ten topics, one muted, a flood of unread deploys, a burst of builds within one
+    /// minute, an outage that is still open, a question and the long names. `entries` stays as it is.
+    static func busy(now: Date) -> [Entry] {
+      outages(now: now) + question(now: now) + burst(now: now) + flood(now: now) + others(now: now)
+    }
+
+    /// The topics of the busy week; the deploys topic is muted in its settings.
+    static let busyTopics = [
+      "alerts", "decisions", "builds", "deploys", "backups", "garden", longBusyTopic, "weather",
+      "lab", "printer",
+    ]
+
+    private static let longBusyTopic = "backup-verification-nightly-eu-west-cluster"
+    private static let busyTitle =
+      "Nightly restic check: one snapshot missing on backups-02, retention needs a look"
+
+    /// The NAS is still down; the gateway went down and came back eleven minutes later.
+    private static func outages(now: Date) -> [Entry] {
+      func at(_ minutes: Double) -> Date { ago(minutes, from: now) }
+      return [
+        Entry(
+          message: NtfyMessage(
+            id: "nas-down", topic: "alerts", time: at(4), title: "nas-01 Down [Uptime-Kuma]",
+            body: "HTTP check failed three times in a row.", priority: .high,
+            tags: ["red_circle"]),
+          isRead: false, isAcknowledged: false),
+        Entry(
+          message: NtfyMessage(
+            id: "gw-down", topic: "alerts", time: at(17), title: "gateway Down [Uptime-Kuma]",
+            body: "HTTP check failed three times in a row.", priority: .high,
+            tags: ["red_circle"]),
+          isRead: true, isAcknowledged: false),
+        Entry(
+          message: NtfyMessage(
+            id: "gw-up", topic: "alerts", time: at(6), title: "gateway Up [Uptime-Kuma]",
+            body: "Back after 11 minutes.", priority: .default, tags: ["green_circle"]),
+          isRead: false, isAcknowledged: false),
+      ]
+    }
+
+    /// A question with two answers, each an action that calls a URL.
+    private static func question(now: Date) -> [Entry] {
+      [
+        Entry(
+          message: NtfyMessage(
+            id: "dec-1", topic: "decisions", time: ago(2, from: now), title: "Decision needed",
+            body: "Restore test on Friday, or skip it this week?", priority: .high,
+            tags: ["question"],
+            actions: [
+              MessageAction(
+                kind: .http, label: "Plan A", url: URL(string: "https://example.com/decide/a")),
+              MessageAction(
+                kind: .http, label: "Plan B", url: URL(string: "https://example.com/decide/b")),
+            ]),
+          isRead: false, isAcknowledged: false)
+      ]
+    }
+
+    /// Forty build results within one minute, eighteen minutes ago. Only the number differs.
+    private static func burst(now: Date) -> [Entry] {
+      (0..<40).map { (index: Int) -> Entry in
+        Entry(
+          message: NtfyMessage(
+            id: "bld-\(index)", topic: "builds", time: ago(18 - Double(index) / 40, from: now),
+            title: "Build passed", body: "main · build #\(4800 + index) · 214 tests",
+            priority: .default, tags: ["white_check_mark"]),
+          isRead: false, isAcknowledged: false)
+      }
+    }
+
+    /// A thousand unread "Deployed" messages on the muted topic, from 30 minutes to 14 days ago.
+    private static func flood(now: Date) -> [Entry] {
+      (0..<1000).map { (index: Int) -> Entry in
+        Entry(
+          message: NtfyMessage(
+            id: "dep-\(index)", topic: "deploys",
+            time: ago(30 + (14 * day - 30) * Double(index) / 999, from: now),
+            title: "Deployed", body: "payments-api is live", priority: .default, tags: ["rocket"]),
+          isRead: false, isAcknowledged: false)
+      }
+    }
+
+    /// The rest of the ten: a title of 80 characters, a message without a title, a long topic
+    /// name and three topics with one message each.
+    private static func others(now: Date) -> [Entry] {
+      func at(_ minutes: Double) -> Date { ago(minutes, from: now) }
+      return [
+        Entry(
+          message: NtfyMessage(
+            id: "bkp-1", topic: "backups", time: at(10), title: busyTitle,
+            body: "13 of 14 snapshots verified. Run the check again after the disk is replaced.",
+            priority: .default, tags: ["floppy_disk"]),
+          isRead: false, isAcknowledged: false),
+        Entry(
+          message: NtfyMessage(
+            id: "gar-1", topic: "garden", time: at(8), body: "Irrigation ran for six minutes.",
+            priority: .default),
+          isRead: false, isAcknowledged: false),
+        Entry(
+          message: NtfyMessage(
+            id: "lng-1", topic: longBusyTopic, time: at(60), title: "Verification finished",
+            body: "eu-west: no errors.", priority: .low),
+          isRead: true, isAcknowledged: false),
+        Entry(
+          message: NtfyMessage(
+            id: "wea-1", topic: "weather", time: at(61), title: "Rain from 18:00",
+            body: "About 4 mm.", priority: .default, tags: ["cloud_with_rain"]),
+          isRead: true, isAcknowledged: false),
+        Entry(
+          message: NtfyMessage(
+            id: "lab-1", topic: "lab", time: at(62), title: "Scrub finished",
+            body: "pool tank: 0 errors", priority: .low),
+          isRead: true, isAcknowledged: false),
+        Entry(
+          message: NtfyMessage(
+            id: "prn-1", topic: "printer", time: at(63), title: "Toner low",
+            body: "Black cartridge at 12%.", priority: .default, tags: ["printer"]),
+          isRead: true, isAcknowledged: false),
+      ]
+    }
+
     /// The minutes before `now`, as a date.
     private static func ago(_ minutes: Double, from now: Date) -> Date {
       now.addingTimeInterval(-minutes * 60)
