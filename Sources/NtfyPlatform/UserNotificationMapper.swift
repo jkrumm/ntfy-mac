@@ -7,6 +7,9 @@ public enum UserNotificationMapper {
   /// The only keys in `userInfo`: the response handler looks everything else up in the history.
   public static let topicKey = "topic"
   public static let idKey = "id"
+  /// The digest's messages: a JSON array of [topic, id]. Not under `topicKey` and `idKey`, which
+  /// would make a click on the digest one on a message.
+  public static let digestKey = "digest"
   /// The identifier prefix of the missed-message summary, which has no `userInfo`.
   public static let summaryPrefix = "summary/"
   static let categoryPrefix = "ntfy:"
@@ -47,14 +50,14 @@ public enum UserNotificationMapper {
   }
 
   /// The digest of missed messages. Its identifier carries the summary prefix, so a click opens the
-  /// History window like the missed-message summary's does.
-  public static func digestSpec(title: String, body: String, identifier: String)
-    -> UserNotificationSpec
-  {
+  /// History window like the missed-message summary's does, on `messages` when it names some.
+  public static func digestSpec(
+    title: String, body: String, messages: [MessageRef], identifier: String
+  ) -> UserNotificationSpec {
     UserNotificationSpec(
       identifier: identifier, title: title, subtitle: "", body: body, threadID: nil,
-      sound: "Pop", interruption: .active, relevance: 0.5, userInfo: [:], category: nil,
-      attachment: nil)
+      sound: "Pop", interruption: .active, relevance: 0.5,
+      userInfo: userInfo(forDigest: messages), category: nil, attachment: nil)
   }
 
   /// A note about the app itself: no sound, no banner. Its identifier carries the summary prefix.
@@ -89,6 +92,24 @@ public enum UserNotificationMapper {
       !topic.isEmpty, !id.isEmpty
     else { return nil }
     return MessageRef(topic: topic, id: id)
+  }
+
+  /// Empty without messages, so a click is then one on a summary.
+  static func userInfo(forDigest messages: [MessageRef]) -> [String: String] {
+    guard !messages.isEmpty,
+      let data = try? JSONEncoder().encode(messages.map { [$0.topic, $0.id] }),
+      let text = String(bytes: data, encoding: .utf8)
+    else { return [:] }
+    return [digestKey: text]
+  }
+
+  /// `nil` without the digest's key, or when what it holds is no list of messages.
+  public static func digestMessages(from userInfo: [AnyHashable: Any]) -> [MessageRef]? {
+    guard let text = userInfo[digestKey] as? String,
+      let pairs = try? JSONDecoder().decode([[String]].self, from: Data(text.utf8)),
+      !pairs.isEmpty, pairs.allSatisfy({ $0.count == 2 })
+    else { return nil }
+    return pairs.map { MessageRef(topic: $0[0], id: $0[1]) }
   }
 
   // MARK: Spec to UserNotifications

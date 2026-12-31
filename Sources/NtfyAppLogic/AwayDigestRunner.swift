@@ -259,7 +259,7 @@ public actor AwayDigestRunner: MissedSummaryOwner {
     var body = digest.text
     if let sentence = await gap?.take() { body = "\(sentence)\n\(body)" }
     do throws(NtfyError) {
-      try await poster.postDigest(title: AwayDigest.title, body: body)
+      try await poster.postDigest(title: AwayDigest.title, body: body, messages: digest.messages)
       return true
     } catch {
       log("digest not posted: \(error)")

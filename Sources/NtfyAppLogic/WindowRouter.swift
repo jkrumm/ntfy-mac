@@ -1,4 +1,5 @@
 import Foundation
+import NtfyCore
 import Observation
 
 /// The windows the app can show.
@@ -22,6 +23,9 @@ public final class WindowRouter {
   /// The message the History window should select when it appears; the window clears it with
   /// `takeSelection()` once it applied it.
   public private(set) var pendingSelection: MessageKey?
+  /// The messages of a clicked digest the History window should list; the window clears them with
+  /// `takeDigest()`.
+  public private(set) var pendingDigest: [MessageRef]?
   /// The Settings section to show when the window appears or comes forward; the window clears it
   /// with `takeSettingsSection()`.
   public private(set) var pendingSettingsSection: SettingsSection?
@@ -30,7 +34,17 @@ public final class WindowRouter {
   public init() {}
 
   public func showHistory(selecting key: MessageKey? = nil) {
-    if let key { pendingSelection = key }
+    if let key {
+      pendingSelection = key
+      pendingDigest = nil
+    }
+    post(.history)
+  }
+
+  /// A click on a digest. The newest click wins over a selection not yet taken.
+  public func showHistory(digest messages: [MessageRef]) {
+    pendingDigest = messages
+    pendingSelection = nil
     post(.history)
   }
 
@@ -59,6 +73,12 @@ public final class WindowRouter {
   public func takeSelection() -> MessageKey? {
     defer { pendingSelection = nil }
     return pendingSelection
+  }
+
+  /// Returns the pending digest and clears it.
+  public func takeDigest() -> [MessageRef]? {
+    defer { pendingDigest = nil }
+    return pendingDigest
   }
 
   /// Returns the pending Settings section and clears it.

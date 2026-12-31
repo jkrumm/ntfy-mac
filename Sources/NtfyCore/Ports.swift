@@ -84,8 +84,9 @@ public protocol NotificationPoster: Sendable {
   func postMissedSummary(count: Int, oldestTopic: String, cause: MissedSummaryCause)
     async throws(NtfyError)
   /// The digest of what was missed while away: `title` and the summary `body`; a click opens the
-  /// History window like the missed-message summary does.
-  func postDigest(title: String, body: String) async throws(NtfyError)
+  /// History window on `messages`, the ones the text was made from, or like the missed-message
+  /// summary does when there are none.
+  func postDigest(title: String, body: String, messages: [MessageRef]) async throws(NtfyError)
   /// A silent, passive note about the app itself; a click opens the History window like the
   /// digest does.
   func postNotice(title: String, body: String) async throws(NtfyError)

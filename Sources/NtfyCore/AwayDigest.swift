@@ -32,6 +32,12 @@ public struct AwayDigest: Sendable, Hashable {
     return "\(facts)\n✦ \(line)"
   }
 
+  /// Every message of the groups the text speaks of: open (older ones too), recovered and rest.
+  public var messages: [MessageRef] {
+    [glance.open, glance.older, glance.recovered, glance.rest].joined().flatMap(\.messages)
+      .map { MessageRef(topic: $0.message.topic, id: $0.message.id) }
+  }
+
   public init(count: Int, glance: Glance, calendar: Calendar) {
     self.count = count
     self.glance = glance

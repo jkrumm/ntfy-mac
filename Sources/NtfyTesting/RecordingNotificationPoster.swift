@@ -19,9 +19,12 @@ public actor RecordingNotificationPoster: NotificationPoster {
     public let title: String
     public let body: String
 
-    public init(title: String, body: String) {
+    public let messages: [MessageRef]
+
+    public init(title: String, body: String, messages: [MessageRef] = []) {
       self.title = title
       self.body = body
+      self.messages = messages
     }
   }
 
@@ -74,9 +77,11 @@ public actor RecordingNotificationPoster: NotificationPoster {
     summaries.append(MissedSummary(count: count, oldestTopic: oldestTopic, cause: cause))
   }
 
-  public func postDigest(title: String, body: String) throws(NtfyError) {
+  public func postDigest(
+    title: String, body: String, messages: [MessageRef]
+  ) throws(NtfyError) {
     try check()
-    digests.append(Digest(title: title, body: body))
+    digests.append(Digest(title: title, body: body, messages: messages))
   }
 
   public func postNotice(title: String, body: String) throws(NtfyError) {

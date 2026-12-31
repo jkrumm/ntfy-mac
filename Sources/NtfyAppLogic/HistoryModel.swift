@@ -69,28 +69,55 @@ public final class HistoryModel {
   public var selectedTopic: String? {
     didSet {
       guard selectedTopic != oldValue else { return }
+      digest = nil
       filtersChanged()
     }
   }
   /// Free text over title and body. Applied after a pause in typing; the store sanitises it.
   public var searchText = "" {
-    didSet { if searchText != oldValue { searchChanged() } }
+    didSet {
+      guard searchText != oldValue else { return }
+      digest = nil
+      searchChanged()
+    }
   }
   /// Only messages at or above this priority; nil for all.
   public var minPriority: Priority? {
-    didSet { if minPriority != oldValue { filtersChanged() } }
+    didSet {
+      guard minPriority != oldValue else { return }
+      digest = nil
+      filtersChanged()
+    }
   }
   public var dateFilter = HistoryDateFilter.all {
-    didSet { if dateFilter != oldValue { filtersChanged() } }
+    didSet {
+      guard dateFilter != oldValue else { return }
+      digest = nil
+      filtersChanged()
+    }
   }
   public var unreadOnly = false {
-    didSet { if unreadOnly != oldValue { filtersChanged() } }
+    didSet {
+      guard unreadOnly != oldValue else { return }
+      digest = nil
+      filtersChanged()
+    }
   }
   /// Only what is still open (the open and older groups of `Glance`), in every topic.
   /// A view of its own like the selected topic, so `isNarrowing` and `clearNarrowing()` leave it;
   /// use `show(_:)` to move between the views.
   public var openOnly = false {
-    didSet { if openOnly != oldValue { filtersChanged() } }
+    didSet {
+      guard openOnly != oldValue else { return }
+      digest = nil
+      filtersChanged()
+    }
+  }
+
+  /// The messages of a clicked digest: the list holds only these, of every topic. Any view or
+  /// filter the user picks drops it.
+  public internal(set) var digest: [MessageRef]? {
+    didSet { if digest != oldValue { filtersChanged() } }
   }
 
   // MARK: Composer
@@ -262,23 +289,7 @@ public final class HistoryModel {
       text: trimmedSearch.isEmpty ? nil : trimmedSearch,
       minPriority: minPriority, since: dateFilter.start(from: clock.now(), calendar: calendar),
       until: until, limit: limit, offset: offset,
-      excludingTopics: scope == .all ? hiddenTopics : [])
-  }
-
-  /// What the user narrowed the list to. A change starts again at the first page.
-  struct Filters: Equatable {
-    var topic: String?
-    var text: String
-    var minPriority: Priority?
-    var date: HistoryDateFilter
-    var unreadOnly: Bool
-    var openOnly: Bool
-  }
-
-  var filters: Filters {
-    Filters(
-      topic: selectedTopic, text: trimmedSearch, minPriority: minPriority, date: dateFilter,
-      unreadOnly: unreadOnly, openOnly: openOnly)
+      excludingTopics: scope == .all && digest == nil ? hiddenTopics : [], only: digest)
   }
 
   private func filtersChanged() {
@@ -307,6 +318,7 @@ public final class HistoryModel {
     unreadOnly = false
     openOnly = false
     selectedTopic = nil
+    digest = nil
   }
 
   // MARK: Selection

@@ -35,8 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   override init() {
     let router = router
     let windows = windows
-    responder = NotificationResponder(
-      handler: { await router.handle($0) }, onSummary: { await windows.showHistory() })
+    responder = AppDelegate.notificationResponder(router: router, windows: windows)
     let updater = SparkleUpdater(
       disabled: ProcessInfo.processInfo.environment["NTFY_MAC_NO_SELF_UPDATE"] == "1",
       signing: BundleSigningInspector(bundle: Bundle.main.bundleURL),
@@ -83,6 +82,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       onboarding: onboarding, model: onboardingModel, welcome: welcome)
     super.init()
     registerIntentActions()
+  }
+
+  private static func notificationResponder(
+    router: ResponseRouter, windows: WindowRouter
+  ) -> NotificationResponder {
+    NotificationResponder(
+      handler: { await router.handle($0) }, onSummary: { await windows.showHistory() },
+      onDigest: { await windows.showHistory(digest: $0) })
   }
 
   /// Here and not later: the system may start the app for an action.

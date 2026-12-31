@@ -16,6 +16,11 @@ struct HistoryList: View {
           Button("Show all") { model.clearNarrowing() }
         }
       }
+      if model.digest != nil {
+        NoticeStrip(.neutral, "Messages from the digest") {
+          Button("Show all") { model.show(.all) }
+        }
+      }
       if let failure = model.actionFailure {
         NoticeStrip(.warn, failure, dismiss: { model.clearActionFailure() })
       }
@@ -53,6 +58,8 @@ struct HistoryList: View {
       } actions: {
         Button("Clear") { model.clearNarrowing() }
       }
+    } else if model.digest != nil {
+      ContentUnavailableView("The digest's messages were deleted.", systemImage: "tray")
     } else if model.openOnly {
       ContentUnavailableView("Nothing needs you.", systemImage: "checkmark.circle")
     } else {

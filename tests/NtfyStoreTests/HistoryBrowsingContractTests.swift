@@ -105,6 +105,27 @@ import Testing
   }
 
   @Test(arguments: Backend.allCases)
+  func onlyReturnsExactlyTheListedMessages(_ backend: Backend) async throws {
+    let rig = try HistoryRig(backend)
+    try await rig.store.append(rig.message("1", topic: "a", at: 0))
+    try await rig.store.append(rig.message("2", topic: "b", at: 10))
+    try await rig.store.append(rig.message("1", topic: "b", at: 20))
+    try await rig.store.append(rig.message("3", topic: "muted", at: 30))
+
+    let listed = [
+      MessageRef(topic: "a", id: "1"), MessageRef(topic: "muted", id: "3"),
+      MessageRef(topic: "a", id: "gone"),
+    ]
+    let query = HistoryQuery(only: listed)
+    #expect(try await rig.store.entries(query).map(\.message.topic) == ["muted", "a"])
+    #expect(try await rig.store.count(query) == 2)
+    #expect(try await rig.store.entries(HistoryQuery(only: [])).isEmpty)
+    #expect(try await rig.store.count(HistoryQuery(only: [])) == 0)
+    let many = listed + (0..<1_000).map { MessageRef(topic: "a", id: "none-\($0)") }
+    #expect(try await rig.store.count(HistoryQuery(only: many)) == 2)
+  }
+
+  @Test(arguments: Backend.allCases)
   func unacknowledgedFromListsWhatStillWaitsAndComposesWithTheOtherFilters(_ backend: Backend)
     async throws
   {
