@@ -105,7 +105,8 @@ private let diskFull = NtfyError.storage("disk full")
     await rig.config.update { $0.reAlert = true }
     let handler = ResponseHandler(
       delivery: rig.service, inbox: rig.history, config: rig.config,
-      opener: RecordingLinkOpener(), presenter: RecordingHistoryPresenter(),
+      opener: RecordingLinkOpener(), clipboard: RecordingClipboard(),
+      presenter: RecordingHistoryPresenter(),
       confirmer: ScriptedActionConfirmer(answer: true), runner: RecordingHTTPActionRunner())
     let message = rig.message("m1", priority: 5, sequence: "s")
     await rig.history.setAppendFailure(diskFull)

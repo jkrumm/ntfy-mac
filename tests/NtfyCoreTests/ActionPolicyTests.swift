@@ -82,8 +82,19 @@ import Testing
     }
   }
 
+  @Test func copyIsAllowedWithText() {
+    let action = MessageAction(kind: .copy, label: "Copy", value: "123456")
+    #expect(ActionPolicy.evaluate(action, config: Config()) == .allow)
+  }
+
+  @Test(arguments: [nil, ""])
+  func copyWithoutTextIsDenied(value: String?) {
+    let action = MessageAction(kind: .copy, label: "Copy", value: value)
+    #expect(ActionPolicy.evaluate(action, config: Config()) == .deny("nothing to copy"))
+  }
+
   @Test func unsupportedKindsAreDenied() {
-    for kind in [MessageAction.Kind.broadcast, .copy, .unknown("x")] {
+    for kind in [MessageAction.Kind.broadcast, .unknown("x")] {
       let action = MessageAction(kind: kind, label: "L", url: URL(string: "https://example.com"))
       guard case .deny = ActionPolicy.evaluate(action, config: Config()) else {
         Issue.record("expected deny for \(kind)")

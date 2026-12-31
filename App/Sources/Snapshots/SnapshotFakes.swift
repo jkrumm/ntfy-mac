@@ -70,6 +70,10 @@
     func open(_ url: URL) async -> Bool { false }
   }
 
+  struct SnapshotClipboard: ClipboardWriting {
+    func write(_ text: String) async -> Bool { false }
+  }
+
   struct SnapshotPresenter: HistoryPresenting {
     func show(topic: String, id: String) async {}
   }

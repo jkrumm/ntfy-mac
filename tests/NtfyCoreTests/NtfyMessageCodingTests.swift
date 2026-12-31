@@ -43,6 +43,14 @@ import Testing
     #expect(message.tags.isEmpty)
   }
 
+  @Test func readsAnActionStoredWithoutAValue() throws {
+    let stored =
+      #"{"id":"a","topic":"t","time":1,"body":"","actions":[{"kind":"copy","label":"Copy"}]}"#
+    let message = try JSONDecoder().decode(NtfyMessage.self, from: Data(stored.utf8))
+    #expect(message.actions.map(\.kind) == [.copy])
+    #expect(message.actions.first?.value == nil)
+  }
+
   @Test func fullMessageRoundTrips() throws {
     let message = NtfyMessage(
       id: "a", topic: "t", time: Date(timeIntervalSince1970: 1_700_000_000), title: "T",
@@ -55,6 +63,7 @@ import Testing
         MessageAction(
           id: "i", kind: .http, label: "Go", url: URL(string: "https://e.com/h"), method: "PUT",
           headers: ["X": "1"], body: "b", clear: true),
+        MessageAction(kind: .copy, label: "Copy", value: "123456"),
         MessageAction(kind: .unknown("future"), label: "F"),
       ],
       expires: Date(timeIntervalSince1970: 1_700_001_000), contentType: "text/markdown")

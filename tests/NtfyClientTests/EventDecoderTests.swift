@@ -111,6 +111,17 @@ import Testing
     #expect(message.actions[2].kind == .unknown("future"))
   }
 
+  @Test func decodesTheValueOfACopyActionAndIgnoresAMalformedOne() throws {
+    let message = try #require(
+      try decodeMessage(
+        """
+        {"id":"a","time":1,"event":"message","topic":"t","actions":[\
+        {"action":"copy","label":"Copy","value":"123456"},\
+        {"action":"copy","label":"Bad","value":5}]}
+        """))
+    #expect(message.actions.map(\.value) == ["123456", nil])
+  }
+
   @Test func decodesTheContentTypeAndIgnoresAMalformedOne() throws {
     let markdown = try #require(
       try decodeMessage(

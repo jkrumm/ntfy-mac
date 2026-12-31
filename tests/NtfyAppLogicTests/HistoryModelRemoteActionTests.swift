@@ -27,7 +27,8 @@ import Testing
     let pipeline = history.pipeline
     let handler = ResponseHandler(
       delivery: pipeline.delivery, inbox: pipeline.history, config: pipeline.config,
-      opener: opener, presenter: RecordingHistoryPresenter(), confirmer: confirmer,
+      opener: opener, clipboard: RecordingClipboard(), presenter: RecordingHistoryPresenter(),
+      confirmer: confirmer,
       runner: custom ?? runner)
     history.source.set(
       PipelineHandles(
@@ -59,6 +60,20 @@ import Testing
       ])
     #expect(await rig.confirmer.asked.isEmpty)
     #expect(rig.history.model.actionStates[ActionID(message: key, index: 0)] == .done)
+    rig.history.model.stop()
+  }
+
+  @Test func aCopySaysCopiedForAMoment() async {
+    let rig = await rig([MessageAction(kind: .copy, label: "Copy code", value: "123456")])
+    let id = ActionID(message: key, index: 0)
+    await rig.history.model.perform(actionAt: 0, of: key)
+    guard case .copied = rig.history.model.actionStates[id] else {
+      Issue.record("expected copied")
+      return
+    }
+    #expect(await rig.history.eventually { rig.history.pipeline.clock.sleeperCount == 1 })
+    rig.history.pipeline.clock.advance(by: .seconds(2))
+    #expect(await rig.history.eventually { rig.history.model.actionStates[id] == nil })
     rig.history.model.stop()
   }
 

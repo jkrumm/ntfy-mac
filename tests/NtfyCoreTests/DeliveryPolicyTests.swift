@@ -200,6 +200,14 @@ import Testing
     return call
   }
 
+  @Test func copyActionCarriesItsText() throws {
+    let action = MessageAction(kind: .copy, label: "Copy code", value: " 12 34\n")
+    let button = try #require(content(message(actions: [action])).buttons.first)
+    #expect(button.id == "copy-copy-code")
+    #expect(button.action == .copy(" 12 34\n"))
+    #expect(button.actionIndex == 0)
+  }
+
   @Test func skippedKindsAndDeniedActionsProduceNoButton() {
     let actions = [
       MessageAction(kind: .broadcast, label: "Broadcast"),

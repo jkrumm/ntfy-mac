@@ -14,16 +14,6 @@
       let isAcknowledged: Bool
     }
 
-    private static let markdown = """
-      ## Weekly summary
-
-      - **3** doors opened after midnight
-      - Heating ran for `4h 12m`
-      - Next check: [dashboard](https://home.example.com/summary)
-
-      > Everything looks normal.
-      """
-
     static func entries(now: Date) -> [Entry] {
       alerts(now: now) + ci(now: now) + home(now: now) + kubernetes(now: now)
     }
@@ -187,6 +177,7 @@
               MessageAction(
                 kind: .http, label: "Prune snapshots",
                 url: URL(string: "https://nas.example.com/api/prune")),
+              MessageAction(kind: .copy, label: "Copy path", value: "/mnt/tank"),
             ]),
           isRead: false, isAcknowledged: false),
         Entry(
@@ -308,5 +299,17 @@
           priority: .high),
         isRead: false, isAcknowledged: false)
     }
+  }
+
+  extension SnapshotFixtures {
+    private static let markdown = """
+      ## Weekly summary
+
+      - **3** doors opened after midnight
+      - Heating ran for `4h 12m`
+      - Next check: [dashboard](https://home.example.com/summary)
+
+      > Everything looks normal.
+      """
   }
 #endif

@@ -55,6 +55,8 @@ public struct MessageAction: Sendable, Hashable, Codable {
   public let method: String?
   public let headers: [String: String]
   public let body: String?
+  /// The text a `copy` action puts on the clipboard.
+  public let value: String?
   /// The sender wants the notification cleared once the action ran.
   public let clear: Bool
 
@@ -66,6 +68,7 @@ public struct MessageAction: Sendable, Hashable, Codable {
     method: String? = nil,
     headers: [String: String] = [:],
     body: String? = nil,
+    value: String? = nil,
     clear: Bool = false
   ) {
     self.id = id
@@ -75,6 +78,7 @@ public struct MessageAction: Sendable, Hashable, Codable {
     self.method = method
     self.headers = headers
     self.body = body
+    self.value = value
     self.clear = clear
   }
 
@@ -87,6 +91,7 @@ public struct MessageAction: Sendable, Hashable, Codable {
     method = try container.decodeIfPresent(String.self, forKey: .method)
     headers = try container.decodeIfPresent([String: String].self, forKey: .headers) ?? [:]
     body = try container.decodeIfPresent(String.self, forKey: .body)
+    value = try container.decodeIfPresent(String.self, forKey: .value)
     clear = try container.decodeIfPresent(Bool.self, forKey: .clear) ?? false
   }
 }

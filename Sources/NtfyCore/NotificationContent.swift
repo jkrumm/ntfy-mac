@@ -44,6 +44,8 @@ public enum ButtonAction: Sendable, Hashable {
   /// Marks the message acknowledged.
   case acknowledge
   case openURL(URL)
+  /// Puts the sender's text on the clipboard.
+  case copy(String)
   /// `confirmation` is the reason to ask the user first, nil when the request may run at once.
   case http(HTTPCall, confirmation: String?)
   /// Answers a question asked on this Mac with the button's label.

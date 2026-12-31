@@ -16,6 +16,21 @@ public actor RecordingLinkOpener: LinkOpening {
   }
 }
 
+/// Records what was copied instead of touching the pasteboard.
+public actor RecordingClipboard: ClipboardWriting {
+  public private(set) var written: [String] = []
+  private let succeeds: Bool
+
+  public init(succeeds: Bool = true) {
+    self.succeeds = succeeds
+  }
+
+  public func write(_ text: String) -> Bool {
+    written.append(text)
+    return succeeds
+  }
+}
+
 public actor RecordingHistoryPresenter: HistoryPresenting {
   public private(set) var shown: [MessageRef] = []
 

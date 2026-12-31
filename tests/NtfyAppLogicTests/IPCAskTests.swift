@@ -42,7 +42,7 @@ private struct AskRig {
   ) async -> ResponseOutcome {
     let handler = ResponseHandler(
       delivery: service ?? rig.service, inbox: rig.history, config: rig.config,
-      opener: RecordingLinkOpener(), presenter: presenter,
+      opener: RecordingLinkOpener(), clipboard: RecordingClipboard(), presenter: presenter,
       confirmer: ScriptedActionConfirmer(answer: true), runner: RecordingHTTPActionRunner())
     return await handler.handle(NotificationResponse(ref: ref, kind: kind))
   }

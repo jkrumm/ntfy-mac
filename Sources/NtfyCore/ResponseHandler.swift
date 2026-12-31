@@ -54,6 +54,7 @@ public struct ResponseHandler: Sendable {
   let inbox: any HistoryInbox
   let config: any ConfigStore
   let opener: any LinkOpening
+  let clipboard: any ClipboardWriting
   let presenter: any HistoryPresenting
   let confirmer: any ActionConfirming
   let runner: any HTTPActionRunning
@@ -67,7 +68,8 @@ public struct ResponseHandler: Sendable {
   ///     name counts as private.
   public init(
     delivery: any ResponseDelivering, inbox: any HistoryInbox, config: any ConfigStore,
-    opener: any LinkOpening, presenter: any HistoryPresenting, confirmer: any ActionConfirming,
+    opener: any LinkOpening, clipboard: any ClipboardWriting,
+    presenter: any HistoryPresenting, confirmer: any ActionConfirming,
     runner: any HTTPActionRunning, server: URL? = nil, hosts: (any HostResolving)? = nil,
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
@@ -75,6 +77,7 @@ public struct ResponseHandler: Sendable {
     self.inbox = inbox
     self.config = config
     self.opener = opener
+    self.clipboard = clipboard
     self.presenter = presenter
     self.confirmer = confirmer
     self.runner = runner
@@ -164,10 +167,15 @@ public struct ResponseHandler: Sendable {
     return .confirm("request targets your ntfy server on a private address (\(host))")
   }
 
-  /// Opens the link of a `view` action, or sends the request of an `http` one.
+  /// Opens the link of a `view` action, sends the request of an `http` one, or copies the text of
+  /// a `copy` one.
   private func execute(_ action: MessageAction) async throws(NtfyError) {
     if let call = HTTPCall(action) {
       try await runner.run(call)
+      return
+    }
+    if action.kind == .copy, let value = action.value {
+      guard await clipboard.write(value) else { throw .invalidResponse("text not copied") }
       return
     }
     guard action.kind == .view, let url = action.url, await openLink(url) else {
@@ -210,7 +218,7 @@ public struct ResponseHandler: Sendable {
       return await recorded { () async throws(NtfyError) in
         try await delivery.opened(topic: message.topic, id: message.id)
       }
-    case .http, .answer:
+    case .http, .copy, .answer:
       guard let index = button.actionIndex else { return ignored("no action behind \(button.id)") }
       return await run(actionAt: index, of: message.ref)
     }
