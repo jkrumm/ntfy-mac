@@ -66,12 +66,11 @@ Settings in `config.json` apply to the running app through its config watcher; n
 
 | Setting | Lives in | Command | Example | Notes |
 |-|-|-|-|-|
-| Summarize what I missed while away | config.json: `summary.enabled` | `ntfy-mac config set` | `ntfy-mac config set summary.enabled on` | Off by default. It says what is open, what recovered and how much else came. These facts need no model, endpoint or key, and nothing is sent. |
+| Summarize what I missed while away | config.json: `summary.enabled` | `ntfy-mac config set` | `ntfy-mac config set summary.enabled on` | Off by default. One notification when you come back and something new is open, saying what is open, what recovered and how much else came. Otherwise the menu bar panel says how much came. No model, endpoint or key is needed, and nothing is sent. |
 | Summary endpoint | config.json: `summary.endpoint` | `ntfy-mac config set` | `ntfy-mac config set summary.endpoint https://api.anthropic.com` | The base URL of an Anthropic-compatible API; `/v1/messages` is appended. https unless `allowInsecure` is on. An empty value clears it. The digest does not ask it; only `summary --test` does. |
 | Summary API key | Keychain | `ntfy-mac config summary-key set` | `ntfy-mac config summary-key set` | Read from stdin, sent as `x-api-key`. `config summary-key clear` removes it. |
 | Summary model | config.json: `summary.model` | `ntfy-mac config set` | `ntfy-mac config set summary.model claude-haiku-5-5` | A gateway may take an alias such as `haiku`. `config reset summary.model` restores the default. |
-| Minutes away before a digest | config.json: `summary.minAwayMinutes` | `ntfy-mac config set` | `ntfy-mac config set summary.minAwayMinutes 15` | A digest covers what was shown since you last looked: the last digest, or the last time you opened History or the menu bar while connected. A pause, quiet hours or a meeting hold it back; after a return from lock or sleep those messages roll into the next one. |
-| Messages needed for a digest | config.json: `summary.minMessages` | `ntfy-mac config set` | `ntfy-mac config set summary.minMessages 3` |  |
+| Minutes away before a digest | config.json: `summary.minAwayMinutes` | `ntfy-mac config set` | `ntfy-mac config set summary.minAwayMinutes 60` | A locked Mac is back at the unlock, else when the displays wake. A digest covers what came since the last digest or your last look at History or the menu bar while connected. While it covers an absence, the summary of missed messages is left out. A pause, quiet hours or a meeting hold it back, and those messages roll into the next one. |
 
 ## Message actions
 

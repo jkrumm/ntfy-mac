@@ -90,15 +90,17 @@ final class AppPipeline: Sendable {
           if let gap = await health.connection(status) { await gapNotice.note(gap) }
         }
       }
-      await stream.start()
       supervisor = stream
     }
     let digest = AwayDigestRunner(
       events: SystemEventMonitor(), config: services.config, inbox: store,
-      poster: poster, status: statusSource(supervisor),
+      poster: poster, record: services.health, status: statusSource(supervisor),
       clock: services.clock, meeting: services.meeting, gap: services.gapNotice,
       log: { log.info("\($0, privacy: .private)") })
     await digest.start()
+    // Before the stream starts, so the digest can claim what the first catch-up finds.
+    await delivery.setSummaryOwner(digest)
+    await supervisor?.start()
     return AppPipeline(
       services: services, store: store, delivery: delivery, supervisor: supervisor,
       attachments: attachments(settings: settings), digest: digest,

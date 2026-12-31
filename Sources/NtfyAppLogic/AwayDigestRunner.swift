@@ -1,17 +1,30 @@
 import Foundation
 import NtfyCore
 
-/// Posts the digest of what was missed when the user comes back to the Mac or opens the History
-/// window. It follows `SystemEvents`, asks `ReturnPolicy` whether a digest is due, builds it with
-/// `DigestBuilder` and shows it through the poster. It never touches delivery: a history that
-/// cannot be read or a failing poster costs the digest, nothing else.
+/// A return after which nothing new needs the user: how much came, and since when.
+public struct CalmReturn: Sendable, Hashable {
+  public let count: Int
+  public let since: Date
+
+  public init(count: Int, since: Date) {
+    self.count = count
+    self.since = since
+  }
+}
+
+/// Posts the digest of what was missed when the user comes back to the Mac. It follows
+/// `SystemEvents`, asks `ReturnPolicy` whether a digest is due, builds it with `DigestBuilder` and
+/// shows it through the poster, but only when something that is open has a message since the user
+/// last looked or got a digest. Otherwise the return is calm: nothing is posted, and the menu bar
+/// panel says once how much came. While the digest speaks for an absence, it also claims the
+/// delivery's summary of missed messages.
 ///
 /// After a return the stream first has to catch up on what was missed, so the digest waits for the
 /// next `.connected` (published once the catch-up is stored), at most `catchUpLimit`. When the limit
 /// ends first and the server is not connected, the digest is dropped and its window goes into the
-/// next one. One digest at a time: while one waits or is built, another return or an opened window starts none.
-/// A sentence that waits in `GapNotice` becomes the digest's first line.
-public actor AwayDigestRunner {
+/// next one. One digest at a time: while one waits or is built, another return starts none.
+/// A sentence that waits in `GapNotice` becomes the first line of a posted digest.
+public actor AwayDigestRunner: MissedSummaryOwner {
   /// A fresh status stream; it starts with the current status, as `StreamSupervisor.status` does.
   public typealias StatusSource = @Sendable () -> AsyncStream<ConnectionStatus>
 
@@ -23,15 +36,25 @@ public actor AwayDigestRunner {
   private let config: any ConfigStore
   private let inbox: any HistoryInbox
   private let poster: any NotificationPoster
+  private let record: any DigestRecording
   private let status: StatusSource?
   private let clock: any Clock
   private let meeting: (any MeetingStateProviding)?
   private let gap: GapNotice?
   private let calendar: Calendar
   private let log: @Sendable (String) -> Void
-  private var policy: ReturnPolicy
+  private var policy = ReturnPolicy()
+  /// Where the window of the running absence starts, read as it began.
+  private var absenceWindow: Date?
+  /// The window of a digest that was held, dropped or not posted, when nothing was ever recorded.
+  private var unsettled: Date?
+  /// When this runner last settled a digest.
+  private var settledAt: Date?
+  private var calm: CalmReturn?
   /// True from the moment a digest is due until it is posted or dropped.
   private var building = false
+  /// True from the moment a digest is due until its messages are collected.
+  private var waiting = false
   private var task: Task<Void, Never>?
   /// The digest that waits for the catch-up, apart from the event loop so events keep their time.
   private var pending: Task<Void, Never>?
@@ -39,7 +62,7 @@ public actor AwayDigestRunner {
   /// - Parameter status: nil without a server connection (the local pipeline): nothing to wait for.
   public init(
     events: any SystemEvents, config: any ConfigStore, inbox: any HistoryInbox,
-    poster: any NotificationPoster,
+    poster: any NotificationPoster, record: any DigestRecording,
     status: StatusSource?, clock: any Clock,
     meeting: (any MeetingStateProviding)? = nil, gap: GapNotice? = nil,
     calendar: Calendar = .autoupdatingCurrent,
@@ -49,13 +72,13 @@ public actor AwayDigestRunner {
     self.config = config
     self.inbox = inbox
     self.poster = poster
+    self.record = record
     self.status = status
     self.clock = clock
     self.meeting = meeting
     self.gap = gap
     self.calendar = calendar
     self.log = log
-    policy = ReturnPolicy(now: clock.now())
   }
 
   /// Starts following the system events. Idempotent.
@@ -79,24 +102,37 @@ public actor AwayDigestRunner {
     pending = nil
   }
 
-  /// The History window or the menu bar was opened. Without a connection the missed messages may
-  /// not be stored yet, so the look does not count and the window stays.
-  public func windowOpened() async {
-    let settings = await currentConfig().summary
-    let connection = await currentStatus()
-    if let connection, connection != .connected { return }
-    guard !building, let since = policy.windowOpened(now: clock.now(), settings: settings)
-    else { return }
-    building = true
-    await post(since: since)
+  /// The History window or the menu bar was opened.
+  public func windowOpened() {
+    policy.windowOpened(now: clock.now())
+  }
+
+  /// The last calm return, handed out once.
+  public func takeCalm() -> CalmReturn? {
+    defer { calm = nil }
+    return calm
+  }
+
+  public func claims() async -> Bool {
+    let config = await currentConfig()
+    guard config.summary.enabled, await !isHeld(config) else { return false }
+    return waiting || policy.isLongAbsence(now: clock.now(), settings: config.summary)
   }
 
   /// One system event; `start` feeds it from the stream, tests call it directly.
   public func process(_ event: SystemEvent) async {
     let settings = await currentConfig().summary
-    guard let since = policy.handle(event, now: clock.now(), settings: settings), !building
-    else { return }
+    let wasAway = policy.awaySince != nil
+    guard let left = policy.handle(event, now: clock.now(), settings: settings) else {
+      if !wasAway, let start = policy.awaySince {
+        absenceWindow = await record.lastSeen() ?? unsettled ?? start
+      }
+      return
+    }
+    guard !building else { return }
+    let since = absenceWindow ?? left
     building = true
+    waiting = true
     guard let updates = status?() else {
       await post(since: since)
       return
@@ -114,7 +150,9 @@ public actor AwayDigestRunner {
     if !complete { complete = await currentStatus() == .connected }
     guard complete else {
       log("digest left for the next return: not connected")
+      unsettled = since
       building = false
+      waiting = false
       return
     }
     await post(since: since)
@@ -157,17 +195,25 @@ public actor AwayDigestRunner {
     (try? await config.load()) ?? Config()
   }
 
-  /// Builds and posts the digest `building` was set for, with the config and the hold of now.
-  private func post(since: Date) async {
-    defer { building = false }
+  /// Builds the digest `building` was set for, with the config and the hold of now, and posts it
+  /// or settles the return as calm.
+  private func post(since window: Date) async {
+    defer {
+      building = false
+      waiting = false
+    }
     guard !Task.isCancelled else { return }
     let config = await currentConfig()
     guard config.summary.enabled else { return }
+    // A digest settled during this absence has already covered its part of the window.
+    let since = max(window, settledAt ?? window)
     guard await !isHeld(config) else {
       log("digest held back by a pause, quiet hours or a meeting")
+      unsettled = since
       return
     }
     // The next window starts here: a message stored from now on is not in this digest.
+    waiting = false
     let collectedAt = clock.now()
     let digest: AwayDigest
     do throws(NtfyError) {
@@ -175,16 +221,26 @@ public actor AwayDigestRunner {
         since: since, config: config, now: collectedAt, calendar: calendar, includingQueued: true)
     } catch {
       log("digest not collected: \(error)")
+      unsettled = since
       return
     }
-    guard digest.count >= config.summary.minMessages else { return }
-    var body = digest.text
-    if let sentence = await gap?.take() { body = "\(sentence)\n\(body)" }
-    do throws(NtfyError) {
-      try await poster.postDigest(title: AwayDigest.title, body: body)
-      policy.markChecked(at: collectedAt)
-    } catch {
-      log("digest not posted: \(error)")
+    let open = digest.glance.open + digest.glance.older
+    if open.contains(where: { $0.last > since }) {
+      var body = digest.text
+      if let sentence = await gap?.take() { body = "\(sentence)\n\(body)" }
+      do throws(NtfyError) {
+        try await poster.postDigest(title: AwayDigest.title, body: body)
+      } catch {
+        log("digest not posted: \(error)")
+        unsettled = since
+        return
+      }
+      calm = nil
+    } else {
+      calm = digest.count > 0 ? CalmReturn(count: digest.count, since: since) : nil
     }
+    unsettled = nil
+    settledAt = collectedAt
+    await record.digestSettled(at: collectedAt)
   }
 }

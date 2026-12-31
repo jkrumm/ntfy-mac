@@ -54,10 +54,8 @@ import Testing
   @Test func theLimitsAreEnforced() async {
     let rig = SettingsRig()
     await rig.model.reload()
-    await rig.model.setSummaryMinMessages(0)
-    #expect(await rig.current.summary.minMessages == 3)
     await rig.model.setSummaryMinAwayMinutes(-1)
-    #expect(await rig.current.summary.minAwayMinutes == 15)
+    #expect(await rig.current.summary.minAwayMinutes == 60)
     #expect(rig.model.notice != nil)
   }
 

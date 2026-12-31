@@ -49,6 +49,8 @@ public final class AppModel {
   private(set) var lostAt: Date?
   /// The newest stretch without reception, as the health record has it.
   private(set) var lastGap: HealthGap?
+  /// A calm return, shown until the panel was opened once.
+  var away: CalmReturn?
   /// The end of the gap whose notice was closed.
   var dismissedGap: Date?
 
@@ -274,6 +276,7 @@ extension AppModel {
     let now = clock.now()
     glanceSince = await lastLook() ?? now.addingTimeInterval(-Glance.recent)
     await look(panel: true, at: now)
+    if let digest = await source.current()?.digest { away = await digest.takeCalm() }
     await loadGlance()
     await noteOpened()
   }

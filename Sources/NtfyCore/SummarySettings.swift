@@ -5,7 +5,7 @@ import Foundation
 /// Off by default. The API key is not here; it lives in the Keychain (`SummaryKey`).
 public struct SummarySettings: Sendable, Hashable {
   public static let defaultModel = "claude-haiku-5-5"
-  public static let defaultMinAwayMinutes = 15
+  public static let defaultMinAwayMinutes = 60
   public static let defaultMinMessages = 3
 
   public var enabled: Bool
@@ -13,9 +13,9 @@ public struct SummarySettings: Sendable, Hashable {
   /// such as `https://gateway.example.com/anthropic`); `/v1/messages` is appended.
   public var endpoint: String?
   public var model: String
-  /// Away for at least this long (or not looked at for this long), then summarize.
+  /// Away for at least this long, then the digest.
   public var minAwayMinutes: Int
-  /// Fewer messages than this get no digest.
+  /// Ignored since a digest is posted only for something open; kept so a written value survives.
   public var minMessages: Int
 
   public init(

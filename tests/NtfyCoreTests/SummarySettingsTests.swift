@@ -11,7 +11,7 @@ import Testing
     let config = Config()
     #expect(!config.summary.enabled)
     #expect(config.summary.model == "claude-haiku-5-5")
-    #expect(config.summary.minAwayMinutes == 15)
+    #expect(config.summary.minAwayMinutes == 60)
     #expect(config.summary.minMessages == 3)
     #expect(config.object["summary"] == nil)
   }

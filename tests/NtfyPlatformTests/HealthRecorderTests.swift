@@ -136,6 +136,28 @@ private struct Rig {
     #expect(record.lastLook == rig.clock.now())
   }
 
+  @Test func onlyALookThatCouldSeeEverythingCountsForTheDigest() async throws {
+    let rig = Rig()
+    let recorder = try rig.recorder()
+    await recorder.start(app: "1.0.0")
+    // Without a stream there is nothing to miss.
+    await recorder.look(panel: true)
+    let first = rig.clock.now()
+    #expect(await recorder.lastSeen() == first)
+    await recorder.connection(.offline)
+    rig.clock.advance(by: .seconds(60))
+    await recorder.look(panel: true)
+    #expect(await recorder.lastSeen() == first)
+    #expect(await recorder.lastLook() == rig.clock.now())
+    await recorder.connection(.connected)
+    await recorder.look(panel: false)
+    #expect(await recorder.lastSeen() == rig.clock.now())
+    rig.clock.advance(by: .seconds(60))
+    await recorder.digestSettled(at: rig.clock.now())
+    #expect(try rig.record().lastDigest == rig.clock.now())
+    #expect(await recorder.lastSeen() == rig.clock.now())
+  }
+
   @Test func dayNinetyOneDropsDayOne() async throws {
     let rig = Rig()
     let recorder = try rig.recorder()

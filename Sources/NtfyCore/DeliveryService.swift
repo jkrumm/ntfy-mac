@@ -98,6 +98,8 @@ public actor DeliveryService: Delivering {
   var drainTask: Task<Void, Never>?
   var meetingTask: Task<Void, Never>?
   var presenceTask: Task<Void, Never>?
+  /// Nil where nothing but the delivery announces missed messages.
+  var summaryOwner: (any MissedSummaryOwner)?
   var isFiringReminders = false
   /// Set by a call that came while reminders were being fired.
   var fireAgain = false
@@ -264,13 +266,10 @@ public actor DeliveryService: Delivering {
     case .individual(let toShow):
       for message in toShow { deliver(message) }
     case .summary(let count, let oldestTopic):
-      let covers = fresh.map { MessageRef(topic: $0.topic, id: $0.id) }
       guard !stopped else { return }
-      await retire(replacedBy: fresh)
-      let cause: MissedSummaryCause = announcement == .meetingSummary ? .meeting : .away
-      queue.enqueue(
-        .summary(count: count, oldestTopic: oldestTopic, covers: covers, cause: cause))
-      startDraining()
+      await summarize(
+        fresh, count: count, oldestTopic: oldestTopic,
+        cause: announcement == .meetingSummary ? .meeting : .away)
     case .silent:
       await retire(replacedBy: fresh)
       for message in fresh { await markNotified(MessageRef(topic: message.topic, id: message.id)) }

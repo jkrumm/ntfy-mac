@@ -3,7 +3,7 @@ import NtfyAppLogic
 import SwiftUI
 
 /// The strips between the header and the list: what stops messages or alerts, what could not be
-/// saved, a stretch without reception, and a new version.
+/// saved, what a calm return brought, a stretch without reception, and a new version.
 struct MenuPanelNotices: View {
   let model: AppModel
   let updates: UpdateMenuModel
@@ -20,6 +20,9 @@ struct MenuPanelNotices: View {
       }
       if let failure = model.actionFailure ?? model.presentingError {
         strip(NoticeStrip(.warn, failure))
+      }
+      if let away = model.awayLine {
+        strip(NoticeStrip(.neutral, away))
       }
       if let gap = model.gapNotice {
         strip(NoticeStrip(.warn, gap, dismiss: { model.dismissGapNotice() }))

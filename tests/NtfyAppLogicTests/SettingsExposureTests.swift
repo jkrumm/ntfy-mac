@@ -109,8 +109,6 @@ private enum Exposure {
     .summaryMinAwayMinutes: Change(
       apply: { await $0.setSummaryMinAwayMinutes(30) },
       verify: { $0.summary.minAwayMinutes == 30 }),
-    .summaryMinMessages: Change(
-      apply: { await $0.setSummaryMinMessages(5) }, verify: { $0.summary.minMessages == 5 }),
     .loginItem: Change(apply: { await $0.setLaunchAtLogin(true) }, verify: { _ in true }),
     .pause: Change(
       apply: { await $0.resume() }, verify: { $0.pausedUntil == nil }, clearsKey: true),
