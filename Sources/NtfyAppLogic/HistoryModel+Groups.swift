@@ -27,8 +27,8 @@ extension HistoryModel {
   /// Acknowledges every message of the group that holds `key`.
   public func done(_ key: MessageKey) async {
     await record("Not done") { handles throws(NtfyError) in
-      for message in try await wholeGroup(of: key, in: handles.inbox)
-      where !message.isAcknowledged {
+      let waiting = try await wholeGroup(of: key, in: handles.inbox).filter { !$0.isAcknowledged }
+      try await each(waiting) { message throws(NtfyError) in
         try await handles.delivery.acknowledge(topic: message.topic, id: message.key.id)
       }
     }
@@ -37,7 +37,8 @@ extension HistoryModel {
   public func setRead(_ isRead: Bool, groupOf key: MessageKey) async {
     let failure = isRead ? "Not marked as read" : "Not marked as unread"
     await record(failure) { handles throws(NtfyError) in
-      for message in try await wholeGroup(of: key, in: handles.inbox) {
+      let members = try await wholeGroup(of: key, in: handles.inbox)
+      try await each(members) { message throws(NtfyError) in
         if isRead {
           try await handles.inbox.markRead(topic: message.topic, id: message.key.id)
         } else {
@@ -64,11 +65,26 @@ extension HistoryModel {
 
   public func delete(_ deletion: HistoryDeletion) async {
     await record("Not deleted") { handles throws(NtfyError) in
-      for key in deletion.keys {
+      try await each(deletion.keys) { key throws(NtfyError) in
         _ = try await handles.messages.delete(topic: key.topic, id: key.id)
         if key == selection { clearSelection() }
       }
     }
+  }
+
+  /// Every item is tried: one failure must not leave the rest of a group undone. Throws the first.
+  private func each<Item: Sendable>(
+    _ items: [Item], _ work: @MainActor (Item) async throws(NtfyError) -> Void
+  ) async throws(NtfyError) {
+    var failure: NtfyError?
+    for item in items {
+      do throws(NtfyError) {
+        try await work(item)
+      } catch {
+        failure = failure ?? error
+      }
+    }
+    if let failure { throw failure }
   }
 
   private func wholeGroup(
