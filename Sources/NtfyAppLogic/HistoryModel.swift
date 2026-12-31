@@ -37,8 +37,12 @@ public final class HistoryModel {
   public internal(set) var actionStates: [ActionID: SenderActionState] = [:]
   /// The messages matching the filters, as far as loaded (`loadMore()` extends it).
   public internal(set) var rows: [MessageRow] = []
-  /// `rows` grouped by calendar day, newest first.
+  /// `rows` as the list shows them: one per `MessageGroup`, newest first.
+  public internal(set) var groups: [HistoryRow] = []
+  /// `groups` by calendar day, newest first.
   public internal(set) var days: [DayGroup] = []
+  /// The group of the message on screen, read whole.
+  public internal(set) var shownGroup: HistoryRow?
   /// How many messages match the filters, loaded or not ("N results").
   public internal(set) var resultCount = 0
   /// The selected message, even when the filters hide it.
@@ -343,6 +347,7 @@ public final class HistoryModel {
   func clearSelection() {
     selection = nil
     detail = nil
+    shownGroup = nil
     detailFailure = nil
     stopSpinner()
   }

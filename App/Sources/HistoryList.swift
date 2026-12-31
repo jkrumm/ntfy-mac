@@ -7,7 +7,7 @@ import SwiftUI
 /// selection, Delete asks to remove it.
 struct HistoryList: View {
   @Bindable var model: HistoryModel
-  @Binding var deleting: MessageKey?
+  @Binding var deleting: HistoryDeletion?
 
   var body: some View {
     VStack(spacing: 0) {
@@ -68,7 +68,8 @@ struct HistoryList: View {
         // The message pane takes height from the list: keep the selected row in view. New messages
         // change no height, so they never scroll.
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in
-          guard let row = model.rows.first(where: { $0.key == model.selection }) else { return }
+          let key = model.highlightedKey
+          guard let row = model.groups.first(where: { $0.key == key }) else { return }
           // The table behind the list has its new height only after this layout pass.
           Task { @MainActor in proxy.scrollTo(row.id) }
         }
@@ -76,7 +77,7 @@ struct HistoryList: View {
   }
 
   private var rows: some View {
-    List(selection: Binding(get: { model.selection }, set: { model.setSelection($0) })) {
+    List(selection: selection) {
       ForEach(model.days) { group in
         Section {
           ForEach(group.rows) { row in
@@ -93,11 +94,15 @@ struct HistoryList: View {
         ProgressView()
           .controlSize(.small)
           .frame(maxWidth: .infinity)
-          .task { await model.loadMore() }
+          // Grouping can leave this on screen after a page: read on until it scrolls away.
+          .task(id: model.rows.count) { await model.loadMore() }
       }
     }
     .listStyle(.inset)
-    .onDeleteCommand { deleting = model.shownKey }
+    .onDeleteCommand {
+      guard let key = model.shownKey else { return }
+      Task { deleting = await model.deletion(of: key) }
+    }
     .onKeyPress(.return) {
       guard model.isDetailCurrent, model.detail?.clickURL != nil else { return .ignored }
       Task { _ = await model.openClickURL() }
@@ -108,6 +113,15 @@ struct HistoryList: View {
       model.setSelection(nil)
       return .handled
     }
+  }
+}
+
+/// The highlight is on the group that holds the selection; a click on it keeps that message.
+extension HistoryList {
+  private var selection: Binding<MessageKey?> {
+    Binding(
+      get: { model.highlightedKey },
+      set: { if $0 != model.highlightedKey { model.setSelection($0) } })
   }
 }
 

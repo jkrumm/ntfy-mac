@@ -91,15 +91,20 @@ extension HistoryModel {
   private func show(_ list: [StoredMessage]) {
     loaded = list
     rows = list.map(MessageRow.init)
-    days = HistoryGrouping.days(of: rows, calendar: calendar)
+    groups = HistoryRow.rows(of: list, calendar: calendar, narrowed: isNarrowing)
+    days = HistoryGrouping.days(of: groups, calendar: calendar)
   }
 
   /// The shown selection's marks come with the list; a message the list does not hold (hidden by
   /// the filters, or gone) is read again. One not on screen yet is left to the read `select` queued.
   private func followSelection() async {
-    guard let key = selection, detail?.key == key else { return }
+    guard let key = selection, detail?.key == key, let inbox = handles?.inbox else { return }
     if let stored = loaded.first(where: { MessageKey($0.position) == key }) {
-      showDetail(stored)
+      do throws(NtfyError) {
+        try await present(stored, key: key, in: inbox)
+      } catch {
+        log("group not read: \(error)")
+      }
     } else {
       await readSelection(key)
     }
@@ -111,7 +116,11 @@ extension HistoryModel {
     do throws(NtfyError) {
       let stored = try await inbox.message(topic: key.topic, id: key.id)
       guard selection == key else { return }
-      if let stored { showDetail(stored) } else { clearSelection() }
+      if let stored {
+        try await present(stored, key: key, in: inbox)
+      } else {
+        clearSelection()
+      }
     } catch {
       log("message not read: \(error)")
       guard selection == key else { return }
@@ -120,7 +129,12 @@ extension HistoryModel {
     }
   }
 
-  private func showDetail(_ stored: StoredMessage) {
+  private func present(_ stored: StoredMessage, key: MessageKey, in inbox: any HistoryInbox)
+    async throws(NtfyError)
+  {
+    let group = try await group(of: stored, in: inbox)
+    guard selection == key else { return }
+    shownGroup = group
     detail = MessageDetail(stored, now: clock.now())
     detailFailure = nil
     stopSpinner()

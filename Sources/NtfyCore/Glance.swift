@@ -75,23 +75,13 @@ extension Glance {
   public static func make(
     _ messages: [StoredMessage], config: Config, since: Date, now: Date, gap: DateInterval? = nil
   ) -> Glance {
-    var keys: [String] = []
-    var members: [String: [StoredMessage]] = [:]
-    let shown = messages.filter { !config.suppresses($0.message) }
-      .sorted { $0.message.time > $1.message.time }
-    for stored in shown {
-      let key = stored.message.groupKey
-      if members[key] == nil { keys.append(key) }
-      members[key, default: []].append(stored)
-    }
-
     var open: [MessageGroup] = []
     var older: [MessageGroup] = []
     var recovered: [MessageGroup] = []
     var rest: [MessageGroup] = []
     let recentStart = now.addingTimeInterval(-recent)
-    for key in keys {
-      let all = members[key] ?? []
+    let shown = messages.filter { !config.suppresses($0.message) }
+    for (key, all) in MessageGroup.byKey(shown) {
       switch state(of: all, since: since) {
       case .open:
         guard let group = MessageGroup(key: key, all, state: .open) else { continue }
@@ -150,7 +140,7 @@ extension Glance {
 
   /// `messages` are one group's, newest first. A monitor that is down again has not recovered,
   /// also when that newest Down needs nobody.
-  private static func state(of messages: [StoredMessage], since: Date) -> MessageGroup.State {
+  fileprivate static func state(of messages: [StoredMessage], since: Date) -> MessageGroup.State {
     guard let newest = messages.first else { return .rest }
     guard let outage = newest.message.outage else {
       return messages.contains(where: \.waits) ? .open : .rest
@@ -168,6 +158,56 @@ extension Glance {
 }
 
 extension MessageGroup {
+  /// What says the same thing, for every view: each group newest first, the groups in the order of
+  /// their newest message. It drops nothing, muted topics included.
+  public static func byKey(
+    _ messages: [StoredMessage]
+  ) -> [(key: String, messages: [StoredMessage])] {
+    var keys: [String] = []
+    var members: [String: [StoredMessage]] = [:]
+    for stored in messages.sorted(by: { $0.message.time > $1.message.time }) {
+      let key = stored.message.groupKey
+      if members[key] == nil { keys.append(key) }
+      members[key, default: []].append(stored)
+    }
+    return keys.map { ($0, members[$0] ?? []) }
+  }
+
+  /// The History log's groups, newest first. A monitor's Downs and the Up that ended them stay
+  /// together, on the day of the newest of them; what repeats is one group per calendar day.
+  public static func log(_ messages: [StoredMessage], calendar: Calendar) -> [MessageGroup] {
+    var groups: [MessageGroup] = []
+    for (key, all) in byKey(messages) {
+      // Newest first: an Up starts an outage and the Downs before it join it.
+      var units: [[StoredMessage]] = []
+      for stored in all {
+        if units.isEmpty || stored.message.outage?.isUp != false {
+          units.append([stored])
+        } else {
+          units[units.count - 1].append(stored)
+        }
+      }
+      var days: [Date: [StoredMessage]] = [:]
+      for unit in units {
+        guard let newest = unit.first else { continue }
+        days[calendar.startOfDay(for: newest.message.time), default: []] += unit
+      }
+      for members in days.values {
+        let state = Glance.state(of: members, since: .distantPast)
+        MessageGroup(key: key, members, state: state).map { groups.append($0) }
+      }
+    }
+    return groups.sorted {
+      ($0.last, $0.messages.first?.message.id ?? "")
+        > ($1.last, $1.messages.first?.message.id ?? "")
+    }
+  }
+
+  /// When the outage that still lasts began: its first Down. nil unless the newest message is one.
+  public var downSince: Date? {
+    messages.prefix { $0.message.outage?.isUp == false }.last?.message.time
+  }
+
   /// nil without a message.
   fileprivate init?(key: String, _ messages: [StoredMessage], state: State) {
     guard let newest = messages.first?.message, let oldest = messages.last?.message else {
@@ -203,6 +243,11 @@ extension MessageGroup {
 
 extension StoredMessage {
   fileprivate var waits: Bool { message.priority >= .high && !isAcknowledged }
+}
+
+extension NtfyMessage {
+  /// A monitor's Down or Up, which pairs with others across days.
+  public var isOutageReport: Bool { outage != nil }
 }
 
 extension NtfyMessage {

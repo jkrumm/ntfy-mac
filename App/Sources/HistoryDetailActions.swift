@@ -2,92 +2,21 @@ import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
-/// Acknowledge (where it applies), read state, remind, copy (title and message together) and
-/// delete for the shown message. Whole labels while they fit, else icons with the label as help:
-/// a label never truncates.
+/// Done (where it applies), remind and delete for the shown group, and under More the read state
+/// and Copy.
 ///
-/// Acknowledging changes the message, and the bar must not move for it: the Acknowledge button
-/// and the "Acknowledged" state share one slot (`InPlaceSwap`) sized for the wider of the two, and
-/// so do "Mark Read" and "Mark Unread" (acknowledging reads the message). Before this, the button
-/// left the bar, the "Acknowledged" label joined the wrapping header above it and the read toggle
-/// changed its width, so every control right of the button and the content below shifted.
+/// Done changes the messages, and the bar must not move for it: the button and the state share one
+/// slot (`InPlaceSwap`) sized for the wider of the two.
 struct HistoryDetailActions: View {
   let model: HistoryModel
   let detail: MessageDetail
-  @Binding var deleting: MessageKey?
+  let group: HistoryRow
+  @Binding var deleting: HistoryDeletion?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      bar(.titles).fixedSize()
-      bar(.iconsExceptAcknowledge).fixedSize()
-      bar(.icons).fixedSize()
-    }
-    .controlSize(.small)
-  }
-
-  private enum Fit {
-    case titles
-    /// Acknowledge keeps its word as long as it can: it is the action a message is waiting for.
-    case iconsExceptAcknowledge
-    case icons
-  }
-
-  private func bar(_ fit: Fit) -> some View {
     HStack(spacing: 6) {
-      if fit == .icons {
-        acknowledge.labelStyle(.iconOnly)
-      } else {
-        acknowledge
-      }
-      if fit == .titles {
-        others
-      } else {
-        others.labelStyle(.iconOnly)
-      }
-    }
-  }
-
-  /// The Acknowledge button while the message waits for one, "Acknowledged" once it has one, and
-  /// nothing for a message that never needs one.
-  @ViewBuilder private var acknowledge: some View {
-    let pending = model.canAcknowledge(detail)
-    if pending || detail.isAcknowledged {
-      InPlaceSwap(showsFirst: pending, animated: !reduceMotion) {
-        Button {
-          Task { await model.acknowledge(detail.key) }
-        } label: {
-          Label("Acknowledge", systemImage: "checkmark.circle")
-        }
-        .buttonStyle(.borderedProminent)
-        .help("Acknowledge")
-      } second: {
-        Label("Acknowledged", systemImage: "checkmark.circle.fill")
-          .font(.subheadline)
-          .foregroundStyle(Theme.Status.good)
-          .help("Acknowledged")
-      }
-    }
-  }
-
-  private var others: some View {
-    HStack(spacing: 6) {
-      Button {
-        Task {
-          if detail.isRead {
-            await model.markUnread(detail.key)
-          } else {
-            await model.markRead(detail.key)
-          }
-        }
-      } label: {
-        InPlaceSwap(showsFirst: detail.isRead, animated: false) {
-          Label("Mark Unread", systemImage: "envelope.badge")
-        } second: {
-          Label("Mark Read", systemImage: "envelope.open")
-        }
-      }
-      .help(detail.isRead ? "Mark unread" : "Mark read")
+      done
       Menu {
         ForEach(RemindChoice.allCases, id: \.self) { choice in
           Button(choice.title) { Task { await model.remind(choice, detail.key) } }
@@ -95,19 +24,42 @@ struct HistoryDetailActions: View {
       } label: {
         Label("Remind", systemImage: "bell")
       }
+      .fixedSize()
       .help("Show this message again later")
-      Button {
-        HistoryClipboard.copy(detail.copyText)
-      } label: {
-        Label("Copy", systemImage: "doc.on.doc")
-      }
-      .help("Copy the title and the message")
       Button(role: .destructive) {
-        deleting = detail.key
+        Task { deleting = await model.deletion(of: detail.key) }
       } label: {
         Label("Delete", systemImage: "trash")
       }
       .help("Delete")
+      Menu("More") {
+        Button(group.isRead ? "Mark Unread" : "Mark Read") {
+          Task { await model.setRead(!group.isRead, groupOf: detail.key) }
+        }
+        Button("Copy") { HistoryClipboard.copy(detail.copyText) }
+      }
+      .fixedSize()
+    }
+    .controlSize(.small)
+  }
+
+  /// The Done button while the group waits for it, "Done" as a state once all of it is, and
+  /// nothing for what never needs it.
+  @ViewBuilder private var done: some View {
+    let pending = model.canDone(group)
+    if pending || group.isAcknowledged {
+      InPlaceSwap(showsFirst: pending, animated: !reduceMotion) {
+        Button {
+          Task { await model.done(detail.key) }
+        } label: {
+          Label("Done", systemImage: "checkmark.circle")
+        }
+        .buttonStyle(.borderedProminent)
+      } second: {
+        Label("Done", systemImage: "checkmark.circle.fill")
+          .font(.subheadline)
+          .foregroundStyle(Theme.Status.good)
+      }
     }
   }
 }

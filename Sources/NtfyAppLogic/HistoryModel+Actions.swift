@@ -220,7 +220,7 @@ extension HistoryModel {
   }
 
   /// Runs a write: its success drops the line about the last failed one.
-  private func record(
+  func record(
     _ failure: String, _ work: (PipelineHandles) async throws(NtfyError) -> Void
   ) async {
     guard let handles else { return noteFailure(failure, ActionFailure.noHistory) }

@@ -1,12 +1,12 @@
 import NtfyAppLogic
 import SwiftUI
 
-/// One message in the log, two lines: the title (bold while unread) with the time, and a
-/// preview with the topic. A bar on the leading edge carries the priority of high and urgent
-/// messages, a dot marks the unread ones, a check the acknowledged ones.
+/// One group in the log: the title (bold while something in it is unread) with how often and when
+/// last, up to two lines of the newest text, and the topic. A marker says high and urgent, a dot
+/// unread, a check that all of it is done.
 struct HistoryRowView: View {
   let model: HistoryModel
-  let row: MessageRow
+  let row: HistoryRow
   /// The "All messages" log says which topic each message belongs to.
   let showsTopic: Bool
   @State private var hovering = false
@@ -24,30 +24,38 @@ struct HistoryRowView: View {
           Text(verbatim: row.title)
             .fontWeight(row.isRead ? .regular : .semibold)
             .lineLimit(1)
-          Spacer(minLength: 6)
-          rowTime
-        }
-        HStack(spacing: 6) {
-          preview
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+          if row.count > 1 {
+            Text(verbatim: "×\(row.count)")
+              .foregroundStyle(.secondary)
+              .monospacedDigit()
+              .fixedSize()
+          }
           Spacer(minLength: 6)
           if row.isAcknowledged {
             Image(systemName: "checkmark")
               .font(.caption2.weight(.semibold))
               .foregroundStyle(.secondary)
-              .help("Acknowledged")
-              .accessibilityLabel("Acknowledged")
+              .help("Done")
+              .accessibilityLabel("Done")
           }
-          if showsTopic {
-            Text(verbatim: topicLabel)
-              .font(.caption)
-              .foregroundStyle(.secondary)
-              .lineLimit(1)
-              .truncationMode(.middle)
-              .frame(maxWidth: 110, alignment: .trailing)
-          }
+          rowTime
+        }
+        if let outage = row.outageText(now: Date()) {
+          Text(verbatim: outage)
+            .font(.callout.weight(.medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
+        preview
+          .font(.callout)
+          .foregroundStyle(.secondary)
+          .lineLimit(2)
+        if showsTopic {
+          Text(verbatim: topicLabel)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
         }
       }
     }
@@ -56,7 +64,6 @@ struct HistoryRowView: View {
     .padding(.trailing, 10)
     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     .background(hovering ? Color.primary.opacity(0.06) : Color.clear)
-    .overlay(alignment: .leading) { priorityBar }
     .contentShape(Rectangle())
     .onHover { hovering = $0 }
     .accessibilityElement(children: .combine)
@@ -67,21 +74,13 @@ struct HistoryRowView: View {
     [model.emoji(for: row.topic), row.topic].compactMap { $0 }.joined(separator: " ")
   }
 
-  /// High and urgent only; an acknowledged one is dimmed, since nothing is left to do.
-  @ViewBuilder private var priorityBar: some View {
-    if row.isUrgent {
-      Capsule()
-        .fill(row.priority.tint.opacity(row.isAcknowledged ? 0.35 : 1))
-        .frame(width: 3)
-        .padding(.vertical, 4)
-    }
-  }
-
   @ViewBuilder private var preview: some View {
-    if row.isMarkdown {
-      Text(MessageBodyRenderer.render(row.preview))
+    if row.newest.preview.isEmpty {
+      EmptyView()
+    } else if row.newest.isMarkdown {
+      Text(MessageBodyRenderer.render(row.newest.preview))
     } else {
-      Text(verbatim: row.preview)
+      Text(verbatim: row.newest.preview)
     }
   }
 
@@ -102,31 +101,25 @@ struct HistoryRowView: View {
   }
 }
 
-/// Right-click on a row: copy what it says (title and message together), copy or open its link,
-/// then what can be done to it.
+/// Right-click on a row: copy what the newest message says, copy or open its link, then what can
+/// be done to the group.
 struct HistoryRowMenu: View {
   let model: HistoryModel
-  let row: MessageRow
-  @Binding var deleting: MessageKey?
+  let row: HistoryRow
+  @Binding var deleting: HistoryDeletion?
 
   var body: some View {
-    Button("Copy") { HistoryClipboard.copy(row.copyText) }
-    if let url = row.clickURL {
+    Button("Copy") { HistoryClipboard.copy(row.newest.copyText) }
+    if let url = row.newest.clickURL {
       Button("Copy Link") { HistoryClipboard.copy(url.absoluteString) }
       Button("Open Link") { Task { _ = await model.open(url) } }
     }
     Divider()
-    if model.canAcknowledge(row) {
-      Button("Acknowledge") { Task { await model.acknowledge(row.key) } }
+    if model.canDone(row) {
+      Button("Done") { Task { await model.done(row.key) } }
     }
     Button(row.isRead ? "Mark Unread" : "Mark Read") {
-      Task {
-        if row.isRead {
-          await model.markUnread(row.key)
-        } else {
-          await model.markRead(row.key)
-        }
-      }
+      Task { await model.setRead(!row.isRead, groupOf: row.key) }
     }
     Menu("Remind Me") {
       ForEach(RemindChoice.allCases, id: \.self) { choice in
@@ -134,6 +127,8 @@ struct HistoryRowMenu: View {
       }
     }
     Divider()
-    Button("Delete…", role: .destructive) { deleting = row.key }
+    Button("Delete…", role: .destructive) {
+      Task { deleting = await model.deletion(of: row.key) }
+    }
   }
 }

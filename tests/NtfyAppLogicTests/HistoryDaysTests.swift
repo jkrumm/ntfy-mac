@@ -3,13 +3,14 @@ import NtfyAppLogic
 import NtfyCore
 import Testing
 
-@Suite struct HistoryGroupingTests {
+@Suite struct HistoryDaysTests {
   private let calendar = HistoryModelRig.utc
 
-  private func message(_ id: String, _ iso: String) -> MessageRow {
+  /// A row of one message, with a body of its own so that no two group.
+  private func message(_ id: String, _ iso: String) -> HistoryRow {
     let time = ISO8601DateFormatter().date(from: iso) ?? .distantPast
-    return MessageRow(
-      StoredMessage(message: NtfyMessage(id: id, topic: "alerts", time: time, body: id)))
+    let stored = StoredMessage(message: NtfyMessage(id: id, topic: "alerts", time: time, body: id))
+    return HistoryRow.rows(of: [stored], calendar: HistoryModelRig.utc, narrowed: false)[0]
   }
 
   @Test func daysRunNewestFirstAndSoDoTheirMessages() {

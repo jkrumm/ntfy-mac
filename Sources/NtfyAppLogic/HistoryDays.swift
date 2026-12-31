@@ -20,15 +20,15 @@ public enum DayLabel: Sendable, Hashable {
   }
 }
 
-/// The messages of one calendar day, newest first.
+/// The rows of one calendar day, newest first.
 public struct DayGroup: Sendable, Hashable, Identifiable {
   /// Midnight of the day on the calendar that grouped it.
   public let day: Date
-  public let rows: [MessageRow]
+  public let rows: [HistoryRow]
 
   public var id: TimeInterval { day.timeIntervalSince1970 }
 
-  public init(day: Date, rows: [MessageRow]) {
+  public init(day: Date, rows: [HistoryRow]) {
     self.day = day
     self.rows = rows
   }
@@ -39,17 +39,17 @@ public struct DayGroup: Sendable, Hashable, Identifiable {
 }
 
 public enum HistoryGrouping {
-  /// Newest first; messages at the same instant by id.
-  private static func newestFirst(_ rows: [MessageRow]) -> [MessageRow] {
+  /// Newest first; rows at the same instant by id.
+  private static func newestFirst(_ rows: [HistoryRow]) -> [HistoryRow] {
     rows.sorted { ($0.time, $0.id) > ($1.time, $1.id) }
   }
 
   /// The log: days newest first, messages newest first within a day. Messages at the same
   /// instant keep a fixed order (by id), so rows never swap places on a refresh.
-  public static func days(of rows: [MessageRow], calendar: Calendar) -> [DayGroup] {
+  public static func days(of rows: [HistoryRow], calendar: Calendar) -> [DayGroup] {
     var groups: [DayGroup] = []
     var day: Date?
-    var current: [MessageRow] = []
+    var current: [HistoryRow] = []
     for row in newestFirst(rows) {
       let start = calendar.startOfDay(for: row.time)
       if start != day {
