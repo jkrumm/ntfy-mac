@@ -1,15 +1,17 @@
 import Foundation
 import NtfyCore
 import NtfyTesting
+import Synchronization
 import Testing
 
 @testable import NtfyMacCLI
 
 /// A Keychain that cannot be read, as over SSH while it is locked.
 private struct LockedSecretStore: SecretStore {
-  func token() async throws(NtfyError) -> String? { throw .permissionDenied }
-  func setToken(_ token: String) async throws(NtfyError) { throw .permissionDenied }
-  func deleteToken() async throws(NtfyError) -> Bool { throw .permissionDenied }
+  var failure = NtfyError.permissionDenied
+  func token() async throws(NtfyError) -> String? { throw failure }
+  func setToken(_ token: String) async throws(NtfyError) { throw failure }
+  func deleteToken() async throws(NtfyError) -> Bool { throw failure }
 }
 
 /// Holds a config but refuses every write; remembers the Keychain token at that moment.
@@ -154,17 +156,134 @@ private actor ReadOnlyConfigStore: ConfigStore {
     #expect(result.stdout.contains("Nothing is read until you add one"))
     #expect(await rig.config.load().extraTopics.isEmpty)
   }
+}
 
-  @Test func publishAndTopicListingSayNotConfiguredWithoutAToken() async {
+/// The command line of an anonymous setup: no token, and nothing asks for one.
+@Suite struct AnonymousCommandTests {
+  private final class SentTokens: Sendable {
+    let values = Mutex<[String?]>([])
+  }
+
+  private func rig(topics: [String] = ["builds"]) async -> CLIRig {
     let rig = CLIRig(configured: false)
-    await rig.config.save(Config(url: CLIRig.serverURL, anonymous: true))
-    for arguments in [["publish", "builds", "-m", "hi"], ["subscribe"]] {
-      let result = await rig.run(arguments + ["--json"])
-      #expect(result.exit == .runtime)
-      #expect(result.stdout.contains("not-configured"), "\(arguments): \(result.stdout)")
+    await rig.config.save(Config(url: CLIRig.serverURL, extraTopics: topics, anonymous: true))
+    return rig
+  }
+
+  @Test func publishGoesOutWithoutAToken() async {
+    var rig = await rig()
+    let sent = SentTokens()
+    let publisher = rig.publisher
+    rig.adjust = {
+      $0.publisher = { _, token, _ in
+        sent.values.withLock { $0.append(token) }
+        return publisher
+      }
     }
-    #expect(await rig.publisher.requests.isEmpty)
-    #expect(await rig.run("doctor").stdout.contains("not configured"))
+    #expect(await rig.run("publish", "builds", "-m", "hi").exit == .success)
+    #expect(await rig.run("publish", "builds", "--clear", "key").exit == .success)
+    #expect(sent.values.withLock { $0 } == [nil, nil])
+  }
+
+  @Test(arguments: [["-m", "hi"], ["--clear", "key"]])
+  func aRefusedPublishAsksForASignIn(flags: [String]) async {
+    var rig = await rig()
+    rig.publishFailure = .unauthorized
+    let result = await rig.run(["publish", "builds"] + flags)
+    #expect(result.exit == .auth)
+    #expect(result.stderr.contains("This topic needs a sign-in. Run ntfy-mac setup."))
+  }
+
+  @Test func theListShowsTheTypedTopicsWithoutARequest() async throws {
+    let rig = await rig()
+    let result = await rig.run("subscribe", "--json")
+    #expect(result.exit == .success)
+    #expect(try result.json()["source"] as? String == "local")
+    #expect(try result.json()["serverReachable"] as? Bool == false)
+    #expect(result.stdout.contains("builds"))
+    #expect(result.stderr.contains("cannot be asked for more"))
+    #expect(await rig.topics.callCount == 0)
+  }
+
+  @Test func doctorPassesAndReadsTheTopics() async {
+    let rig = await rig()
+    let result = await rig.run("doctor")
+    #expect(result.exit == .success, "\(result.stdout)")
+    #expect(result.stdout.contains("No token, public topics only"))
+    #expect(
+      await rig.tester.publicCalls == [.init(url: CLIRig.serverURL, topics: ["builds"])])
+    #expect(await rig.topics.callCount == 0)
+  }
+
+  @Test func doctorWithoutATopicNamesTheCommandThatAddsOne() async {
+    let result = await rig(topics: []).run("doctor")
+    #expect(result.exit == .runtime)
+    #expect(result.stdout.contains("ntfy-mac subscribe <topic>"))
+  }
+
+  @Test(arguments: [
+    (ServerTestResult.needsSignIn(topic: "builds"), ProcessExit.auth),
+    (.unreachable, .serverUnreachable), (.invalid(reason: "not ntfy"), .runtime),
+  ])
+  func doctorFailsWhenTheTopicsCannotBeRead(answer: ServerTestResult, exit: ProcessExit) async {
+    var rig = await rig()
+    rig.tester = ScriptedServerTester(answer)
+    #expect(await rig.run("doctor").exit == exit)
+  }
+
+  @Test func doctorFailsOnAnUnreadableKeychain() async {
+    var rig = await rig()
+    rig.adjust = { $0.secrets = LockedSecretStore(failure: .storage("keychain status -1")) }
+    let result = await rig.run("doctor")
+    #expect(result.exit == .runtime)
+    #expect(result.stdout.contains("Cannot read the Keychain"))
+  }
+
+  @Test func historyCommandsUseTheServersDatabase() async throws {
+    let rig = await rig()
+    let server = try await rig.environment.historyServer()
+    #expect(server != ServerOrigin.local)
+    #expect(try await rig.environment.configuredServer() == server)
+  }
+
+  private func terminal(
+    _ rig: inout CLIRig, answers: [String], secrets: [String]
+  ) {
+    rig.terminal = Terminal(stdinIsTTY: true, stdoutIsTTY: true)
+    rig.prompter = ScriptedPrompter(answers: answers, secrets: secrets)
+  }
+
+  @Test func theWizardEndsInPublicTopics() async {
+    var rig = CLIRig(configured: false)
+    terminal(&rig, answers: ["new.test", "y", "builds, ops"], secrets: [""])
+    let result = await rig.run("setup")
+    #expect(result.exit == .success, "\(result.stderr)")
+    #expect(
+      await rig.config.load()
+        == Config(url: "https://new.test", extraTopics: ["builds", "ops"], anonymous: true))
+    #expect(await rig.secrets.token() == nil)
+    #expect(await rig.topics.callCount == 0)
+  }
+
+  @Test(arguments: [["new.test", "n"], ["new.test", "y", ""], ["new.test", "y", "bad/topic"]])
+  func theWizardSavesNothingWithoutAYesAndATopic(answers: [String]) async {
+    var rig = CLIRig(configured: false)
+    terminal(&rig, answers: answers, secrets: [""])
+    #expect(await rig.run("setup").exit == .runtime)
+    #expect(await rig.config.load() == Config())
+    #expect(await rig.tester.publicCalls.isEmpty)
+  }
+
+  @Test func anEmptyAnswerWithAStoredTokenChangesNothing() async {
+    var rig = CLIRig()
+    terminal(&rig, answers: ["new.test", "y", "builds"], secrets: [""])
+    let before = await rig.config.load()
+    let result = await rig.run("setup")
+    #expect(result.stderr.contains("Token is required."))
+    #expect(!result.stderr.contains("without an account"))
+    #expect(await rig.config.load() == before)
+    #expect(await rig.secrets.token() == "tk_secret")
+    #expect(await rig.tester.publicCalls.isEmpty)
     #expect(await rig.topics.callCount == 0)
   }
 }

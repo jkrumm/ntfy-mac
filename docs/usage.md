@@ -4,7 +4,7 @@
 
 The first launch of the app opens a short welcome: test the server, allow notifications, and choose whether to start at login. You can run it again from **Settings → General → Set up again**.
 
-Open **Settings** from the menu bar, or launch the app a second time. Changes apply as you make them and are written to the same `config.json` the CLI edits, so the window and the terminal never disagree. The one exception is the server: the URL and token are tested first, and saved only if the server accepts them. The token goes to the Keychain and is never shown again. Every setting in the window has a command; [docs/settings.md](settings.md) is the table.
+Open **Settings** from the menu bar, or launch the app a second time. Changes apply as you make them and are written to the same `config.json` the CLI edits, so the window and the terminal never disagree. The one exception is the server: the URL and token are tested first, and saved only if the server accepts them. The token goes to the Keychain and is never shown again. Public topics need no token (`ntfy-mac setup --anonymous`). Every setting in the window has a command; [docs/settings.md](settings.md) is the table.
 
 ## The bell in the menu bar
 
@@ -123,7 +123,7 @@ ntfy-mac ack --all --topic alerts             # clear what you have handled
 | 0    | Done                                               |
 | 1    | Runtime failure; the error code says which         |
 | 2    | Invalid flags or values; nothing was done          |
-| 3    | The server rejected the token                      |
+| 3    | The server rejected the token or wants a sign-in   |
 | 4    | The app is not running, or a permission is missing |
 | 7    | The ntfy server is unreachable                     |
 

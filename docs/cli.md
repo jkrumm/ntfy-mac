@@ -22,7 +22,7 @@ Every command takes --json for machine-readable output on stdout.
 | 0 | success | The command did what it was asked. |
 | 1 | runtime | A runtime failure; the error code says which (see errorCodes). |
 | 2 | usage | Invalid flags, arguments or values; nothing was done. |
-| 3 | auth | The server rejected the token. |
+| 3 | auth | The server rejected the token, or a topic needs a sign-in. |
 | 4 | appUnavailable | The app is not running, or a system permission it needs is missing. |
 | 7 | serverUnreachable | The ntfy server could not be reached. |
 
@@ -31,13 +31,13 @@ Every command takes --json for machine-readable output on stdout.
 | Code | Exit | Meaning |
 |-|-|-|
 | usage | 2 | Invalid flags, arguments or values. |
-| not-configured | 1 | No server URL or token yet; run setup. |
+| not-configured | 1 | No server URL, or no token and no anonymous setup. |
 | config-invalid | 1 | The configured URL or token is unusable. |
 | not-found | 1 | No such message in the history. |
 | timeout | 1 | wait found no matching message in time, or nobody answered ask. |
 | held | 1 | A pause, quiet hours or a meeting holds notifications back; nothing was asked. |
 | not-subscribed | 1 | The app does not follow the topic; run subscribe. |
-| unauthorized | 3 | The server rejected the token (401/403). |
+| unauthorized | 3 | The server refused the request (401/403). |
 | server-unreachable | 7 | The server did not answer. |
 | rate-limited | 1 | The server answered 429; retry later. |
 | redirected | 1 | The server redirected; the URL is wrong. |
@@ -116,7 +116,7 @@ Connect ntfy-mac to your ntfy server.
 ntfy-mac setup [--url <url>] [--token <string>] [--anonymous] [--topic <string>...] [--forget-token]
 ```
 
-Without options, an interactive wizard asks for the URL and token (terminal only). --anonymous reads public topics without an account. It is refused while a token is stored, because that token would go to the new server; --forget-token deletes it.
+Without options, an interactive wizard asks for the URL and token (terminal only). With no stored token, an empty token offers public topics without an account. --anonymous reads public topics without an account. It is refused while a token is stored, because that token would go to the new server; --forget-token deletes it.
 
 ```sh
 ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
@@ -1281,7 +1281,7 @@ Publish a message to a topic on the ntfy server.
 ntfy-mac publish <topic> [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--click <url>] [--id <string>] [--clear <string>]
 ```
 
-Sends the message with the configured token (never over plain http unless allowInsecure is set). -m - reads the message from stdin. Prints the id and time the server assigned.
+Sends the message with the configured token (never over plain http unless allowInsecure is set), or without one for an anonymous setup. -m - reads the message from stdin. Prints the id and time the server assigned.
 
 ```sh
 echo "build done" | ntfy-mac publish builds -m - -t CI -p 4 --tag white_check_mark

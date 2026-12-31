@@ -7,7 +7,8 @@ struct SetupCommand: CLICommand {
   static let configuration = CommandConfiguration(
     commandName: "setup", abstract: "Connect ntfy-mac to your ntfy server.",
     discussion: """
-      Without options, an interactive wizard asks for the URL and token (terminal only).
+      Without options, an interactive wizard asks for the URL and token (terminal only). With no
+      stored token, an empty token offers public topics without an account.
       --anonymous reads public topics without an account. It is refused while a token is stored,
       because that token would go to the new server; --forget-token deletes it.
         ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds

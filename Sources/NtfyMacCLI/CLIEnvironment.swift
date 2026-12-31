@@ -17,9 +17,9 @@ typealias TopicSourceFactory =
 /// Builds the test of a server that is read without an account.
 typealias ServerTesterFactory = @Sendable () -> any ServerTesting
 
-/// Builds the publisher for a server.
+/// Builds the publisher for a server; without a token it sends no `Authorization` header.
 typealias PublisherFactory =
-  @Sendable (_ base: URL, _ token: String, _ allowInsecure: Bool) ->
+  @Sendable (_ base: URL, _ token: String?, _ allowInsecure: Bool) ->
   any NtfyPublishing
 
 /// Runs `body` until it finishes or the process is interrupted (SIGINT, SIGTERM); an interrupt
@@ -78,13 +78,5 @@ extension CLIEnvironment {
     } catch let error as ConfigError {
       throw CLIFailure.runtime("config-invalid", error.description)
     }
-  }
-}
-
-extension Settings {
-  /// The token, for the commands that do not work without an account yet.
-  func requiredToken() throws(CLIFailure) -> String {
-    guard let token else { throw .notConfigured }
-    return token
   }
 }

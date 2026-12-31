@@ -16,7 +16,7 @@ struct TopicListing {
   }
 
   private struct Report: Encodable {
-    /// `environment` when NTFY_TOPICS replaces everything, else `account`.
+    /// `environment` when NTFY_TOPICS replaces everything, else `account`, or `local` without one.
     let source: String
     /// False when the server could not be asked; only local topics are listed then.
     let serverReachable: Bool
@@ -27,10 +27,9 @@ struct TopicListing {
 
   func show() async throws {
     let settings = try await environment.settings()
-    let token = try settings.requiredToken()
     var discovered: [String] = []
     var reachable = true
-    if settings.topics == nil {
+    if settings.topics == nil, let token = settings.token {
       let source = environment.topicSource(settings.url, token, settings.allowInsecure)
       do {
         discovered = try await source.subscribedTopics()
@@ -38,6 +37,9 @@ struct TopicListing {
         reachable = false
         out.note("Could not fetch the server's topics (\(error.cliMessage)); showing local ones.")
       }
+    } else if settings.topics == nil {
+      reachable = false
+      out.note("Without an account the server cannot be asked for more topics.")
     }
     let resolved = TopicResolver.resolve(
       selection: TopicSelection(override: settings.topics, extra: settings.extraTopics),
@@ -45,18 +47,20 @@ struct TopicListing {
     let entries = resolved.topics.map {
       Entry(name: $0, local: settings.extraTopics.contains($0) && !discovered.contains($0))
     }
+    let own = settings.token == nil ? "local" : "account"
     let report = Report(
-      source: settings.topics == nil ? "account" : "environment", serverReachable: reachable,
+      source: settings.topics == nil ? own : "environment", serverReachable: reachable,
       topics: entries, invalid: resolved.invalid, overflow: resolved.overflow)
     out.result(report, text: text(report))
   }
 
   private func text(_ report: Report) -> String {
     var lines = ["Subscribed topics", ""]
-    lines.append(
-      report.source == "environment"
-        ? "  Source: NTFY_TOPICS environment variable (full override)"
-        : "  Source: auto-discovery + local additions")
+    switch report.source {
+    case "environment": lines.append("  Source: NTFY_TOPICS environment variable (full override)")
+    case "local": lines.append("  Source: local additions only (no account)")
+    default: lines.append("  Source: auto-discovery + local additions")
+    }
     lines.append("")
     lines += report.topics.map { "  \($0.name)\($0.local ? " (local)" : "")" }
     if report.topics.isEmpty { lines.append("  (none)") }
@@ -69,7 +73,8 @@ struct TopicListing {
     lines += [
       "", "Add a topic:    ntfy-mac subscribe <topic>",
       "Remove a topic: ntfy-mac unsubscribe <topic>",
-      "Reset to auto:  ntfy-mac subscribe reset",
+      report.source == "local"
+        ? "Remove all:     ntfy-mac subscribe reset" : "Reset to auto:  ntfy-mac subscribe reset",
     ]
     return lines.joined(separator: "\n")
   }

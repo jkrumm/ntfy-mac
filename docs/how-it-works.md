@@ -117,7 +117,7 @@ The app asks `/v1/account` for the topics you subscribe to and re-checks every 3
 
 The server URL lives in `~/.config/ntfy-mac/config.json`. The token lives in the Keychain (service `com.jkrumm.ntfy-mac`). `NTFY_URL` and `NTFY_TOKEN` serve as fallbacks when nothing is configured.
 
-ntfy-mac can read public topics without an account, if you choose to. `ntfy-mac setup --anonymous` connects without a token and writes `anonymous: true` to the config; a missing token alone leaves the app not configured. A token always wins over that key, so setup refuses while one is stored (`--forget-token` deletes it) and always refuses with `NTFY_TOKEN` set. A rejected token stops the stream, with no anonymous retry. `publish`, `doctor` and `subscribe`'s topic list still need a token.
+ntfy-mac can read public topics without an account, if you choose to. `ntfy-mac setup --anonymous` connects without a token and writes `anonymous: true` to the config; a missing token alone leaves the app not configured. A token always wins over that key, so setup refuses while one is stored (`--forget-token` deletes it) and always refuses with `NTFY_TOKEN` set. A rejected token stops the stream, with no anonymous retry. Without a token `publish` sends no credentials, `subscribe` lists only the typed topics and `doctor` reads each of them once. In a terminal, `ntfy-mac setup` offers this when you leave the token empty and none is stored.
 
 ## First run after 1.x
 

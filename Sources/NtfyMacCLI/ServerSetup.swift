@@ -80,18 +80,19 @@ struct ServerSetup {
   }
 
   private func testPublic(_ address: String, topics: [String]) async throws -> [String] {
-    switch await environment.serverTester().testPublic(url: address, topics: topics) {
-    case .ok(let readable): return readable
-    case .needsSignIn(let topic):
-      throw CLIFailure(
-        code: "unauthorized", message: "\(topic): This topic needs a sign-in.", exit: .auth)
-    case .unauthorized: throw NtfyError.unauthorized
-    case .rateLimited: throw NtfyError.rateLimited(retryAfter: nil)
-    case .unreachable: throw NtfyError.serverUnreachable
-    case .insecure: throw NtfyError.insecureServer
-    case .redirected: throw NtfyError.redirected
-    case .invalid(let reason): throw CLIFailure.runtime("invalid-response", reason)
-    }
+    let result = await environment.serverTester().testPublic(url: address, topics: topics)
+    if let failure = result.failure { throw failure }
+    guard case .ok(let readable) = result else { return [] }
+    return readable
+  }
+
+  /// Whether a token would be sent along, wherever it comes from.
+  func hasToken() async throws(NtfyError) -> Bool {
+    let stored = try await environment.config.loadChecked()
+    let tokens = [
+      try await environment.secrets.token(), stored.token, environment.variables["NTFY_TOKEN"],
+    ]
+    return tokens.contains { $0?.isEmpty == false }
   }
 
   private func restore(_ previous: String?) async {
@@ -120,6 +121,24 @@ struct ServerSetup {
   }
 }
 
+extension ServerTestResult {
+  /// The error a command ends with; nil for a passed test.
+  var failure: (any Error)? {
+    switch self {
+    case .ok: nil
+    case .needsSignIn(let topic):
+      CLIFailure(
+        code: "unauthorized", message: "\(topic): This topic needs a sign-in.", exit: .auth)
+    case .unauthorized: NtfyError.unauthorized
+    case .rateLimited: NtfyError.rateLimited(retryAfter: nil)
+    case .unreachable: NtfyError.serverUnreachable
+    case .insecure: NtfyError.insecureServer
+    case .redirected: NtfyError.redirected
+    case .invalid(let reason): CLIFailure.runtime("invalid-response", reason)
+    }
+  }
+}
+
 /// The interactive flow: ask, test, offer a retry.
 struct SetupWizard {
   let setup: ServerSetup
@@ -140,19 +159,60 @@ struct SetupWizard {
         continue
       }
       out.note("  Get your token at \(url.absoluteString)/account -> Access Tokens")
-      guard let token = prompter.askSecret("Auth token"), !token.isEmpty else {
-        out.note("Token is required.\n")
-        continue
+      let token = prompter.askSecret("Auth token")
+      var topics: [String] = []
+      if token?.isEmpty != false {
+        // A stored token must not go to the URL just typed, so only none at all leads on.
+        guard token != nil, try await !setup.hasToken(),
+          confirm("Use public topics without an account? (y/n)", default: "n")
+        else {
+          out.note("Token is required.\n")
+          continue
+        }
+        guard let asked = try await askTopics() else { continue }
+        topics = asked
       }
       do {
-        return try await setup.connect(url: url, token: token)
+        if let token, !token.isEmpty { return try await setup.connect(url: url, token: token) }
+        return try await setup.connectPublic(url: url, topics: topics, forgetToken: false)
       } catch let error as NtfyError {
         // Local state is broken; asking the server again would not help.
         if case .storage = error { throw error }
-        out.note("Connection failed: \(error.cliMessage)\n")
-        let retry = prompter.ask("Retry? (y/n)", default: "y")?.lowercased()
-        guard retry == "y" || retry == "yes" else { throw error }
+        try offerRetry(error, message: error.cliMessage)
+      } catch let failure as CLIFailure
+        where ["unauthorized", "invalid-response"].contains(failure.code)
+      {
+        try offerRetry(failure, message: failure.message)
       }
     }
+  }
+
+  private func confirm(_ question: String, default answer: String) -> Bool {
+    let reply = prompter.ask(question, default: answer)?.lowercased()
+    return reply == "y" || reply == "yes"
+  }
+
+  private func offerRetry(_ error: any Error, message: String) throws {
+    out.note("Connection failed: \(message)\n")
+    guard confirm("Retry? (y/n)", default: "y") else { throw error }
+  }
+
+  /// The topics to read without an account; the ones already typed are the default. Nil after
+  /// saying why the answer cannot be used.
+  private func askTopics() async throws(NtfyError) -> [String]? {
+    let typed = try await setup.environment.config.loadChecked().extraTopics
+    let answer = prompter.ask(
+      "Topics to read (comma separated)",
+      default: typed.isEmpty ? nil : typed.joined(separator: ", "))
+    let names = (answer ?? "").split { $0 == "," || $0.isWhitespace }.map(String.init)
+    if let invalid = names.first(where: { !TopicResolver.isValid($0) }) {
+      out.note("Invalid topic name: \(invalid)\n")
+      return nil
+    }
+    guard !names.isEmpty else {
+      out.note("Name at least one topic.\n")
+      return nil
+    }
+    return names
   }
 }

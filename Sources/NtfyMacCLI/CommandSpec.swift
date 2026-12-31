@@ -265,14 +265,16 @@ enum ErrorCatalog {
     .success: "The command did what it was asked.",
     .runtime: "A runtime failure; the error code says which (see errorCodes).",
     .usage: "Invalid flags, arguments or values; nothing was done.",
-    .auth: "The server rejected the token.",
+    .auth: "The server rejected the token, or a topic needs a sign-in.",
     .appUnavailable: "The app is not running, or a system permission it needs is missing.",
     .serverUnreachable: "The ntfy server could not be reached.",
   ]
 
   static let errors: [Entry] = [
     Entry(code: "usage", exitCode: 2, meaning: "Invalid flags, arguments or values."),
-    Entry(code: "not-configured", exitCode: 1, meaning: "No server URL or token yet; run setup."),
+    Entry(
+      code: "not-configured", exitCode: 1,
+      meaning: "No server URL, or no token and no anonymous setup."),
     Entry(code: "config-invalid", exitCode: 1, meaning: "The configured URL or token is unusable."),
     Entry(code: "not-found", exitCode: 1, meaning: "No such message in the history."),
     Entry(
@@ -284,7 +286,7 @@ enum ErrorCatalog {
     Entry(
       code: "not-subscribed", exitCode: 1,
       meaning: "The app does not follow the topic; run subscribe."),
-    Entry(code: "unauthorized", exitCode: 3, meaning: "The server rejected the token (401/403)."),
+    Entry(code: "unauthorized", exitCode: 3, meaning: "The server refused the request (401/403)."),
     Entry(code: "server-unreachable", exitCode: 7, meaning: "The server did not answer."),
     Entry(code: "rate-limited", exitCode: 1, meaning: "The server answered 429; retry later."),
     Entry(code: "redirected", exitCode: 1, meaning: "The server redirected; the URL is wrong."),
