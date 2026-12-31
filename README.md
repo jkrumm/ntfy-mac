@@ -65,12 +65,12 @@ The Settings window and the CLI edit the same `config.json`. [Settings](docs/set
 
 ## Use from agents and scripts
 
-Every command takes `--json`, exit codes are stable, and prompts appear only on a terminal. `wait` blocks until a matching message arrives, so a script can ask a human and get the reply. `ask` does it on this Mac alone, without a server, and prints the button that was pressed:
+Every command takes `--json`, exit codes are stable, and prompts appear only on a terminal. An agent that needs a decision from you uses `ask`: it puts the question on this Mac, without a server, and prints the button you pressed. [The ntfy-mac skill](skills/ntfy-mac/SKILL.md) teaches it when to ask and when to notify, and [Usage](docs/usage.md#claude-code) shows how to install it. For a message someone else sends, `wait` blocks until a match arrives:
 
 ```bash
+ntfy-mac ask "Deploy v2?" --option Now --option Tonight --option No
 id=$(ntfy-mac publish builds -m "Deploy v2?" -p 4 --json | jq -r .id)
 ntfy-mac wait --topic builds --after "$id" --match '/^(yes|no)/i' --timeout 600 --json
-ntfy-mac ask "Deploy v2?" --option Now --option Tonight --option No
 ```
 
 Point your agent to [llms.txt](llms.txt). `ntfy-mac schema` lists the commands and `ntfy-mac schema <command> --json` describes one. [Usage](docs/usage.md) covers the JSON contract, exit codes and waiting in detail.

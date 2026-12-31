@@ -35,6 +35,7 @@ paths false false README.md
 LINT=true paths false false AGENTS.md docs/release.md .changes/unreleased/Fixed-1.yaml
 paths true false docs/cli.md
 paths true false docs/settings.md
+LINT=false paths true false docs/usage.md
 paths true false llms.txt
 paths false false site/src/pages/index.astro site/bun.lock
 paths false false site/package.json .github/workflows/site.yml
