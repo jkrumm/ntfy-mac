@@ -339,7 +339,7 @@ llms += [
   "",
   "## Prerequisites",
   "",
-  "- **Server and token:** run `ntfy-mac setup --url https://ntfy.example.com --token tk_...` once. The token lives in the Keychain. `publish` needs it; `not-configured` (exit 1) means setup is missing, `unauthorized` (exit 3) means the token was rejected, `server-unreachable` (exit 7) means no answer.",
+  "- **Server and token:** run `ntfy-mac setup --url https://ntfy.example.com --token tk_...` once. The token lives in the Keychain. Public topics need none: `setup --anonymous`. `not-configured` (exit 1) means setup is missing, `unauthorized` (exit 3) means the token was rejected, `server-unreachable` (exit 7) means no answer.",
   "- **The app:** it fills the history that `ls`, `search`, `read`, `tail` and `wait` read. Those read files directly; all but `wait` work while the app is down, but see nothing new. `wait`, `ack`, `notify`, `start` and `login-item` start the app; exit 4 means it could not run or notifications are not allowed.",
   "- **Check first:** `ntfy-mac status --json` reports `configured`, `running`, `paused`, `permission` and history counts without changing anything. `ntfy-mac doctor --json` runs the full read-only health check.",
   "",

@@ -50,8 +50,9 @@ struct ServerSetup {
     }
     let stored = try await environment.config.loadChecked()
     let previous = try await environment.secrets.token()
-    let hasToken = [previous, stored.token].contains { $0?.isEmpty == false }
-    guard !hasToken || forgetToken else {
+    let storedToken = ConfigResolver.token(
+      config: stored, keychainToken: previous, environment: ConfigEnvironment())
+    guard storedToken == nil || forgetToken else {
       throw CLIFailure.tokenPresent(
         "A token is stored and would be sent to the server. Add --forget-token to delete it.")
     }
@@ -89,10 +90,10 @@ struct ServerSetup {
   /// Whether a token would be sent along, wherever it comes from.
   func hasToken() async throws(NtfyError) -> Bool {
     let stored = try await environment.config.loadChecked()
-    let tokens = [
-      try await environment.secrets.token(), stored.token, environment.variables["NTFY_TOKEN"],
-    ]
-    return tokens.contains { $0?.isEmpty == false }
+    let keychain = try await environment.secrets.token()
+    return ConfigResolver.token(
+      config: stored, keychainToken: keychain,
+      environment: ConfigEnvironment(environment.variables)) != nil
   }
 
   private func restore(_ previous: String?) async {
