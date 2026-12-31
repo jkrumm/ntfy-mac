@@ -6,6 +6,19 @@ import Testing
 
 /// A row of the menu bar panel as VoiceOver reads it.
 @MainActor @Suite struct PanelRowTests {
+  @Test func aRowHasItsQuestionsOptionsWhileSomeoneWaits() async throws {
+    let rig = ModelRig()
+    let now = rig.pipeline.clock.now()
+    try await rig.pipeline.history.append(
+      Question("Go?", options: ["Now", "Later"], timeout: 60).message(id: "q", at: now))
+    rig.model.start()
+    #expect(await rig.eventually { rig.model.glance != nil })
+    let row = try #require(rig.model.panel?.rows.first)
+    #expect(row.buttons(at: now).map(\.label) == ["Now", "Later"])
+    #expect(row.buttons(at: now.addingTimeInterval(60)) == [])
+    rig.model.stop()
+  }
+
   @Test func aRowIsReadAsTopicTitleAgeAndWhetherItIsOpen() async throws {
     let rig = ModelRig()
     for (id, age) in [("h1", 9.0), ("h2", 8.0)] {

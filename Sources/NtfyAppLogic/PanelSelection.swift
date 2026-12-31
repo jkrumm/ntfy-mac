@@ -1,6 +1,17 @@
 /// A key the menu bar panel answers to.
 public enum PanelKey: Sendable, Hashable, CaseIterable {
   case arrowUp, arrowDown, open, escape, done, clear, history, pause, settings, quit
+  /// The buttons of the chosen row, by their place.
+  case first, second, third
+
+  /// The button a digit presses, from 0.
+  fileprivate var place: Int {
+    switch self {
+    case .second: 1
+    case .third: 2
+    default: 0
+    }
+  }
 
   /// - Parameters:
   ///   - characters: what the key types, without its modifiers.
@@ -11,10 +22,10 @@ public enum PanelKey: Sendable, Hashable, CaseIterable {
     self = key
   }
 
-  /// The arrows, Return, Enter and Escape as AppKit types them.
+  /// The arrows, Return, Enter and Escape as AppKit types them, and the digits.
   private static let plainKeys: [String: PanelKey] = [
     "\u{F700}": .arrowUp, "\u{F701}": .arrowDown, "\r": .open, "\u{3}": .open, "\u{1B}": .escape,
-    "p": .pause,
+    "p": .pause, "1": .first, "2": .second, "3": .third,
   ]
   private static let commandKeys: [String: PanelKey] = [
     "d": .done, "k": .clear, "y": .history, ",": .settings, "q": .quit,
@@ -60,6 +71,8 @@ public struct PanelSelection: Sendable, Hashable {
     case done(String)
     case clear, history
     case choose(PanelOption)
+    /// A button of a row.
+    case press(PanelButton)
     case close
   }
 
@@ -67,6 +80,9 @@ public struct PanelSelection: Sendable, Hashable {
   public private(set) var row: String?
   public private(set) var menu: Menu?
   public private(set) var option: PanelOption?
+  /// A question was just answered: the numbers do nothing until the choice moves, so a second
+  /// press never answers the next one.
+  public private(set) var isResting = false
 
   public init() {}
 
@@ -87,8 +103,25 @@ public struct PanelSelection: Sendable, Hashable {
     if let row, !rows.contains(row) { self.row = nil }
   }
 
-  /// - Parameter rows: the group keys as listed, top down.
-  public mutating func press(_ key: PanelKey, rows: [String], updates: Bool) -> Command? {
+  /// Whether the buttons of the row `id` answer to their numbers now, and so show them.
+  public func takesNumbers(_ id: String) -> Bool { row == id && menu == nil && !isResting }
+
+  /// A button of the row `id`, by click or by number. Answering takes the row off the list, so
+  /// the next one is chosen.
+  public mutating func take(_ button: PanelButton, of id: String, rows: [String]) -> Command {
+    if button.isAnswer {
+      row = Self.neighbour(of: id, in: rows)
+      isResting = true
+    }
+    return .press(button)
+  }
+
+  /// - Parameters:
+  ///   - rows: the group keys as listed, top down.
+  ///   - buttons: the buttons of each row that has some, by its key.
+  public mutating func press(
+    _ key: PanelKey, rows: [String], buttons: [String: [PanelButton]] = [:], updates: Bool
+  ) -> Command? {
     keep(rows)
     switch key {
     case .arrowUp, .arrowDown:
@@ -104,7 +137,16 @@ public struct PanelSelection: Sendable, Hashable {
     case .quit: return .choose(.quit)
     // The keys that change the rows wait until the options are closed.
     case .done, .clear: return menu == nil ? settle(key, rows: rows) : nil
+    case .first, .second, .third: return number(key.place, rows: rows, buttons: buttons)
     }
+  }
+
+  private mutating func number(
+    _ place: Int, rows: [String], buttons: [String: [PanelButton]]
+  ) -> Command? {
+    guard let row, takesNumbers(row), let list = buttons[row], list.indices.contains(place)
+    else { return nil }
+    return take(list[place], of: row, rows: rows)
   }
 
   private mutating func open() -> Command? {
@@ -136,6 +178,7 @@ public struct PanelSelection: Sendable, Hashable {
       option = Self.step(from: option, down: down, in: menu.options(updates: updates))
     } else {
       row = Self.step(from: row, down: down, in: rows)
+      isResting = false
     }
   }
 

@@ -40,6 +40,8 @@ public final class AppModel {
 
   /// What the last action could not save, until one works.
   public internal(set) var actionFailure: String?
+  /// The buttons of the panel that are running.
+  @ObservationIgnored var runningActions: Set<ActionID> = []
 
   /// The last look at the menu or the History window.
   private var lookedAt: Date?

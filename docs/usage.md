@@ -25,6 +25,7 @@ Opening the panel or the History window counts as looking. Muted topics and topi
 The menu bar panel says whether something needs you, and you settle it there with Done or Clear. Click the bell: below that answer are open groups from the last 24 hours, then new ones since your last look, six rows at most. Repeats share a row; the rest is only counted.
 
 - **Open**: click a row to read it in History and mark it read. Open ones stay until done.
+- **Buttons**: A panel row shows up to three buttons, either the options of a question from `ask` or the `view` and `http` buttons of its newest message. One click runs one. An answered question leaves the open rows. History shows the options under the question, then the answer.
 - **Done** acknowledges every message of a row. It appears on hover or arrow-key selection, or when you reach it with Tab (System Settings > Keyboard > Keyboard navigation). VoiceOver finds it after its row.
 - **Clear** does the same for everything shown or counted, including older open messages. New arrivals stay; History keeps everything.
 
@@ -32,6 +33,7 @@ The menu bar panel says whether something needs you, and you settle it there wit
 |-|-|
 | Up, Down | Choose a row |
 | Return | Open the chosen row in History |
+| 1, 2, 3 | In the panel, press the chosen row's buttons (after an answer, inactive until Up or Down). In the History list, answer the selected question |
 | Cmd-D | Done, then on to the next row |
 | Cmd-K | Clear |
 | Cmd-Y | Open History |
@@ -140,7 +142,7 @@ ntfy-mac ack --all --topic alerts             # clear what you have handled
 
 **Wait for a human.** `wait` blocks until a message on the topic matches a substring or a `/regex/`, then prints it and exits 0. No match within `--timeout` seconds exits 1 with the error code `timeout`. To ask a question, publish it with `--json` and pass the printed id as `--after`: a reply counts even if it came before `wait` started, and your own question does not. Without `--after` only messages sent after `wait` started count, so pick a pattern your published message does not match. `wait` starts the app, and exits 1 with `not-subscribed` for a topic the app does not follow. `--ack` acknowledges the match through the app.
 
-**Ask the user of this Mac.** `ntfy-mac ask` puts a question on this Mac's screen and prints the option the user pressed, with no ntfy server needed. Options are Yes and No unless you pass `--option` two or three times, and `--json` gives `id`, `answer`, `askedAt` and `answeredAt`. An answer exits 0. No answer within `--timeout` seconds (default 300) exits 1 with `timeout`, Ctrl-C with `cancelled`. While a pause, quiet hours or a meeting holds notifications back, nothing is asked and it exits 1 with `held`, saying why and until when, so your script can tell "no" from "never asked". Clicking the notification opens History and is no answer. For another device, use `publish` and `wait`.
+**Ask the user of this Mac.** `ntfy-mac ask` puts a question on this Mac's screen and prints the option the user pressed, with no ntfy server needed. Options are Yes and No unless you pass `--option` two or three times, and `--json` gives `id`, `answer`, `askedAt` and `answeredAt`. An answer exits 0. No answer within `--timeout` seconds (default 300) exits 1 with `timeout`, Ctrl-C with `cancelled`. While a pause, quiet hours or a meeting holds notifications back, nothing is asked and it exits 1 with `held`, saying why and until when, so your script can tell "no" from "never asked". Clicking the notification opens History and is no answer. The panel and History take the answer too. For another device, use `publish` and `wait`.
 
 **Repeats in History.** The History window shows repeats of one message as one row per day, and a monitor's outage with its recovery as one row. Done, Mark Read and Delete on such a row take every message in it that the search and the filters match; opening it marks only the shown one read.
 

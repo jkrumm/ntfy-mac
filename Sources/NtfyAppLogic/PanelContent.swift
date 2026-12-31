@@ -1,6 +1,42 @@
 import Foundation
 import NtfyCore
 
+/// A button a panel row shows openly: an option of a question, or a sender's `view` or `http`
+/// action. It names its message, so a newer one never takes over a press.
+public struct PanelButton: Sendable, Hashable, Identifiable {
+  public let message: MessageKey
+  /// The place in the message's actions; what `ResponseHandler.run` takes.
+  public let index: Int
+  public let label: String
+  /// An option of a question, which answers it.
+  public let isAnswer: Bool
+
+  public var id: Int { index }
+
+  public init(message: MessageKey, index: Int, label: String, isAnswer: Bool) {
+    self.message = message
+    self.index = index
+    self.label = label
+    self.isAnswer = isAnswer
+  }
+
+  /// The buttons of one message, as many as a banner has; a question that was answered or
+  /// acknowledged has none.
+  static func buttons(of stored: StoredMessage) -> [PanelButton] {
+    let message = stored.message
+    if message.isQuestion, stored.isAcknowledged { return [] }
+    let key = MessageKey(topic: message.topic, id: message.id)
+    // The config decides only whether to ask, never which buttons there are.
+    let shown = DeliveryPolicy.senderButtons(of: message, config: Config())
+    return shown.prefix(DeliveryPolicy.maxButtons).compactMap { button in
+      button.actionIndex.map {
+        PanelButton(
+          message: key, index: $0, label: button.title, isAnswer: button.action == .answer)
+      }
+    }
+  }
+}
+
 /// One group as the menu bar panel lists it.
 public struct PanelRow: Sendable, Hashable, Identifiable {
   public enum Mark: Sendable, Hashable {
@@ -18,6 +54,14 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
   public let detail: String
   /// How often it happened and the first line of the text, for VoiceOver.
   private let more: [String]
+  /// The newest message's buttons, whether or not its question still waits.
+  private let newestButtons: [PanelButton]
+
+  /// The buttons as of `now`: a question nobody waits for any more has none.
+  public func buttons(at now: Date) -> [PanelButton] {
+    let expired = group.messages.first?.message.isExpiredQuestion(at: now) == true
+    return expired ? [] : newestButtons
+  }
 
   public var id: String { group.key }
   /// The message that History selects for the row.
@@ -30,6 +74,7 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
     let newest = group.messages.first.map(MessageRow.init)
     let isOpen = group.state == .open
     var line = group.line
+    newestButtons = group.messages.first.map(PanelButton.buttons(of:)) ?? []
     if group.isOutage {
       title = isOpen ? "\(group.title) is down" : group.title
     } else {

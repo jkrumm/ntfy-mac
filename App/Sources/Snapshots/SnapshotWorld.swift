@@ -14,6 +14,8 @@
     var settled = false
     /// One more message, three days old and still open.
     var older = false
+    /// One more message: a question that waits for an answer.
+    var asking = false
     /// How the stream fails; nil when it connects.
     var streamFailure: NtfyError?
     /// Without one only the local pipeline runs.
@@ -42,6 +44,7 @@
       case .history(let scenario):
         seeded = scenario != .empty
         if scenario == .busy { useBusySet() }
+        asking = scenario == .answered
         if scenario == .unavailable { historyFailure = Self.damagedHistory }
         composer = scenario == .sending ? .hang : .fail
       case .settingsTenTopics:
@@ -106,6 +109,7 @@
       case .open, .chosen, .options: break
       case .older: older = true
       case .busy: useBusySet()
+      case .question: asking = true
       case .paused, .presenting: hold(scenario)
       case .gap: gapHours = 3
       case .offline, .halted, .blocked, .failure, .setup, .noTopics: breakDown(scenario)
@@ -291,6 +295,7 @@
       var entries =
         options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
       if options.older { entries.append(SnapshotFixtures.forgotten(now: now)) }
+      if options.asking { entries.append(SnapshotFixtures.asked(now: now)) }
       guard options.settled else { return entries }
       return entries.map { .init(message: $0.message, isRead: true, isAcknowledged: true) }
     }

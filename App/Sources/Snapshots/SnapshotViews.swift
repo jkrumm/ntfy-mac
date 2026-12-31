@@ -43,6 +43,7 @@
         switch scenario {
         case .chosen: [.arrowDown, .arrowDown]
         case .options: [.pause]
+        case .question: [.arrowDown]
         default: []
         }
       for key in keys { _ = selection.press(key, rows: rows, updates: false) }
@@ -59,6 +60,7 @@
         let failed = scenario == .actionFailed
         await prepareHistory(failed ? .selected : scenario, world: world)
         if scenario == .senderActions { await runSenderActions(world.history) }
+        if scenario == .answered { await answerQuestion(world.history) }
         if failed { world.history.noteFailure("Not deleted", .storage("disk full")) }
       case .onboarding(let scenario):
         await prepareOnboarding(scenario, model: world.onboarding)
@@ -124,7 +126,7 @@
         await model.acknowledge(MessageKey(topic: "alerts", id: "al-2"))
         model.show(.open)
         await model.refresh()
-      case .all, .empty, .unavailable, .actionFailed, .senderActions:
+      case .all, .empty, .unavailable, .actionFailed, .senderActions, .answered:
         break
       case .filtered:
         model.minPriority = .high
@@ -151,6 +153,14 @@
       case .newMessage, .sending, .failed:
         await compose(scenario, model: model)
       }
+    }
+
+    /// The question of `asked`, answered with its first option and still selected.
+    private static func answerQuestion(_ model: HistoryModel) async {
+      let key = MessageKey(topic: Question.topic, id: "ask-1")
+      model.selectedTopic = key.topic
+      await model.select(key)
+      await model.perform(actionAt: 0, of: key)
     }
 
     /// The New message popover with a draft, and for `sending` and `failed` a send under way.

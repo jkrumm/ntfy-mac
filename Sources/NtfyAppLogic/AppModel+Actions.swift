@@ -3,7 +3,7 @@ import NtfyCore
 
 /// What the menu and the windows can do. Each action refreshes afterwards, so the model is right
 /// without waiting for the history signal.
-extension AppModel {
+extension AppModel: SenderActionReporting {
   /// Acknowledges every message of the group and withdraws their notifications. A message that came
   /// after the group was read stays.
   public func done(_ group: MessageGroup) async {
@@ -65,6 +65,22 @@ extension AppModel {
     await refresh()
     await loadGlance()
     return count
+  }
+
+  /// Runs a button of a panel row: answers a question, or opens or sends what the sender's action
+  /// names, after the same question as from a banner. A second press while it runs does nothing.
+  public func run(_ button: PanelButton) async {
+    let what = ActionFailure.action(button.label)
+    guard let responses = handles?.responses else {
+      return noteFailure(what, ActionFailure.noHistory)
+    }
+    let id = ActionID(message: button.message, index: button.index)
+    guard runningActions.insert(id).inserted else { return }
+    defer { runningActions.remove(id) }
+    let ref = MessageRef(topic: button.message.topic, id: button.message.id)
+    report(await responses.run(actionAt: button.index, of: ref), of: what)
+    await refresh()
+    await loadGlance()
   }
 
   /// Holds notifications back until the choice's end. Messages still arrive and are stored.

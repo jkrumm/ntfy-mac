@@ -67,7 +67,7 @@ struct PanelHost {
   }
 
   enum Key {
-    case down, enter, escape, tab, pause, done
+    case down, enter, escape, tab, pause, done, one
 
     fileprivate var typed: Typed {
       switch self {
@@ -77,6 +77,7 @@ struct PanelHost {
       case .tab: Typed(characters: "\t", code: 48)
       case .pause: Typed(characters: "p", code: 35)
       case .done: Typed(characters: "d", code: 2, modifiers: .command)
+      case .one: Typed(characters: "1", code: 18)
       }
     }
   }

@@ -88,7 +88,7 @@ extension NtfyMessage {
   /// The id of the message that holds the answer to a question.
   public static func answerID(for question: String) -> String { "answer-\(question)" }
 
-  func isExpiredQuestion(at now: Date) -> Bool {
+  public func isExpiredQuestion(at now: Date) -> Bool {
     isQuestion && (expires ?? .distantPast) <= now
   }
 

@@ -1,21 +1,29 @@
+import AppKit
 import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
 /// One group in the menu bar panel: a button that opens it in History, and Done beside it. Done is
 /// always there for VoiceOver and Tab; it is drawn while the pointer is over the row, the row is
-/// chosen by key or Done has the focus.
+/// chosen by key or Done has the focus. The newest message's buttons lie under the text, beside
+/// the row's button and not inside it.
 struct MenuPanelRow: View {
   let row: PanelRow
   let now: Date
   let chosen: Bool
+  /// The buttons carry the number that presses them.
+  let numbered: Bool
   let open: () -> Void
   let done: () -> Void
+  let press: (PanelButton) -> Void
   @State private var hovering = false
   @FocusState private var doneFocused: Bool
 
   /// As wide as Done, which takes the place of the age.
   private static let ageWidth: CGFloat = 46
+  private static let buttonHeight: CGFloat = 24
+  /// Where the text starts: the row's inner padding, the mark and the gap after it.
+  private static let textInset: CGFloat = 8 + 18 + 8
 
   var body: some View {
     Button(action: open) { label }
@@ -34,6 +42,7 @@ struct MenuPanelRow: View {
           .padding(.trailing, 8)
           .padding(.top, 3)
       }
+      .overlay(alignment: .bottomLeading) { answers }
       .onHover { hovering = $0 }
       .padding(.horizontal, 6)
   }
@@ -62,11 +71,50 @@ struct MenuPanelRow: View {
           .font(.callout)
           .foregroundStyle(.secondary)
           .lineLimit(1)
+        // The room the buttons lie in.
+        if !buttons.isEmpty { Color.clear.frame(height: Self.buttonHeight + 3) }
       }
     }
     .padding(.horizontal, 8)
     .padding(.vertical, 6)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var buttons: [PanelButton] { row.buttons(at: now) }
+
+  private var answers: some View {
+    HStack(spacing: 8) {
+      ForEach(Array(buttons.enumerated()), id: \.element.id) { place, button in
+        Button {
+          // The next question moves under the pointer: a double click answers only one.
+          if button.isAnswer, Self.isRepeatedClick { return }
+          press(button)
+        } label: {
+          HStack(spacing: 6) {
+            Text(verbatim: button.label)
+              .lineLimit(1)
+            if numbered {
+              Text(verbatim: "\(place + 1)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+          }
+          .padding(.horizontal, 12)
+          .frame(height: Self.buttonHeight)
+        }
+        .buttonStyle(MenuAnswerStyle())
+        .help(button.label)
+        .accessibilityLabel("\(button.label): \(row.title)")
+      }
+    }
+    .padding(.leading, Self.textInset)
+    .padding(.trailing, 8)
+    .padding(.bottom, 6)
+  }
+
+  private static var isRepeatedClick: Bool {
+    guard let event = NSApp.currentEvent, event.type == .leftMouseUp else { return false }
+    return event.clickCount > 1
   }
 
   @ViewBuilder private var mark: some View {

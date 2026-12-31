@@ -38,6 +38,16 @@ struct PanelKeysTests {
     }
   }
 
+  @Test func oneAnswersTheChosenQuestionAndTakesItOffTheList() async throws {
+    try await PanelHost.run(.question) { panel in
+      let question = try #require(panel.rows.first)
+      try #require(question.buttons(at: Date()).map(\.label) == ["Yes", "No"])
+      try panel.press(.down, .one)
+      try await panel.wait { !panel.rows.contains { $0.id == question.id } }
+      #expect(panel.world.windows.request == nil)
+    }
+  }
+
   @Test func theArrowsAndReturnTakeAPauseOption() async throws {
     try await PanelHost.run(.open) { panel in
       try panel.press(.pause, .down, .enter)

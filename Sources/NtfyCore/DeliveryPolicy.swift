@@ -62,13 +62,20 @@ public enum DeliveryPolicy {
       result.append(
         NotificationButton(id: "acknowledge", title: "Acknowledge", action: .acknowledge))
     }
-    var usedIDs: Set<String> = Set(result.map(\.id))
-    for (index, action) in message.actions.enumerated() where result.count < maxButtons {
-      guard let button = button(for: action, at: index, config: config, usedIDs: &usedIDs)
-      else { continue }
-      result.append(button)
-    }
+    let sent = senderButtons(of: message, config: config, taken: Set(result.map(\.id)))
+    result += sent.prefix(maxButtons - result.count)
     return result
+  }
+
+  /// The buttons of the sender's actions that a Mac can show, in order and uncapped: what a banner
+  /// and a row of the menu bar panel pick from.
+  public static func senderButtons(
+    of message: NtfyMessage, config: Config, taken: Set<String> = []
+  ) -> [NotificationButton] {
+    var usedIDs = taken
+    return message.actions.enumerated().compactMap { index, action in
+      button(for: action, at: index, config: config, usedIDs: &usedIDs)
+    }
   }
 
   private static func button(
