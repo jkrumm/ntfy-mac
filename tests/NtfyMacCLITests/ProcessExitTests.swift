@@ -13,6 +13,7 @@ import Testing
     (.permissionDenied, .appUnavailable),
     (.invalidResponse("x"), .runtime),
     (.storage("x"), .runtime),
+    (.noTopics, .runtime),
     (.rateLimited(retryAfter: 5), .runtime),
     (.redirected, .runtime),
     (.insecureServer, .runtime),

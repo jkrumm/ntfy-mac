@@ -91,7 +91,8 @@ public actor ReceiveAlarm {
 
   private static func reception(_ status: ConnectionStatus) -> Reception {
     switch status {
-    case .connected: .receiving
+    // Nothing is expected without a topic.
+    case .connected, .noTopics: .receiving
     case .halted(let error): .broken(reason: ConnectionSummary.reason(for: error))
     case .stopped, .connecting, .backingOff, .offline, .paused: .undecided
     }

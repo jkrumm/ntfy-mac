@@ -11,6 +11,8 @@ public enum NtfyError: Error, Sendable, Hashable {
   case redirected
   /// A token would travel over plain http to a non-loopback host.
   case insecureServer
+  /// There is nothing to subscribe to: no topic on the account and none added here.
+  case noTopics
   /// A topic name the server would not accept.
   case invalidTopic(String)
   /// The menu bar app is not running or not reachable over its socket.

@@ -34,7 +34,9 @@ enum ProcessExit: Int32, CaseIterable {
     case .serverUnreachable: self = .serverUnreachable
     case .appUnavailable, .appTimedOut, .permissionDenied: self = .appUnavailable
     case .invalidTopic: self = .usage
-    case .rateLimited, .redirected, .insecureServer, .invalidResponse, .storage: self = .runtime
+    case .rateLimited, .redirected, .insecureServer, .invalidResponse, .storage,
+      .noTopics:
+      self = .runtime
     }
   }
 }

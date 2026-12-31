@@ -82,6 +82,34 @@ import Testing
     #expect(await rig.current.allowInsecure)
   }
 
+  @Test func aPublicSaveOverATokenAsksFirst() async {
+    let rig = SettingsRig(token: "tk_old", testResult: .ok(topics: ["builds"]))
+    rig.model.signIn = .publicTopics
+    rig.model.publicTopicText = "builds"
+    await rig.model.testAndSave()
+    #expect(rig.model.confirmsTokenRemoval)
+    #expect(rig.model.serverTest == .idle)
+    #expect(await rig.secrets.token() == "tk_old")
+
+    await rig.model.confirmTokenRemoval()
+    #expect(rig.model.serverTest == .savedPublic(topics: ["builds"]))
+    #expect(await rig.secrets.token() == nil)
+    #expect(!rig.model.hasStoredToken)
+    #expect(rig.model.publicTopicText.isEmpty)
+    #expect(await rig.current.url == "https://ntfy.sh")
+  }
+
+  @Test func theSignInFollowsTheSavedOne() async {
+    let rig = SettingsRig()
+    await rig.edit {
+      $0.url = "https://public.example.com"
+      $0.anonymous = true
+    }
+    await rig.model.reload()
+    #expect(rig.model.signIn == .publicTopics)
+    #expect(rig.model.publicURLText == "https://public.example.com")
+  }
+
   @Test func theLegacyPlaintextTokenIsScrubbedOnSave() async {
     let rig = SettingsRig()
     await rig.replace(Config(url: "https://old", token: "tk_legacy"))

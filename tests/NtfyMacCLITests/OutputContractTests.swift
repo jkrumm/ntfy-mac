@@ -102,7 +102,7 @@ import Testing
     (.permissionDenied, "permission-denied"), (.insecureServer, "insecure-server"),
     (.rateLimited(retryAfter: nil), "rate-limited"), (.invalidTopic("x"), "invalid-topic"),
     (.storage("x"), "storage"), (.redirected, "redirected"),
-    (.invalidResponse("x"), "invalid-response"),
+    (.invalidResponse("x"), "invalid-response"), (.noTopics, "no-topics"),
   ])
   func errorCodesAreStableKebabCase(error: NtfyError, code: String) {
     #expect(error.code == code)

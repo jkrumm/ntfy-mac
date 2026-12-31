@@ -13,6 +13,8 @@ import Testing
       ConnectionSummary(.backingOff(until: until, attempt: 2))
         == .retrying(until: until, attempt: 2)
     )
+    #expect(ConnectionSummary(.noTopics(until: until)) == .noTopics)
+    #expect(ConnectionSummary(.noTopics(until: until)).title == "Add a topic in Settings")
     #expect(ConnectionSummary(.offline) == .offline)
     #expect(ConnectionSummary(.paused) == .sleeping)
     #expect(
@@ -21,7 +23,9 @@ import Testing
   }
 
   @Test func onlyUserFixableStatesSendTheUserToSettings() {
-    let needing: [ConnectionSummary] = [.notConfigured, .needsAttention(reason: "x")]
+    let needing: [ConnectionSummary] = [
+      .notConfigured, .needsAttention(reason: "x"), .noTopics,
+    ]
     let others: [ConnectionSummary] = [
       .connecting, .connected, .retrying(until: .now, attempt: 1), .offline, .sleeping,
       .historyUnavailable(reason: "x"),

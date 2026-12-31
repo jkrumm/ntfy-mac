@@ -298,6 +298,7 @@ enum ErrorCatalog {
       code: "permission-denied", exitCode: 4,
       meaning: "Notifications are not allowed, or the Keychain refused access."),
     Entry(code: "invalid-response", exitCode: 1, meaning: "An answer that could not be read."),
+    Entry(code: "no-topics", exitCode: 1, meaning: "There is no topic to subscribe to."),
     Entry(
       code: "app-outdated", exitCode: 1,
       meaning: "The running app is older than the CLI and does not know the command."),

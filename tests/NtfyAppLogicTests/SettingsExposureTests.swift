@@ -38,6 +38,13 @@ private enum Exposure {
         $0.tokenText = "tk_new"
         await $0.testAndSave()
       }, verify: { $0.token == nil }),
+    .anonymous: Change(
+      apply: {
+        $0.signIn = .publicTopics
+        $0.publicURLText = "https://old.example.com"
+        await $0.testAndSave()
+        await $0.confirmTokenRemoval()
+      }, verify: { $0.anonymous }),
     .allowInsecure: Change(
       apply: { await $0.setAllowInsecure(true) }, verify: { $0.allowInsecure }),
     .topicSubscribe: Change(
@@ -134,9 +141,6 @@ private enum Exposure {
     .soundList, .soundPreview, .notificationPermission,
   ]
 
-  /// Settable, but the window has no control yet: only `setup --anonymous` writes it.
-  private static let onlyInTheCLI: Set<SettingID> = [.anonymous]
-
   /// Set from the menu bar panel's pause options, not in the window.
   private static let shownInTheMenuBar: Set<SettingID> = [.presenting]
 
@@ -162,8 +166,7 @@ private enum Exposure {
     let exposed = SettingsRig().model.exposedSettings
     #expect(Set(exposed).count == exposed.count, "a setting appears in two sections")
     let expected = Set(SettingsCatalog.entries.map(\.id))
-      .subtracting(Self.shownDifferently).subtracting(Self.onlyInTheCLI)
-      .subtracting(Self.shownInTheMenuBar)
+      .subtracting(Self.shownDifferently).subtracting(Self.shownInTheMenuBar)
     #expect(Set(exposed) == expected)
     for id in Self.shownDifferently {
       #expect(

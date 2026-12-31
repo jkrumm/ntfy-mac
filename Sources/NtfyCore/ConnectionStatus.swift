@@ -8,6 +8,8 @@ public enum ConnectionStatus: Sendable, Hashable {
   case connected
   /// Waiting to retry; `attempt` counts consecutive failures (0 after a clean close).
   case backingOff(until: Date, attempt: Int)
+  /// Nothing to subscribe to yet; the topics are asked for again at `until`.
+  case noTopics(until: Date)
   /// No network path; nothing is attempted until it returns.
   case offline
   /// The Mac is going to sleep; nothing runs until it wakes.
@@ -24,6 +26,7 @@ extension ConnectionStatus {
     case .connecting: "connecting"
     case .connected: "connected"
     case .backingOff: "backingOff"
+    case .noTopics: "noTopics"
     case .offline: "offline"
     case .paused: "paused"
     case .halted: "halted"

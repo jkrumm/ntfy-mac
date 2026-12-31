@@ -19,6 +19,7 @@ extension AppModel {
     if let glance, !glance.open.isEmpty { return glance.verdict }
     if receptionProblem != nil { return "Not receiving" }
     if connection == .notConfigured, glance?.newCount ?? 0 == 0 { return "No server yet" }
+    if connection == .noTopics, glance?.newCount ?? 0 == 0 { return "No topics yet" }
     return glance?.verdict ?? "ntfy-mac"
   }
 
@@ -28,6 +29,7 @@ extension AppModel {
     switch connection {
     case .notConfigured: return "Scripts on this Mac can already notify you"
     case .needsAttention, .historyUnavailable: return "Not connected"
+    case .noTopics: return connection.title
     case .connecting, .connected, .retrying, .offline, .sleeping: break
     }
     guard let last = recent.first?.time else { return connection.title }
@@ -60,7 +62,7 @@ extension AppModel {
     case .historyUnavailable(let why): (reason, remedy) = (why, nil)
     case .offline: reason = "No network"
     case .connecting, .retrying: reason = "The server does not answer"
-    case .connected, .notConfigured, .sleeping: return nil
+    case .connected, .notConfigured, .sleeping, .noTopics: return nil
     }
     let since = PanelText.clock(lostAt, now: clock.now(), calendar: calendar)
     return ReceptionProblem(text: "Not receiving since \(since). \(reason).", remedy: remedy)

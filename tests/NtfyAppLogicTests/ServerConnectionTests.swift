@@ -41,6 +41,17 @@ private struct FailingSecretStore: SecretStore {
   func deleteToken() async -> Bool { false }
 }
 
+/// Gives the token up and takes none back.
+private actor OneWaySecretStore: SecretStore {
+  private var stored: String? = "tk_old"
+  func token() async -> String? { stored }
+  func setToken(_ token: String) async throws(NtfyError) { throw .permissionDenied }
+  func deleteToken() async -> Bool {
+    stored = nil
+    return true
+  }
+}
+
 @Suite struct ServerConnectionTests {
   private let old = Config(url: "https://old.example.com")
 
@@ -104,6 +115,99 @@ private struct FailingSecretStore: SecretStore {
       return
     }
     #expect(reason.contains("previous settings could not be restored"))
+  }
+
+  @Test func aPublicTopicNeedsNoToken() async {
+    let config = InMemoryConfigStore(Config())
+    let tester = ScriptedServerTester(.ok(topics: ["builds"]))
+    let outcome = await ServerConnection(
+      config: config, secrets: InMemorySecretStore(), tester: tester
+    ).testAndSavePublic(urlText: "ntfy.sh", topicText: " builds ", removeToken: false)
+    #expect(outcome == .finished(.ok(topics: ["builds"])))
+    #expect(
+      await config.load()
+        == Config(url: "https://ntfy.sh", extraTopics: ["builds"], anonymous: true))
+    #expect(await tester.publicCalls == [.init(url: "https://ntfy.sh", topics: ["builds"])])
+    #expect(await tester.calls.isEmpty)
+  }
+
+  @Test(arguments: [("tk_old", nil), (nil, "tk_file")] as [(String?, String?)])
+  func aStoredTokenStaysWithoutTheYes(keychain: String?, file: String?) async {
+    let before = Config(url: "https://old.example.com", token: file)
+    let config = InMemoryConfigStore(before)
+    let secrets = InMemorySecretStore(token: keychain)
+    let tester = ScriptedServerTester(.ok(topics: ["builds"]))
+    let outcome = await ServerConnection(config: config, secrets: secrets, tester: tester)
+      .testAndSavePublic(urlText: "ntfy.sh", topicText: "builds", removeToken: false)
+    #expect(outcome == .needsTokenRemoval)
+    #expect(await secrets.token() == keychain)
+    #expect(await config.load() == before)
+    #expect(await tester.publicCalls.isEmpty)
+    #expect(await tester.calls.isEmpty)
+  }
+
+  @Test func theYesRemovesTheTokenOnceThePublicTestPassed() async {
+    let config = InMemoryConfigStore(old)
+    let secrets = InMemorySecretStore(token: "tk_old")
+    let outcome = await connection(config: config, secrets: secrets)
+      .testAndSavePublic(urlText: "ntfy.sh", topicText: "builds", removeToken: true)
+    #expect(outcome == .finished(.ok(topics: [])))
+    #expect(await secrets.token() == nil)
+    #expect(await config.load().anonymous)
+  }
+
+  @Test func aFailingPublicTestKeepsTheToken() async {
+    let config = InMemoryConfigStore(old)
+    let secrets = InMemorySecretStore(token: "tk_old")
+    let tester = ScriptedServerTester(.needsSignIn(topic: "builds"))
+    let outcome = await ServerConnection(config: config, secrets: secrets, tester: tester)
+      .testAndSavePublic(urlText: "ntfy.sh", topicText: "builds", removeToken: true)
+    #expect(outcome == .finished(.needsSignIn(topic: "builds")))
+    #expect(await secrets.token() == "tk_old")
+    #expect(await config.load() == old)
+  }
+
+  @Test func aFailingPublicWritePutsTheTokenBack() async {
+    let config = FlakyConfigStore(old, updatesBeforeFailure: 0)
+    let secrets = InMemorySecretStore(token: "tk_old")
+    let outcome = await connection(config: config, secrets: secrets)
+      .testAndSavePublic(urlText: "ntfy.sh", topicText: "builds", removeToken: true)
+    guard case .finished(.invalid(let reason)) = outcome else {
+      Issue.record("expected invalid, got \(outcome)")
+      return
+    }
+    #expect(reason.contains("saving failed"))
+    #expect(!reason.contains("could not be put back"))
+    #expect(await secrets.token() == "tk_old")
+    #expect(await config.load() == old)
+  }
+
+  @Test func aTokenThatCannotBePutBackIsReported() async {
+    let config = FlakyConfigStore(old, updatesBeforeFailure: 0)
+    let outcome = await connection(config: config, secrets: OneWaySecretStore())
+      .testAndSavePublic(urlText: "ntfy.sh", topicText: "builds", removeToken: true)
+    guard case .finished(.invalid(let reason)) = outcome else {
+      Issue.record("expected invalid, got \(outcome)")
+      return
+    }
+    #expect(reason.contains("could not be put back"))
+  }
+
+  @Test func theEnvironmentTokenRulesPublicTopicsOut() async {
+    let config = InMemoryConfigStore(old)
+    let tester = ScriptedServerTester(.ok(topics: []))
+    var connection = ServerConnection(
+      config: config, secrets: InMemorySecretStore(), tester: tester)
+    connection.environment = ConfigEnvironment(token: "tk_env")
+    let outcome = await connection.testAndSavePublic(
+      urlText: "ntfy.sh", topicText: "builds", removeToken: true)
+    guard case .finished(.invalid(let reason)) = outcome else {
+      Issue.record("expected invalid, got \(outcome)")
+      return
+    }
+    #expect(reason.contains("NTFY_TOKEN"))
+    #expect(await tester.publicCalls.isEmpty)
+    #expect(await config.load() == old)
   }
 
   @Test func anEmptyTokenFieldReusesTheStoredToken() async {

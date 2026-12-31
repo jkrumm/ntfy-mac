@@ -29,6 +29,8 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
   case away
   /// No server yet.
   case setup
+  /// A server, but no topic to read.
+  case noTopics
   /// Ten topics: a flood, a burst, an open outage and a question.
   case busy
 }
@@ -75,13 +77,15 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
     case onboarding(OnboardingModel.Step)
     /// The Topics section with ten topics.
     case settingsTenTopics
+    /// The Server section for public topics, without an account.
+    case settingsPublicTopics
 
     /// The window this shows; nil for the popover.
     public var window: AppWindow? {
       switch self {
       case .popover: nil
       case .history: .history
-      case .settings, .settingsTenTopics: .settings
+      case .settings, .settingsTenTopics, .settingsPublicTopics: .settings
       case .onboarding: .onboarding
       }
     }
@@ -91,7 +95,7 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
       switch self {
       case .popover: "popover"
       case .history: "history"
-      case .settings, .settingsTenTopics: "settings"
+      case .settings, .settingsTenTopics, .settingsPublicTopics: "settings"
       case .onboarding: "onboarding"
       }
     }
@@ -104,6 +108,7 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
       case .settings(let section): section.rawValue
       case .onboarding(let step): String(describing: step)
       case .settingsTenTopics: "tenTopics"
+      case .settingsPublicTopics: "publicTopics"
       }
     }
   }
@@ -167,9 +172,10 @@ public enum SnapshotPlan {
     } + defaultOnly.map { SnapshotSpec(.history($0), size: window.defaultSize) }
   }()
 
-  /// Every section, and Topics with ten topics, at the default and the minimum size.
+  /// Every section, and the two extra states, at the default and the minimum size.
   private static let settings =
-    (SettingsSection.allCases.map(SnapshotSpec.Target.settings) + [.settingsTenTopics])
+    (SettingsSection.allCases.map(SnapshotSpec.Target.settings)
+    + [.settingsTenTopics, .settingsPublicTopics])
     .flatMap { target in
       [AppWindow.settings.defaultSize, AppWindow.settings.minimumSize].map {
         SnapshotSpec(target, size: $0)

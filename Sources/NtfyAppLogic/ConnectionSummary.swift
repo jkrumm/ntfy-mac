@@ -12,6 +12,8 @@ public enum ConnectionSummary: Sendable, Hashable {
   case connected
   /// Waiting to retry after a failure; `attempt` counts consecutive failures.
   case retrying(until: Date, attempt: Int)
+  /// The server is set up, but there is no topic to read.
+  case noTopics
   /// No network path.
   case offline
   /// The Mac is going to sleep.
@@ -26,6 +28,7 @@ public enum ConnectionSummary: Sendable, Hashable {
     case .stopped, .connecting: self = .connecting
     case .connected: self = .connected
     case .backingOff(let until, let attempt): self = .retrying(until: until, attempt: attempt)
+    case .noTopics: self = .noTopics
     case .offline: self = .offline
     case .paused: self = .sleeping
     case .halted(let error): self = .needsAttention(reason: Self.reason(for: error))
@@ -44,6 +47,7 @@ public enum ConnectionSummary: Sendable, Hashable {
     case .connected: "Connected"
     case .retrying: "Reconnecting"
     case .offline: "Offline"
+    case .noTopics: "Add a topic in Settings"
     case .sleeping: "Sleeping"
     case .needsAttention(let reason): reason
     case .historyUnavailable: "Not receiving: the history cannot be opened"
@@ -53,7 +57,7 @@ public enum ConnectionSummary: Sendable, Hashable {
   /// The state calls for a visit to Settings.
   public var needsSettings: Bool {
     switch self {
-    case .notConfigured, .needsAttention: true
+    case .notConfigured, .needsAttention, .noTopics: true
     case .connecting, .connected, .retrying, .offline, .sleeping, .historyUnavailable: false
     }
   }
@@ -62,7 +66,7 @@ public enum ConnectionSummary: Sendable, Hashable {
   public var isAlarming: Bool {
     switch self {
     case .needsAttention, .historyUnavailable: true
-    case .notConfigured, .connecting, .connected, .retrying, .offline, .sleeping: false
+    case .notConfigured, .connecting, .connected, .retrying, .offline, .sleeping, .noTopics: false
     }
   }
 
@@ -70,7 +74,8 @@ public enum ConnectionSummary: Sendable, Hashable {
   public var canReconnect: Bool {
     switch self {
     case .retrying, .offline: true
-    case .notConfigured, .connecting, .connected, .sleeping, .needsAttention, .historyUnavailable:
+    case .notConfigured, .connecting, .connected, .sleeping, .needsAttention, .historyUnavailable,
+      .noTopics:
       false
     }
   }
@@ -89,6 +94,7 @@ public enum ConnectionSummary: Sendable, Hashable {
     case .insecureServer: "A token needs an https server"
     case .invalidTopic: "A topic name is not accepted by the server"
     case .permissionDenied: "Permission denied"
+    case .noTopics: "Add a topic in Settings"
     case .serverUnreachable, .rateLimited, .appUnavailable, .appTimedOut, .invalidResponse,
       .storage:
       "The connection stopped"
