@@ -55,12 +55,16 @@ import Testing
   @Test func aFetchedFileCarriesTheQuarantineMark() async throws {
     let base = StubURLProtocol.register(file())
     let fetched = try await fetcher(server: base).fetch(attachment(base.appending(path: "f")))
-    let values = try fetched.resourceValues(forKeys: [.quarantinePropertiesKey])
-    let properties = try #require(values.quarantineProperties)
-    #expect(
-      properties[kLSQuarantineTypeKey as String] as? String
-        == kLSQuarantineTypeWebDownload as String)
-    #expect(properties[kLSQuarantineAgentNameKey as String] as? String == "ntfy-mac")
+    // A factory native step has no quarantine database (it lives in the user's home), so type and
+    // agent name cannot be read back there. CI and a local run check them.
+    if ProcessInfo.processInfo.environment["FACTORY_SOCKET_DIR"] == nil {
+      let values = try fetched.resourceValues(forKeys: [.quarantinePropertiesKey])
+      let properties = try #require(values.quarantineProperties)
+      #expect(
+        properties[kLSQuarantineTypeKey as String] as? String
+          == kLSQuarantineTypeWebDownload as String)
+      #expect(properties[kLSQuarantineAgentNameKey as String] as? String == "ntfy-mac")
+    }
     #expect(getxattr(fetched.path, "com.apple.quarantine", nil, 0, 0, 0) > 0)
   }
 

@@ -99,28 +99,37 @@ lint-sh:
 analyze:
 	"$$($(TOOLS) periphery)" scan
 
+# A factory native step (project.yaml `native: true`; only there is FACTORY_SOCKET_DIR set) runs on the MacBook in a
+# sandbox, with the command line tools and no Xcode. SwiftPM's own sandbox cannot nest in it, the build goes to the step
+# host's per-project cache (the tree is a fresh copy each run), and without the plugin path the command line tools drop
+# the TestingMacros plugin at random.
+ifdef FACTORY_SOCKET_DIR
+SWIFT_STEP_FLAGS := --disable-sandbox --scratch-path "$(XDG_CACHE_HOME)/build" \
+	-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
+endif
+
 # SwiftPM compiles with one swift-frontend per core. Uncapped on the mini's 12 cores that peaked at 4.2 GiB (the fast step's
 # budget is 2 GiB); 4 jobs peak near 1.9 GiB for about 13 s more on a cold tree. Override with SWIFT_JOBS=n.
 SWIFT_JOBS ?= 4
 
 build:
-	swift build -j $(SWIFT_JOBS)
+	swift build -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS)
 
 # Everything `test` compiles, without running it: the step CI may retry cold (scripts/ci-cold-retry.sh).
 build-tests:
-	swift build -j $(SWIFT_JOBS) --build-tests
+	swift build -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) --build-tests
 
 # test-watch.sh prints the thread stacks of a test run that stands still. FILTER=<regex> runs part of the suite under the
 # same job cap. The factory sets FACTORY_JUNIT_DIR to read the name of a failed test from the XML written there.
 test:
-	scripts/test-watch.sh swift test -j $(SWIFT_JOBS) $(if $(FILTER),--filter '$(FILTER)') \
+	scripts/test-watch.sh swift test -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) $(if $(FILTER),--filter '$(FILTER)') \
 		$${FACTORY_JUNIT_DIR:+--parallel --xunit-output "$$FACTORY_JUNIT_DIR/test.xml"}
 
 # Regenerates docs/cli.md, docs/settings.md and llms.txt from the debug CLI's `schema --json`. Offline: temp config and
 # data dirs, no app, no Keychain. `docs-check` writes to a temp dir and fails when the checked-in files differ.
 DOCS_GEN := scripts/generate-cli-docs.swift
 DOCS_SCHEMA = NTFY_MAC_CONFIG_DIR="$$tmp/config" NTFY_MAC_DATA_DIR="$$tmp/data" \
-	"$$(swift build --show-bin-path)/ntfy-mac" schema --json > "$$tmp/schema.json"
+	"$$(swift build $(SWIFT_STEP_FLAGS) --show-bin-path)/ntfy-mac" schema --json > "$$tmp/schema.json"
 
 docs: build
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(DOCS_SCHEMA) && \

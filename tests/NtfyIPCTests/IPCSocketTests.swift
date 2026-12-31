@@ -5,10 +5,11 @@ import Testing
 
 @testable import NtfyIPC
 
-/// A short-lived directory under /tmp: a socket path must fit 103 bytes, which the system temp
-/// dir plus a UUID does not. Tests never touch the real application support directory.
+/// A short-lived directory under `socketRoot`. Tests never touch the real application support
+/// directory.
 private struct SocketDirectory: ~Copyable {
-  let url = URL(fileURLWithPath: "/tmp/ntfyipc-\(UUID().uuidString.prefix(8))", isDirectory: true)
+  let url = URL(
+    fileURLWithPath: "\(socketRoot)/ntfyipc-\(UUID().uuidString.prefix(8))", isDirectory: true)
   var socket: URL { url.appending(path: "app.sock", directoryHint: .notDirectory) }
 
   deinit { try? FileManager.default.removeItem(at: url) }

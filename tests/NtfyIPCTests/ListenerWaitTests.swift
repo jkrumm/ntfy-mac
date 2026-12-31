@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import NtfyTesting
 import Synchronization
 import Testing
 
@@ -51,9 +52,9 @@ private final class Flag: Sendable {
     }
   }
 
-  /// Under /tmp, because a socket path must fit 103 bytes.
+  /// Under `socketRoot`, because a socket path must fit 103 bytes.
   private func temporaryDirectory() -> URL {
-    URL(fileURLWithPath: "/tmp/ntfyipc-\(UUID().uuidString.prefix(8))", isDirectory: true)
+    URL(fileURLWithPath: "\(socketRoot)/ntfyipc-\(UUID().uuidString.prefix(8))", isDirectory: true)
   }
 
   private func listeningSocket(_ path: URL) throws -> Int32 {
