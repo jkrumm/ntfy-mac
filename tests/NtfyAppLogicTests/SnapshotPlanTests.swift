@@ -56,6 +56,22 @@ import Testing
     }
   }
 
+  @Test func theSharesOfAllProcessesAreThePlanWithNothingTwice() throws {
+    for count in [1, 6, specs.count + 1] {
+      let shared = try (1...count).flatMap {
+        try #require(SnapshotShard("\($0)/\(count)")).share(of: specs)
+      }
+      #expect(shared.count == specs.count, "\(count)")
+      #expect(Set(shared) == Set(specs), "\(count)")
+    }
+  }
+
+  @Test func aShardOutsideItsCountIsRefused() {
+    for text in ["", "0/4", "5/4", "1/0", "1", "1/4/2", "a/b"] {
+      #expect(SnapshotShard(text) == nil, "\(text)")
+    }
+  }
+
   @Test func otherFilesAreNotImageNames() {
     for name in ["history-dark.png", "menu-bar-light.png", "notes.md", "a-b-light-1x1.png.bak"] {
       #expect(!SnapshotSpec.isImageName(name), "\(name)")

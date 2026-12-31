@@ -5,13 +5,16 @@
   import SwiftUI
 
   /// The entry point of the snapshot build: `NtfyMac --ui-snapshot <outdir>` draws every image of
-  /// `SnapshotPlan` in both appearances and exits 0, or non-zero when one could not be drawn.
-  /// Without the flag it starts the app as usual.
+  /// `SnapshotPlan` in both appearances and exits 0, or non-zero when one could not be drawn. With
+  /// `SNAP_SHARD=n/count` it draws that share only, and `--ui-snapshot-clean <outdir>` removes the
+  /// earlier images once for all shares (`scripts/snapshots.sh`). Without a flag it starts the app
+  /// as usual.
   @main
   enum SnapshotEntry {
     static func main() {
       let arguments = CommandLine.arguments
-      guard let flag = arguments.firstIndex(of: "--ui-snapshot") else {
+      let clean = arguments.firstIndex(of: "--ui-snapshot-clean")
+      guard let flag = clean ?? arguments.firstIndex(of: "--ui-snapshot") else {
         NtfyMacApp.main()
         return
       }
@@ -19,6 +22,17 @@
       let output = URL(
         fileURLWithPath: next < arguments.endIndex ? arguments[next] : ".build/snapshots",
         isDirectory: true)
+      // A share's log goes to a file: what was drawn must be in it even when the process dies.
+      setlinebuf(stdout)
+      if clean != nil {
+        do {
+          try SnapshotRunner(output: output).clean()
+          exit(0)
+        } catch {
+          print("cannot prepare the output directory: \(error)")
+          exit(1)
+        }
+      }
       MainActor.assumeIsolated {
         let application = NSApplication.shared
         application.setActivationPolicy(.accessory)
@@ -52,16 +66,39 @@
       return all.filter { only.isEmpty || $0.spec.id.contains(only) }
     }
 
+    /// The share of the plan this process draws (`SNAP_SHARD`); empty for all of it.
+    private static var shard: String { ProcessInfo.processInfo.environment["SNAP_SHARD"] ?? "" }
+
+    /// Creates the output folder and removes the earlier images. The folder may hold other files
+    /// (SNAP_DIR=docs/images): only images go, and a `SNAP_ONLY` run keeps those too. A release run
+    /// removes nothing.
+    nonisolated func clean() throws {
+      let fileManager = FileManager.default
+      try fileManager.createDirectory(at: output, withIntermediateDirectories: true)
+      guard (ProcessInfo.processInfo.environment["SNAP_ONLY"] ?? "").isEmpty,
+        ProcessInfo.processInfo.environment["SNAP_SET"] != "release"
+      else { return }
+      for name in try fileManager.contentsOfDirectory(atPath: output.path)
+      where SnapshotSpec.isImageName(name) {
+        try fileManager.removeItem(at: output.appending(path: name))
+      }
+    }
+
     /// Draws everything; returns how many images failed.
     func run() async -> Int {
       let fileManager = FileManager.default
       let root = fileManager.temporaryDirectory.appending(
         path: "ntfy-mac-snapshots-\(UUID().uuidString)", directoryHint: .isDirectory)
+      var entries = Self.entries
+      if !Self.shard.isEmpty {
+        guard let shard = SnapshotShard(Self.shard) else {
+          print("SNAP_SHARD must be n/count, not \(Self.shard)")
+          return 1
+        }
+        entries = shard.share(of: entries)
+      }
       do {
-        try fileManager.createDirectory(at: output, withIntermediateDirectories: true)
-        // The folder may hold other files (SNAP_DIR=docs/images): only earlier images go, and a
-        // SNAP_ONLY run keeps those too. A release run removes nothing.
-        if Self.only.isEmpty && !Self.isReleaseSet { try removeImages() }
+        if Self.shard.isEmpty { try clean() }
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
       } catch {
         print("cannot prepare the output directory: \(error)")
@@ -70,7 +107,7 @@
       defer { try? fileManager.removeItem(at: root) }
       var failures = 0
       var written = 0
-      for entry in Self.entries {
+      for entry in entries {
         do {
           written += try await draw(entry.spec, shot: entry.shot, root: root)
         } catch {
@@ -80,14 +117,6 @@
       }
       print("wrote \(written) images to \(output.path)")
       return failures
-    }
-
-    private func removeImages() throws {
-      let fileManager = FileManager.default
-      for name in try fileManager.contentsOfDirectory(atPath: output.path)
-      where SnapshotSpec.isImageName(name) {
-        try fileManager.removeItem(at: output.appending(path: name))
-      }
     }
 
     /// One world and one window per appearance: a window that switches appearance keeps parts of
@@ -105,6 +134,8 @@
           await SnapshotViews.prepare(spec.target, world: world)
         }
         await renderer.settle(700)
+        renderer.revealSelection()
+        await renderer.settle(100)
         defer { renderer.close() }
         guard let image = renderer.png() else {
           await world.stop()

@@ -5,7 +5,7 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build view-tests package installer-check docs docs-check install-macbook
+.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test release-notes-test release-due-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -170,9 +170,11 @@ snapshots-build: apple-guard
 		$(APPLE_SLOT) --name ntfy-mac-snapshots-apple scripts/build-app.sh .build/xcode-snap
 	scripts/sign.sh $(SNAP_APP)
 
-snapshots: snapshots-build
-	home=$$(mktemp -d) && trap 'rm -r "$$home"' EXIT && \
-		HOME="$$home" CFFIXED_USER_HOME="$$home" $(SNAP_APP)/Contents/MacOS/NtfyMacSnapshots --ui-snapshot "$(SNAP_DIR)"
+snapshots: snapshots-build snapshots-draw
+
+# Draws with the snapshot app already built (CI builds it in a step of its own); SNAP_JOBS=n sets the processes.
+snapshots-draw:
+	scripts/snapshots.sh $(SNAP_APP)/Contents/MacOS/NtfyMacSnapshots "$(SNAP_DIR)"
 
 # Tests of the views (App/Tests): the menu bar panel in an offscreen window, walked as VoiceOver sees it and driven with
 # key events. No host app, and the snapshot fixtures instead of real config, Keychain or network. It shares the snapshot

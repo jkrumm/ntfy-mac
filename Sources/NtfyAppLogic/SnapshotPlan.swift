@@ -177,6 +177,27 @@ public struct ReleaseShot: Sendable {
   }
 }
 
+/// The part of the plan one of several drawing processes takes (`SNAP_SHARD=2/6`).
+public struct SnapshotShard: Sendable, Hashable {
+  public let number: Int
+  public let count: Int
+
+  /// Nil unless the text is `n/count` with 1 <= n <= count.
+  public init?(_ text: String) {
+    let parts = text.split(separator: "/", omittingEmptySubsequences: false).map { Int($0) }
+    guard parts.count == 2, let number = parts[0], let count = parts[1], number >= 1,
+      number <= count
+    else { return nil }
+    self.number = number
+    self.count = count
+  }
+
+  /// Every `count`th entry, so the slow windows are spread over the processes.
+  public func share<Element>(of entries: [Element]) -> [Element] {
+    entries.enumerated().filter { $0.offset % count == number - 1 }.map(\.element)
+  }
+}
+
 /// Every image of the UI snapshot set. Adding a surface or a state is one line here.
 public enum SnapshotPlan {
   public static let popoverWidth = 360
