@@ -9,8 +9,8 @@ import Testing
   private static let config = Config(
     dismiss: [1: 0, 2: 0, 3: 0, 4: 0, 5: 0], reAlertIntervalSeconds: 60, reAlertMaxRepeats: 3)
 
-  /// The reminder poll and the re-alert timer.
-  private static let sleepers = 2
+  /// The re-alert timer.
+  private static let sleepers = 1
 
   private let events = ManualSystemEvents()
 
@@ -157,11 +157,11 @@ private let hour: TimeInterval = 3600
     await rig.settle()
   }
 
-  /// Posts and waits for the auto-dismiss timer beside the reminder poll.
+  /// Posts and waits for the auto-dismiss timer.
   private func post(_ id: String, priority: Int = 3, _ rig: DeliveryRig) async throws {
     try await rig.receive(id, priority: priority)
     #expect(await rig.waitForPosts(1))
-    #expect(await rig.waitForSleepers(2))
+    #expect(await rig.waitForSleepers(1))
     await rig.settle()
   }
 
@@ -171,7 +171,7 @@ private let hour: TimeInterval = 3600
 
   private func expectGoneEightSecondsAfterWake(_ rig: DeliveryRig) async {
     await send(.screensDidWake, rig)
-    #expect(await rig.waitForSleepers(2))
+    #expect(await rig.waitForSleepers(1))
     await rig.advance(7)
     #expect(await shown(rig) == 1)
     await rig.advance(1)
@@ -231,7 +231,7 @@ private let hour: TimeInterval = 3600
     await rig.config.save(Config())
     await rig.service.start()
     await rig.service.reconcile()
-    #expect(await rig.waitForSleepers(2))
+    #expect(await rig.waitForSleepers(1))
     await rig.settle()
     await send(.screensDidSleep, rig)
     await rig.advance(hour)
@@ -290,7 +290,7 @@ private let hour: TimeInterval = 3600
     await rig.service.announceMissed([urgent] + others)
     #expect(await rig.waitForPosts(1))
     // The pacing sleep and the urgent message's re-alert timer.
-    #expect(await rig.waitForSleepers(2))
+    #expect(await rig.waitForSleepers(1))
     await rig.advance(1.5)
     #expect(await rig.eventually { await rig.poster.summaries.count == 1 })
     #expect(await rig.poster.summaries == [.init(count: 2, oldestTopic: "t")])

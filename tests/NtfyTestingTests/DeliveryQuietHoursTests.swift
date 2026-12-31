@@ -163,14 +163,14 @@ import Testing
     await rig.service.shutdown()
   }
 
-  @Test func disablingTheWindowReleasesAtTheNextReminderPoll() async throws {
+  @Test func disablingTheWindowReleasesAtTheRecheck() async throws {
     let rig = rig(digest: false)
     try await rig.receive("a")
     await rig.settle()
     await rig.service.start()
-    #expect(await rig.waitForSleepers(2))
+    #expect(await rig.waitForSleepers(1))
     await rig.config.update { $0.quietHours.enabled = false }
-    await rig.advance(31)
+    await rig.service.recheckHold()
     #expect(await rig.waitForPosts(1))
     await rig.service.shutdown()
   }

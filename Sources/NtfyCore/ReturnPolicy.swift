@@ -33,7 +33,7 @@ public struct ReturnPolicy: Sendable {
         return nil
       }
       return lastCheck
-    case .didWake, .pathChanged:
+    case .didWake, .pathChanged, .clockChanged:
       return nil
     }
   }

@@ -21,6 +21,7 @@ extension DeliveryService {
       forget(ref: ref)
     }
     await poster.remove(identifiers: [identifier])
+    await refreshReminders()
   }
 
   /// The user clicked the notification body: the same as `acknowledge`, which also marks the
@@ -37,6 +38,7 @@ extension DeliveryService {
       try await history.withdraw(topic: topic, sequenceID: sequenceID)
     }
     await poster.remove(identifiers: [identifier])
+    await refreshReminders()
   }
 
   /// The server cleared the sequence (`message_clear`).
@@ -47,6 +49,7 @@ extension DeliveryService {
       try await history.markCleared(topic: topic, sequenceID: sequenceID)
     }
     await poster.remove(identifiers: [identifier])
+    await refreshReminders()
   }
 
   /// The sender's own `notify --clear`: like the server's `clear`, but the write comes first and
@@ -61,6 +64,7 @@ extension DeliveryService {
     let identifier = "\(topic)/\(sequenceID)"
     forget(identifier: identifier)
     await poster.remove(identifiers: [identifier])
+    await refreshReminders()
   }
 
   /// The user deleted the message (its whole sequence) from the history: the rows are hidden and
@@ -94,6 +98,7 @@ extension DeliveryService {
     let identifier = "\(topic)/\(sequenceID)"
     forget(identifier: identifier)
     await poster.remove(identifiers: [identifier])
+    await refreshReminders()
   }
 
   /// Drops everything pending for one message: queued posts, timers, a post in flight.

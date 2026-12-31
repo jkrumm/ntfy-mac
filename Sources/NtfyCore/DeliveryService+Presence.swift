@@ -9,7 +9,11 @@ extension DeliveryService {
       trace("delivery: away, displays asleep")
     case .screensDidWake:
       await userReturned()
-    case .didWake, .pathChanged, .screenLocked, .screenUnlocked:
+    // The timer sleeps for a span of time, so it misses a time that passed while the Mac slept
+    // and a clock that was set.
+    case .didWake, .clockChanged:
+      await wake()
+    case .pathChanged, .screenLocked, .screenUnlocked:
       return
     }
   }

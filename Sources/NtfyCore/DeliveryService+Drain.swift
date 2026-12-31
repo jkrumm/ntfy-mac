@@ -31,6 +31,7 @@ extension DeliveryService {
     guard outcome == .failed, !stopped, !Task.isCancelled else { return }
     guard item.attempts < item.maxAttempts else {
       log("notification given up after \(item.attempts) attempts; it stays unnotified")
+      if case .message(let message, _) = item.payload { retryReminder(message.ref) }
       await keepReAlertChainAlive(item)
       return
     }

@@ -191,12 +191,12 @@ import Testing
     await rig.service.shutdown()
   }
 
-  @Test func switchingTheModeOffEndsTheHoldAtTheNextReminderPoll() async throws {
+  @Test func switchingTheModeOffEndsTheHoldAtTheRecheck() async throws {
     let (rig, _) = await rig()
     try await rig.receive("a")
     await rig.settle()
     await rig.config.update { $0.meeting.mode = .off }
-    await rig.advance(31)
+    await rig.service.recheckHold()
     #expect(await rig.eventually { await rig.poster.summaries.count == 1 })
     await rig.service.shutdown()
   }

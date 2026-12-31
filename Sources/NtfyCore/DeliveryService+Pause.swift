@@ -19,7 +19,7 @@ extension DeliveryService {
     if pauseEnd(config, now: now) != nil { pauseHeldBack = true }
     if quietEnd != nil { quietHeld = true }
     if meetingHeld { meetingHeldBack = true }
-    if let wake = until ?? presentingEnd(config, now: now) { armResume(at: wake) }
+    if let end = until ?? presentingEnd(config, now: now) { armResume(at: end) }
     return true
   }
 
@@ -76,14 +76,9 @@ extension DeliveryService {
     return end
   }
 
-  private func armResume(at until: Date) {
-    guard !stopped else { return }
-    resumeTask?.cancel()
-    let wait = until.timeIntervalSince(clock.now())
-    resumeTask = Task {
-      do { try await clock.sleep(for: .seconds(wait)) } catch { return }
-      await self.resumeIfPauseOver()
-    }
+  private func armResume(at until: Date?) {
+    resumeAt = until
+    arm()
   }
 
   /// Looks again whether the hold is over, after the config changed under the service (the pause,
@@ -91,15 +86,15 @@ extension DeliveryService {
   /// since the last delivery is the one kept if the file breaks next.
   public func recheckHold() async {
     _ = await currentConfig()
-    await resumeIfPauseOver()
+    await wake()
   }
 
   /// Reconciles once when something was held back and the hold is over. A pause that was
   /// extended, or quiet hours that were edited, in the meantime arm the next wake-up instead; a
   /// meeting that is still going on waits for the meeting source's next change. The first look after
   /// a pause ended inside such a hold releases what the hold lets through. The wake-up runs
-  /// on the injected clock, whose sleep keeps counting while the machine sleeps; the reminder
-  /// poll is the backstop for a config edited to end the hold sooner.
+  /// on the injected clock, whose sleep keeps counting while the machine sleeps; a config edited
+  /// to end the hold sooner comes in through `recheckHold`.
   func resumeIfPauseOver() async {
     guard heldBack, !stopped else { return }
     let config = await currentConfig()
@@ -116,7 +111,7 @@ extension DeliveryService {
         await releaseAfterPause(config, reading: reading, now: now)
       }
       guard heldBack else { return }
-      if let wake = until ?? presentingEnd(config, now: now) { armResume(at: wake) }
+      armResume(at: until ?? presentingEnd(config, now: now))
       return
     }
     let announcement: Announcement =
@@ -127,7 +122,8 @@ extension DeliveryService {
     quietHeld = false
     meetingHeldBack = false
     pauseHeldBack = false
-    resumeTask = nil
+    recover(.holdRead)
+    armResume(at: nil)
     await reconcile(announcing: announcement)
   }
 
@@ -135,7 +131,7 @@ extension DeliveryService {
   /// they do not apply to, which are recent priority 5 messages with the urgent bypass and local
   /// messages. The other flags stay, so the end of the hold announces the rest. The pause flag goes
   /// before the read, because the config watcher and the menu both recheck; only a failed read
-  /// brings it back, so a post that keeps failing is not repeated at every poll.
+  /// brings it back, for the retry, so a post that keeps failing is not repeated at every wake.
   private func releaseAfterPause(_ config: Config, reading: MeetingReading, now: Date) async {
     pauseHeldBack = false
     let rows: [NtfyMessage]
@@ -144,8 +140,10 @@ extension DeliveryService {
     } catch {
       pauseHeldBack = true
       log("unnotified messages not read: \(error)")
+      fail(.holdRead)
       return
     }
+    recover(.holdRead)
     // The hold ended during the read, and its reconcile has announced these.
     guard heldBack else { return }
     for message in rows {

@@ -300,6 +300,10 @@ extension InMemoryHistoryStore {
     change(topic: topic, id: id) { $0.remindAt = nil }
   }
 
+  public func nextReminder(after: Date) -> Date? {
+    visible().compactMap(\.stored.remindAt).filter { $0 > after }.min()
+  }
+
   public func dueReminders(now: Date) -> [StoredMessage] {
     visible().map(\.stored)
       .filter { ($0.remindAt ?? .distantFuture) <= now }
