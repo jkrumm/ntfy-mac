@@ -1,7 +1,7 @@
 import Foundation
 import NtfyCore
 
-/// What the sidebar picks and the filter bar above the list shows and does.
+/// What the sidebar picks and the filter button and the line above the list show and do.
 extension HistoryModel {
   /// The views the sidebar offers: what is still open, everything, or one topic.
   public enum Scope: Sendable, Hashable {
@@ -42,6 +42,26 @@ extension HistoryModel {
   /// Search, priority, date or unread narrows the list (the selected topic does not).
   public var isNarrowing: Bool {
     !trimmedSearch.isEmpty || minPriority != nil || dateFilter != .all || unreadOnly
+  }
+
+  /// "1 message", "12 messages": what the view lists, loaded or not.
+  public var resultCountTitle: String {
+    resultCount == 1 ? "1 message" : "\(resultCount) messages"
+  }
+
+  /// What the filters narrow the list to and how much is left, such as
+  /// "Unread, priority 4 and up: 12 messages"; nil with no filter on. The search is not named:
+  /// its field shows it.
+  public var filterSummary: String? {
+    var parts: [String] = []
+    if unreadOnly { parts.append("unread") }
+    if let level = minPriority {
+      parts.append(level == .max ? "urgent only" : "priority \(level.rawValue) and up")
+    }
+    if dateFilter != .all { parts.append(dateFilter.title.lowercased()) }
+    guard !parts.isEmpty else { return nil }
+    let filters = parts.joined(separator: ", ")
+    return filters.prefix(1).uppercased() + filters.dropFirst() + ": " + resultCountTitle
   }
 
   /// Drops search and the filters but stays in the topic or the Open view.

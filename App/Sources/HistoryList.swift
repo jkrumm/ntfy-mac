@@ -2,8 +2,8 @@ import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
-/// The top of the content column: the filters, then the messages as a log grouped by day, or what
-/// stands in for it. Up and down move the selection, Return opens the link, Escape clears the
+/// The top of the content column: what is filtered while a filter is on, then the messages as a log
+/// grouped by day, or what stands in for it. Up and down move the selection, Return opens the link, Escape clears the
 /// selection, Delete asks to remove it.
 struct HistoryList: View {
   @Bindable var model: HistoryModel
@@ -11,7 +11,11 @@ struct HistoryList: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      HistoryFilterBar(model: model)
+      if let filtered = model.filterSummary {
+        NoticeStrip(.neutral, filtered) {
+          Button("Show all") { model.clearNarrowing() }
+        }
+      }
       if let failure = model.actionFailure {
         NoticeStrip(.warn, failure, dismiss: { model.clearActionFailure() })
       }

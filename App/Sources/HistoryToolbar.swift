@@ -2,15 +2,37 @@ import NtfyAppLogic
 import NtfyCore
 import SwiftUI
 
-/// The window toolbar: a new message and export. Search is `.searchable` on the window; the
-/// filters live above the list.
+/// The window toolbar: the filter button and a new message. A click on Filter shows unread only,
+/// its menu holds priority and date. Search is `.searchable` on the window; export is in the File
+/// menu.
 struct HistoryToolbar: ToolbarContent {
-  let model: HistoryModel
-  let export: (ExportFormat) -> Void
+  @Bindable var model: HistoryModel
   @State private var composing = false
 
   var body: some ToolbarContent {
     ToolbarItemGroup {
+      Menu {
+        Picker("Priority", selection: $model.minPriority) {
+          Text("Any priority").tag(Priority?.none)
+          ForEach([Priority.max, .high, .default, .low], id: \.self) { level in
+            Text(Self.menuTitle(level)).tag(Priority?.some(level))
+          }
+        }
+        .pickerStyle(.inline)
+        Picker("Date", selection: $model.dateFilter) {
+          ForEach(HistoryDateFilter.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.inline)
+      } label: {
+        Label(
+          "Filter",
+          systemImage: model.filterSummary == nil
+            ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+      } primaryAction: {
+        model.unreadOnly.toggle()
+      }
+      .help("Show only unread messages; the menu filters by priority and date")
+
       Button {
         model.openComposer()
         composing = true
@@ -21,14 +43,10 @@ struct HistoryToolbar: ToolbarContent {
       .popover(isPresented: $composing, arrowEdge: .bottom) {
         HistoryNewMessage(model: model) { composing = false }
       }
-
-      Menu {
-        Button("Export as JSON…") { export(.json) }
-        Button("Export as CSV…") { export(.csv) }
-      } label: {
-        Label("Export", systemImage: "square.and.arrow.up")
-      }
-      .help("Export the messages matching the filters")
     }
+  }
+
+  private static func menuTitle(_ level: Priority) -> String {
+    level == .max ? "Urgent only (5)" : "\(level.name) and up (\(level.rawValue)+)"
   }
 }
