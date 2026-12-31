@@ -79,6 +79,16 @@
       captured.displayIfNeeded()
     }
 
+    /// Scrolls every list to its selected row. A pane that appears takes height from the list, and
+    /// the app then scrolls the row back into view; on a loaded host that scroll can come before
+    /// the table has its new height, and nothing repeats it.
+    func revealSelection() {
+      for case let table as NSTableView in find("TableView", in: captured)
+      where table.selectedRow >= 0 {
+        table.scrollRowToVisible(table.selectedRow)
+      }
+    }
+
     /// The PNG and its height in points.
     func png() -> (data: Data, height: Int)? {
       let view = captured

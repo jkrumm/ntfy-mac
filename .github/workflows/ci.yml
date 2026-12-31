@@ -169,7 +169,7 @@ jobs:
         run: make view-tests
 
       - name: Draw the windows
-        run: make snapshots
+        run: make snapshots-draw
 
       # Also after a failed draw: the pictures drawn so far show which one is missing.
       - name: Upload the pictures
