@@ -38,6 +38,20 @@
     /// Draws only the entries whose id contains this (`SNAP_ONLY`), for iterating on one surface.
     private static var only: String { ProcessInfo.processInfo.environment["SNAP_ONLY"] ?? "" }
 
+    /// `SNAP_SET=release`: only the pictures a release carries, under their fixed names.
+    private static var isReleaseSet: Bool {
+      ProcessInfo.processInfo.environment["SNAP_SET"] == "release"
+    }
+
+    /// What one run draws: the whole plan, or the release's pictures.
+    private static var entries: [(spec: SnapshotSpec, shot: ReleaseShot?)] {
+      let all: [(spec: SnapshotSpec, shot: ReleaseShot?)] =
+        isReleaseSet
+        ? SnapshotPlan.releaseShots.map { ($0.spec, $0) }
+        : SnapshotPlan.specs.map { ($0, nil) }
+      return all.filter { only.isEmpty || $0.spec.id.contains(only) }
+    }
+
     /// Draws everything; returns how many images failed.
     func run() async -> Int {
       let fileManager = FileManager.default
@@ -46,8 +60,8 @@
       do {
         try fileManager.createDirectory(at: output, withIntermediateDirectories: true)
         // The folder may hold other files (SNAP_DIR=docs/images): only earlier images go, and a
-        // SNAP_ONLY run keeps those too.
-        if Self.only.isEmpty { try removeImages() }
+        // SNAP_ONLY run keeps those too. A release run removes nothing.
+        if Self.only.isEmpty && !Self.isReleaseSet { try removeImages() }
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
       } catch {
         print("cannot prepare the output directory: \(error)")
@@ -56,11 +70,11 @@
       defer { try? fileManager.removeItem(at: root) }
       var failures = 0
       var written = 0
-      for spec in SnapshotPlan.specs where Self.only.isEmpty || spec.id.contains(Self.only) {
+      for entry in Self.entries {
         do {
-          written += try await draw(spec, root: root)
+          written += try await draw(entry.spec, shot: entry.shot, root: root)
         } catch {
-          print("FAILED \(spec.id): \(error)")
+          print("FAILED \(entry.spec.id): \(error)")
           failures += 1
         }
       }
@@ -78,7 +92,7 @@
 
     /// One world and one window per appearance: a window that switches appearance keeps parts of
     /// its AppKit-backed views (the sidebar) in the old one.
-    private func draw(_ spec: SnapshotSpec, root: URL) async throws -> Int {
+    private func draw(_ spec: SnapshotSpec, shot: ReleaseShot?, root: URL) async throws -> Int {
       var written = 0
       for appearance in SnapshotAppearance.allCases {
         let world = try await SnapshotWorld(SnapshotWorldOptions(for: spec.target), root: root)
@@ -86,14 +100,19 @@
           content: SnapshotViews.content(for: spec.target, world: world), width: spec.width,
           height: spec.height, isPopover: spec.target.window == nil, appearance: appearance)
         await renderer.settle()
-        await SnapshotViews.prepare(spec.target, world: world)
+        // A release's History has nothing selected, unlike the reviewed state of the same name.
+        if shot == nil || spec.target.window != .history {
+          await SnapshotViews.prepare(spec.target, world: world)
+        }
         await renderer.settle(700)
         defer { renderer.close() }
         guard let image = renderer.png() else {
           await world.stop()
           throw SnapshotError.noImage
         }
-        let name = spec.fileName(appearance, renderedHeight: image.height)
+        let name =
+          shot?.fileName(appearance)
+          ?? spec.fileName(appearance, renderedHeight: image.height)
         try image.data.write(to: output.appending(path: name))
         print(name)
         written += 1

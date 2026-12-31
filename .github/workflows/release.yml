@@ -148,6 +148,62 @@ jobs:
           rm -f "${RUNNER_TEMP}/developer-id.p12"
           [[ -z "${SIGNING_KEYCHAIN_PATH:-}" ]] || security delete-keychain "${SIGNING_KEYCHAIN_PATH}" || true
 
+  # The pictures the README and the site link as releases/latest/download/<name>.png, drawn from the released tag.
+  # After publishing and continue-on-error: a drawing fault never stops a release or the cask. When it fails, the release
+  # gets the pictures of the one before, so the fixed links keep working.
+  pictures:
+    needs: release
+    if: needs.release.outputs.new_release_published == 'true'
+    continue-on-error: true
+    runs-on: macos-26 # the app needs Xcode
+    timeout-minutes: 30
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+      APPLE_JOBS: "0"
+      VERSION: ${{ needs.release.outputs.new_release_version }}
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.release.outputs.new_release_version }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      # Its own limit, below the job's: a hang then fails the step, and the fallback still runs.
+      - name: Draw the pictures
+        timeout-minutes: 20
+        run: SNAP_SET=release SNAP_DIR="$RUNNER_TEMP/shots" make snapshots
+
+      - name: Attach the pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${VERSION}" "$RUNNER_TEMP"/shots/*.png --clobber
+
+      - name: Carry over the pictures of the release before
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 10 \
+            --json tagName --jq "map(.tagName) | map(select(. != \"v${VERSION}\")) | .[0] // empty")"
+          dir="$RUNNER_TEMP/previous-shots"
+          if [[ -n "$previous" ]] && gh release download "$previous" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
+            --pattern panel-light.png --pattern panel-dark.png \
+            --pattern history-light.png --pattern history-dark.png; then
+            gh release upload "v${VERSION}" "$dir"/*.png --repo "$GITHUB_REPOSITORY" --clobber
+            echo "::warning::v${VERSION} carries the pictures of ${previous}: see docs/release.md"
+          else
+            echo "::warning::v${VERSION} has no pictures: see docs/release.md"
+          fi
+
   # Runs only after the release is published with its assets, so the cask never points at a missing file.
   # The tap ships a cask (the app is notarized, so brew's quarantine passes Gatekeeper). `tap_migrations.json`
   # moves an installed 2.0 formula to it: `brew update` unlinks the keg and installs the cask.

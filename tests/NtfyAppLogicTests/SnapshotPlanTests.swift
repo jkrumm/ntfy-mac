@@ -72,6 +72,18 @@ import Testing
     }
   }
 
+  @Test func releaseShotsAreTheFourPictures() {
+    let shots = SnapshotPlan.releaseShots
+    let names = shots.flatMap { shot in
+      SnapshotAppearance.allCases.map { shot.fileName($0) }
+    }
+    #expect(
+      names == ["panel-light.png", "panel-dark.png", "history-light.png", "history-dark.png"])
+    for shot in shots {
+      #expect(specs.contains(shot.spec), "\(shot.name)")
+    }
+  }
+
   @Test func windowSizesLeaveRoomAndTheMinimumIsSmaller() {
     for window in AppWindow.allCases {
       #expect(window.minimumSize.width <= window.defaultSize.width)
