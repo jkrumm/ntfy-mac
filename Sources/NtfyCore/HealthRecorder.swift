@@ -227,12 +227,7 @@ public actor HealthRecorder: LookRecording, DigestRecording {
       leftConnected = now
       pausedSeconds = 0
       caughtUp = 0
-      switch new {
-      case .paused: today(now) { $0.drops.sleep += 1 }
-      case .offline: today(now) { $0.drops.network += 1 }
-      case .stopped, .noTopics: break
-      default: today(now) { $0.drops.server += 1 }
-      }
+      countDrop(to: new, at: now)
     }
     if status == .paused {
       leftSleep = now
@@ -253,6 +248,16 @@ public actor HealthRecorder: LookRecording, DigestRecording {
     }
     write(at: now)
     return gap
+  }
+
+  /// Why a connection was left; the app stopping it, or having no topic, is no drop.
+  private func countDrop(to new: ConnectionStatus, at now: Date) {
+    switch new {
+    case .paused: today(now) { $0.drops.sleep += 1 }
+    case .offline: today(now) { $0.drops.network += 1 }
+    case .stopped, .noTopics: break
+    default: today(now) { $0.drops.server += 1 }
+    }
   }
 
   /// The stretch that ends with this connection, when it is long enough to be a gap. The first
