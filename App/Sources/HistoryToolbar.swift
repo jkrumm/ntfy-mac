@@ -7,7 +7,7 @@ import SwiftUI
 /// menu.
 struct HistoryToolbar: ToolbarContent {
   @Bindable var model: HistoryModel
-  @State private var composing = false
+  @Bindable var state: HistoryWindowState
 
   var body: some ToolbarContent {
     ToolbarItemGroup {
@@ -35,13 +35,13 @@ struct HistoryToolbar: ToolbarContent {
 
       Button {
         model.openComposer()
-        composing = true
+        state.composing = true
       } label: {
         Label("New Message…", systemImage: "square.and.pencil")
       }
       .help("Send a new message")
-      .popover(isPresented: $composing, arrowEdge: .bottom) {
-        HistoryNewMessage(model: model) { composing = false }
+      .popover(isPresented: $state.composing, arrowEdge: .bottom) {
+        HistoryNewMessage(model: model) { state.composing = false }
       }
     }
   }

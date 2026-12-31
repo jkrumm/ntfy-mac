@@ -279,6 +279,8 @@ struct NtfyMacApp: App {
         .onOwnWindowKey { Task { await delegate.model.historyOpened() } }
     }
     .defaultSize(AppWindow.history.defaultSize)
+    // Its entry in the Window menu.
+    .keyboardShortcut("y")
     .defaultLaunchBehavior(.suppressed)
     .restorationBehavior(.disabled)
 
@@ -294,6 +296,7 @@ struct NtfyMacApp: App {
           .keyboardShortcut(",")
       }
       HistoryExportCommands()
+      HistoryMessageCommands()
     }
 
     Window(AppWindow.onboarding.title, id: AppWindow.onboarding.rawValue) {

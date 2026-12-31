@@ -60,38 +60,10 @@ struct PanelHost {
 
   // MARK: Keys
 
-  fileprivate struct Typed {
-    let characters: String
-    let code: UInt16
-    var modifiers: NSEvent.ModifierFlags = []
-  }
-
-  enum Key {
-    case down, enter, escape, tab, pause, done, one
-
-    fileprivate var typed: Typed {
-      switch self {
-      case .down: Typed(characters: "\u{F701}", code: 125, modifiers: [.numericPad, .function])
-      case .enter: Typed(characters: "\r", code: 36)
-      case .escape: Typed(characters: "\u{1B}", code: 53)
-      case .tab: Typed(characters: "\t", code: 48)
-      case .pause: Typed(characters: "p", code: 35)
-      case .done: Typed(characters: "d", code: 2, modifiers: .command)
-      case .one: Typed(characters: "1", code: 18)
-      }
-    }
-  }
-
   /// Sends the key as AppKit delivers it: through the app, whose monitors see it first.
-  func press(_ keys: Key...) throws {
+  func press(_ keys: TestKey...) throws {
     for key in keys {
-      let typed = key.typed
-      let event = try #require(
-        NSEvent.keyEvent(
-          with: .keyDown, location: .zero, modifierFlags: typed.modifiers,
-          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: hosted.window.windowNumber,
-          context: nil, characters: typed.characters,
-          charactersIgnoringModifiers: typed.characters, isARepeat: false, keyCode: typed.code))
+      let event = try key.event(in: hosted.window)
       // The app hands an event on to the window that is really key, which an offscreen one is not.
       if key == .tab {
         hosted.window.sendEvent(event)
@@ -123,18 +95,8 @@ struct PanelHost {
     let isFocused: Bool
   }
 
-  /// What the library's walk finds wrong. A scroll bar's parts are the system's, unnamed and thin in
-  /// every app, so the scroll bars go first.
   func findings() throws -> [AccessibilityFinding] {
-    func hideScrollBars(in view: NSView) {
-      if let scroll = view as? NSScrollView {
-        scroll.hasVerticalScroller = false
-        scroll.hasHorizontalScroller = false
-      }
-      view.subviews.forEach(hideScrollBars)
-    }
-    if let content = hosted.window.contentView { hideScrollBars(in: content) }
-    return try accessibilityFindings(in: hosted)
+    try hosted.findingsWithoutSystemParts()
   }
 
   /// The buttons and links as VoiceOver finds them, in its order.
