@@ -108,7 +108,8 @@ enum AcknowledgePath: CaseIterable {
   private func banner(_ rig: ModelRig) -> ResponseHandler {
     ResponseHandler(
       delivery: rig.pipeline.delivery, inbox: rig.pipeline.history, config: rig.pipeline.config,
-      opener: RecordingLinkOpener(), presenter: RecordingHistoryPresenter(),
+      opener: RecordingLinkOpener(), clipboard: RecordingClipboard(),
+      presenter: RecordingHistoryPresenter(),
       confirmer: ScriptedActionConfirmer(answer: true), runner: RecordingHTTPActionRunner())
   }
 

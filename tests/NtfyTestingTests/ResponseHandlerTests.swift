@@ -146,6 +146,29 @@ import Testing
     #expect(await rig.delivery.opened.isEmpty)
   }
 
+  @Test(arguments: [false, true])
+  func copyButtonWritesExactlyTheValueAndAcknowledgesOnlyWithClear(clear: Bool) async throws {
+    let rig = ResponseRig()
+    let value = "  12 34\n\tü "
+    let copy = MessageAction(kind: .copy, label: "Copy", value: value, clear: clear)
+    let ref = try await rig.store(actions: [copy])
+    #expect(await rig.respond(ref, .button(id: "copy-copy")) == .completed)
+    #expect(await rig.clipboard.written == [value])
+    #expect(await rig.runner.calls.isEmpty)
+    #expect(await rig.opener.opened.isEmpty)
+    #expect(await rig.confirmer.asked.isEmpty)
+    #expect(await rig.delivery.opened.isEmpty)
+    #expect(await rig.delivery.acknowledged == (clear ? [ref] : []))
+  }
+
+  @Test func clickingTheBodyNeverWritesTheClipboard() async throws {
+    let rig = ResponseRig()
+    let ref = try await rig.store(
+      actions: [MessageAction(kind: .copy, label: "Copy", value: "123456")])
+    #expect(await rig.respond(ref, .body) == .completed)
+    #expect(await rig.clipboard.written.isEmpty)
+  }
+
   @Test func httpButtonWithoutConfirmationRunsAtOnce() async throws {
     let rig = ResponseRig()
     let ref = try await rig.store(actions: [httpAction()])

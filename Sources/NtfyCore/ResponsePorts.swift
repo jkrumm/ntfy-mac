@@ -6,6 +6,12 @@ public protocol LinkOpening: Sendable {
   func open(_ url: URL) async -> Bool
 }
 
+/// Puts text on the clipboard.
+public protocol ClipboardWriting: Sendable {
+  /// `false` when the clipboard did not take the text.
+  func write(_ text: String) async -> Bool
+}
+
 /// Brings the history entry of a message to the front.
 public protocol HistoryPresenting: Sendable {
   func show(topic: String, id: String) async

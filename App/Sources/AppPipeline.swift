@@ -185,7 +185,8 @@ final class AppPipeline: Sendable {
     let log = Log.logger(.delivery)
     return ResponseHandler(
       delivery: delivery, inbox: store, config: services.config, opener: WorkspaceLinkOpener(),
-      presenter: RoutedHistoryPresenter(windows: services.windows), confirmer: AlertConfirmer(),
+      clipboard: PasteboardWriter(), presenter: RoutedHistoryPresenter(windows: services.windows),
+      confirmer: AlertConfirmer(),
       runner: URLSessionHTTPActionRunner(
         allowPrivateNetwork: { await services.config.load().allowPrivateNetworkActions },
         ownServer: settings?.url),

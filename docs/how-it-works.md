@@ -48,7 +48,7 @@ Delivery goes through one paced queue: sends are at least 1.5 seconds apart so m
 | `click`      | URL opened on click, limited to allowed schemes            |
 | `attachment` | Inline image for `image/*`; other types in the History window |
 | `icon`       | Thumbnail                                                  |
-| `actions`    | Buttons for `view` and `http`, plus Acknowledge            |
+| `actions`    | Buttons for `view`, `http` and `copy`, plus Acknowledge           |
 
 Icons and attachments are fetched with a size cap, without redirects, and the token is sent only to the server's own origin.
 
@@ -112,6 +112,7 @@ The gap runs from the end of the last run that had connected to this run's first
 
 - Click URLs and `view` buttons open only http, https and mailto; images are fetched only over http and https.
 - An `http` action asks for confirmation when its target is not http(s), and, unless `allowPrivateNetworkActions` is on, for private-network targets (loopback, RFC 1918, CGNAT/tailnet, ULA, local names). It also asks when the target is your configured ntfy server (same scheme, host and port) under a name that resolves to a private address; every other name that resolves to a private address, or does not resolve, is refused. The host is resolved again before connecting; a DNS rebind between check and connect is a known residual.
+- A sender's `copy` button, in the notification, menu bar panel and History, puts its `value` on your clipboard as unchanged plain text. Only your click writes the clipboard, and it acknowledges the message only if the sender set `clear`. A `copy` action without a value gets no button.
 - History shows all of a sender's buttons, including those a notification has no room for, and asks the same confirmation questions as the notification. In History, a `view` button acknowledges the message only when the sender set `clear`.
 - Images: same-origin credentials only, no redirects, 10 MB cap, 10 s and 15 s timeouts, JPEG, PNG or GIF by magic bytes; private hosts only when they are the server's own origin. The ntfy token is never sent to an action target.
 

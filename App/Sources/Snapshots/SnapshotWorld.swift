@@ -238,7 +238,8 @@
         attachments: SnapshotAttachments(directory: directory),
         responses: ResponseHandler(
           delivery: delivery, inbox: store, config: config, opener: SnapshotLinkOpener(),
-          presenter: SnapshotPresenter(), confirmer: SnapshotConfirmer(),
+          clipboard: SnapshotClipboard(), presenter: SnapshotPresenter(),
+          confirmer: SnapshotConfirmer(),
           runner: SnapshotActionRunner()))
     }
 

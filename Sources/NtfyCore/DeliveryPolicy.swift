@@ -86,9 +86,14 @@ public enum DeliveryPolicy {
         id: uniqueID(for: action, usedIDs: &usedIDs), title: action.label, action: .answer,
         actionIndex: index)
     }
-    guard action.kind == .view || action.kind == .http, let url = action.url else { return nil }
     let decision = ActionPolicy.evaluate(action, config: config)
     if case .deny = decision { return nil }
+    if action.kind == .copy, let value = action.value {
+      return NotificationButton(
+        id: uniqueID(for: action, usedIDs: &usedIDs), title: action.label, action: .copy(value),
+        actionIndex: index)
+    }
+    guard let url = action.url else { return nil }
     let id = uniqueID(for: action, usedIDs: &usedIDs)
     guard action.kind == .http else {
       return NotificationButton(

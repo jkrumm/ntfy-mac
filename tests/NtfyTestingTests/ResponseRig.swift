@@ -9,6 +9,7 @@ struct ResponseRig {
   let config: InMemoryConfigStore
   let delivery = RecordingResponseDelivery()
   let opener: RecordingLinkOpener
+  let clipboard = RecordingClipboard()
   let presenter = RecordingHistoryPresenter()
   let confirmer: ScriptedActionConfirmer
   let runner: RecordingHTTPActionRunner
@@ -24,7 +25,8 @@ struct ResponseRig {
     confirmer = ScriptedActionConfirmer(answer: confirms)
     runner = RecordingHTTPActionRunner(failingWith: runnerFailure)
     handler = ResponseHandler(
-      delivery: delivery, inbox: history, config: config, opener: opener, presenter: presenter,
+      delivery: delivery, inbox: history, config: config, opener: opener, clipboard: clipboard,
+      presenter: presenter,
       confirmer: confirmer, runner: runner, server: server, hosts: hosts)
   }
 

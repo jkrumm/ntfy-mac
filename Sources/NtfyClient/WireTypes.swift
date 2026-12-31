@@ -34,10 +34,12 @@ struct WireAction: Decodable {
   let method: String?
   let headers: [String: String]?
   let body: String?
+  let value: Lenient<String>?
 
   var model: MessageAction {
     MessageAction(
       id: id, kind: .init(name: action), label: label, url: url, method: method,
-      headers: headers ?? [:], body: body, clear: clear?.value ?? false)
+      headers: headers ?? [:], body: body, value: value?.value,
+      clear: clear?.value ?? false)
   }
 }

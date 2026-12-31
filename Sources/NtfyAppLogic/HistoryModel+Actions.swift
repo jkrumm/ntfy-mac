@@ -15,6 +15,9 @@ public struct ActionID: Sendable, Hashable {
 public enum SenderActionState: Sendable, Hashable {
   case running
   case done
+  /// The text is on the clipboard; shown for `HistoryModel.copiedDuration`. The id tells one
+  /// copy from the next, so an older timer does not end a newer one's moment.
+  case copied(UUID)
 }
 
 /// What the window can do to messages. Each action refreshes afterwards, so the model is right
@@ -35,7 +38,8 @@ extension HistoryModel: SenderActionReporting {
     if case .open(let options) = detail?.question?.status(at: clock.now()), detail?.key == key {
       shown = (shown ?? []) + options
     }
-    let label = shown?.first { $0.index == index }?.label ?? "Action"
+    let action = shown?.first { $0.index == index }
+    let label = action?.label ?? "Action"
     let what = ActionFailure.action(label)
     guard let responses = handles?.responses else {
       return noteFailure(what, ActionFailure.noHistory)
@@ -43,9 +47,25 @@ extension HistoryModel: SenderActionReporting {
     actionStates[id] = .running
     let outcome = await responses.run(
       actionAt: index, of: MessageRef(topic: key.topic, id: key.id))
-    actionStates[id] = outcome == .completed ? .done : nil
+    if outcome == .completed, action?.kind == MessageAction.Kind.copy.name {
+      showCopied(id)
+    } else {
+      actionStates[id] = outcome == .completed ? .done : nil
+    }
     report(outcome, of: what)
     await refresh()
+  }
+
+  static var copiedDuration: Duration { .seconds(2) }
+
+  /// "Copied" is a moment, not a state of the message: a second copy starts it again.
+  private func showCopied(_ id: ActionID) {
+    let shown = SenderActionState.copied(UUID())
+    actionStates[id] = shown
+    Task {
+      do { try await clock.sleep(for: Self.copiedDuration) } catch { return }
+      if actionStates[id] == shown { actionStates[id] = nil }
+    }
   }
 
   /// Gives the shown question the answer at `place`, counted from 1, as the keys do. False when

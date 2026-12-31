@@ -14,8 +14,9 @@ public enum ActionPolicy {
     switch action.kind {
     case .view: evaluateView(action)
     case .http: evaluateHTTP(action, config: config)
+    case .copy: action.value?.isEmpty == false ? .allow : .deny("nothing to copy")
     case .answer: .allow
-    case .broadcast, .copy, .unknown: .deny("unsupported action")
+    case .broadcast, .unknown: .deny("unsupported action")
     }
   }
 

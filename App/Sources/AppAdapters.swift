@@ -12,6 +12,13 @@ struct WorkspaceLinkOpener: LinkOpening {
   }
 }
 
+/// Writes a sender's text to the general pasteboard.
+struct PasteboardWriter: ClipboardWriting {
+  func write(_ text: String) async -> Bool {
+    await MainActor.run { HistoryClipboard.copy(text) }
+  }
+}
+
 /// Asks before a risky `http` action runs.
 struct AlertConfirmer: ActionConfirming {
   func confirm(_ reason: String, action label: String) async -> Bool {

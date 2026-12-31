@@ -156,9 +156,14 @@ struct HistoryDetail: View {
         switch state {
         case .running: ProgressView().controlSize(.mini)
         case .done: Image(systemName: "checkmark").accessibilityLabel("Done")
+        case .copied: Image(systemName: "checkmark").accessibilityHidden(true)
         case nil: EmptyView()
         }
-        Text(verbatim: action.label)
+        if case .copied = state {
+          Text("Copied")
+        } else {
+          Text(verbatim: action.label)
+        }
       }
     }
     .buttonStyle(.bordered)
@@ -173,6 +178,8 @@ struct HistoryDetail: View {
     case ("view", false): "This link cannot be opened."
     case ("http", true): "Send the sender's request"
     case ("http", false): "This request has no target."
+    case ("copy", true): "Copy the sender's text"
+    case ("copy", false): "There is nothing to copy."
     case ("answer", true): "Answer the question"
     default: "Not available on a Mac."
     }
