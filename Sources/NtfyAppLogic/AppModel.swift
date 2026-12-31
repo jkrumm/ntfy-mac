@@ -343,7 +343,7 @@ extension AppModel {
   /// it, so the retries in between do not.
   private func followConnection() {
     switch connection {
-    case .connected, .sleeping, .notConfigured:
+    case .connected, .sleeping, .notConfigured, .noTopics:
       cutOff?.cancel()
       cutOff = nil
       isCutOff = false

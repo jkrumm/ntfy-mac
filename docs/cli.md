@@ -46,6 +46,7 @@ Every command takes --json for machine-readable output on stdout.
 | app-unavailable | 4 | The app is not running or not reachable. |
 | permission-denied | 4 | Notifications are not allowed, or the Keychain refused access. |
 | invalid-response | 1 | An answer that could not be read. |
+| no-topics | 1 | There is no topic to subscribe to. |
 | app-outdated | 1 | The running app is older than the CLI and does not know the command. |
 | summary-not-configured | 1 | The summary endpoint or its key is missing; see config summary-key. |
 | storage | 1 | Reading or writing local state failed. |

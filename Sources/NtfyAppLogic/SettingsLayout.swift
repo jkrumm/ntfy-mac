@@ -46,7 +46,7 @@ public enum SettingsSection: String, Sendable, CaseIterable, Identifiable {
   /// options, a button and a status, not as settings of their own.
   public var settings: [SettingID] {
     switch self {
-    case .server: [.serverURL, .token, .allowInsecure, .allowPrivateNetworkActions]
+    case .server: [.serverURL, .token, .anonymous, .allowInsecure, .allowPrivateNetworkActions]
     case .topics:
       [
         .topicSubscribe, .topicUnsubscribe, .topicMute, .topicMinPriority, .topicEmoji,

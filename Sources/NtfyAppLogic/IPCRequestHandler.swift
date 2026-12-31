@@ -298,6 +298,7 @@ extension ConnectionStatus {
     case .connecting: "connecting"
     case .connected: "connected"
     case .backingOff: "backing-off"
+    case .noTopics: "no-topics"
     case .offline: "offline"
     case .paused: "paused"
     case .halted: "halted"

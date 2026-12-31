@@ -23,11 +23,11 @@ public final class SettingsModel {
   public internal(set) var summaryTest = SummaryTestState.idle
   public private(set) var loginItem = LoginItemState.notRegistered
   /// The topics the account has on the server; empty until fetched, or without a server.
-  public private(set) var serverTopics: [String] = []
+  public internal(set) var serverTopics: [String] = []
   /// Topics with messages in the history.
   public private(set) var historyTopics: [String] = []
   public private(set) var soundNames: [String] = []
-  public private(set) var serverTest = ServerTestState.idle
+  public internal(set) var serverTest = ServerTestState.idle
   /// The last thing that went wrong, in a sentence; cleared by the next change that works.
   public internal(set) var notice: String?
 
@@ -36,6 +36,16 @@ public final class SettingsModel {
   /// The token as typed. Empty means "keep the stored one"; it is never filled from the Keychain.
   public var tokenText = ""
   public var newTopicText = ""
+  /// The sign-in the Server section shows. Follows the saved one until it is changed.
+  public var signIn = ServerSignIn.token {
+    didSet { if signIn != oldValue, !serverTest.isTesting { serverTest = .idle } }
+  }
+  /// The server for public topics; follows the saved one while that is what is saved.
+  public var publicURLText = SettingsModel.publicServer
+  public var publicTopicText = ""
+  /// A public save waits for the yes to removing the stored token.
+  public var confirmsTokenRemoval = false
+  public nonisolated static let publicServer = "https://ntfy.sh"
   /// The summary endpoint and model as typed; they follow the saved values until edited, and are
   /// written on commit (`commitSummaryEndpoint`, `commitSummaryModel`).
   public var summaryEndpointText = ""
@@ -81,6 +91,8 @@ public final class SettingsModel {
     public var sounds: any SoundListing
     public var preview: any SoundPreviewing
     public var configChanges: @Sendable () -> AsyncStream<Void>
+    /// For `NTFY_TOKEN`, which rules out reading without an account.
+    public var environment: ConfigEnvironment
 
     public init(
       config: any ConfigStore, secrets: any SecretStore, summaryKeys: any SecretStore,
@@ -88,8 +100,10 @@ public final class SettingsModel {
       deviceModelAvailable: @escaping @Sendable () -> Bool, tester: any ServerTesting,
       topicSource: any TopicSource, source: any PipelineSource,
       loginItem: any LoginItemControlling, sounds: any SoundListing,
-      preview: any SoundPreviewing, configChanges: @escaping @Sendable () -> AsyncStream<Void>
+      preview: any SoundPreviewing, configChanges: @escaping @Sendable () -> AsyncStream<Void>,
+      environment: ConfigEnvironment = ConfigEnvironment()
     ) {
+      self.environment = environment
       self.config = config
       self.secrets = secrets
       self.summaryKeys = summaryKeys
@@ -117,7 +131,8 @@ public final class SettingsModel {
       keys: dependencies.summaryKeys, make: dependencies.summarizerMake, device: { nil })
     deviceModelAvailable = dependencies.deviceModelAvailable
     connection = ServerConnection(
-      config: dependencies.config, secrets: dependencies.secrets, tester: dependencies.tester)
+      config: dependencies.config, secrets: dependencies.secrets, tester: dependencies.tester,
+      environment: dependencies.environment)
     topicSource = dependencies.topicSource
     source = dependencies.source
     loginItems = dependencies.loginItem
@@ -213,8 +228,12 @@ public final class SettingsModel {
     let previousURL = config.url ?? ""
     let previousEndpoint = config.summary.endpoint ?? ""
     let previousModel = config.summary.model
+    let wasAnonymous = config.anonymous
+    let previousPublicURL = publicURL(of: config)
     defer {
       if urlText == previousURL { urlText = config.url ?? "" }
+      if config.anonymous != wasAnonymous { signIn = config.anonymous ? .publicTopics : .token }
+      if publicURLText == previousPublicURL { publicURLText = publicURL(of: config) }
       if summaryEndpointText == previousEndpoint {
         summaryEndpointText = config.summary.endpoint ?? ""
       }
@@ -268,25 +287,6 @@ public final class SettingsModel {
 
   func refuse(_ message: String) {
     notice = message
-  }
-
-  // MARK: Server
-
-  public func setAllowInsecure(_ allow: Bool) async {
-    await write { $0.allowInsecure = allow }
-  }
-
-  /// Tests the typed address and token; saves both only if the server accepts them.
-  public func testAndSave() async {
-    guard !serverTest.isTesting else { return }
-    serverTest = .testing
-    let result = await connection.testAndSave(urlText: urlText, tokenText: tokenText)
-    serverTest = .finished(result)
-    guard case .ok(let topics) = result else { return }
-    tokenText = ""
-    serverTopics = topics
-    await reloadConfig()
-    urlText = config.url ?? urlText
   }
 
   // MARK: Message buttons

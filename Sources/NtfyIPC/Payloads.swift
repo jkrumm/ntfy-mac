@@ -191,8 +191,8 @@ public struct MeetingSummary: Codable, Sendable, Hashable {
 }
 
 public struct StatusResult: Codable, Sendable, Hashable {
-  /// Stable lowercase name: `stopped`, `connecting`, `connected`, `backing-off`, `offline`,
-  /// `paused`, `halted`.
+  /// Stable lowercase name: `stopped`, `connecting`, `connected`, `backing-off`, `no-topics`,
+  /// `offline`, `paused`, `halted`.
   public let connection: String
   /// Notifications are held back until this time; nil when not paused.
   public let pausedUntil: Date?

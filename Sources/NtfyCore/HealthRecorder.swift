@@ -230,7 +230,7 @@ public actor HealthRecorder: LookRecording, DigestRecording {
       switch new {
       case .paused: today(now) { $0.drops.sleep += 1 }
       case .offline: today(now) { $0.drops.network += 1 }
-      case .stopped: break
+      case .stopped, .noTopics: break
       default: today(now) { $0.drops.server += 1 }
       }
     }

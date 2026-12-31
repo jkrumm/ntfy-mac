@@ -16,6 +16,8 @@ struct ServerTestResultView: View {
         .controlSize(.small)
     case .finished(let result):
       StatusLabel(state.isSaved ? .good : .bad, result.explanation)
+    case .savedPublic(let topics):
+      StatusLabel(.good, "Connected and saved. Reading \(topics.joined(separator: ", ")).")
     }
   }
 }
@@ -27,24 +29,24 @@ struct SettingsServerSection: View {
     Form {
       Section("Connection") {
         LabeledContent("Status", value: model.app.connection.title)
-        TextField(settingLabel(.serverURL), text: $model.urlText, prompt: Text("ntfy.example.com"))
-          .autocorrectionDisabled()
-          .help(settingCommandHint(.serverURL))
-        SecureField(
-          settingLabel(.token), text: $model.tokenText, prompt: Text(model.maskedTokenPlaceholder)
-        )
-        .help(settingCommandHint(.token))
+        Picker("Sign-in", selection: $model.signIn) {
+          Text("Sign in with a token").tag(ServerSignIn.token)
+          Text("Public topics, no account").tag(ServerSignIn.publicTopics)
+        }
+        .pickerStyle(.segmented)
+        .help(settingCommandHint(.anonymous))
+        switch model.signIn {
+        case .token: tokenFields
+        case .publicTopics: publicFields
+        }
         HStack {
           Button("Test and save") { Task { await model.testAndSave() } }
-            .disabled(model.serverTest.isTesting || model.urlText.isEmpty)
+            .disabled(model.serverTest.isTesting || address.isEmpty)
           ServerTestResultView(state: model.serverTest)
         }
-        Text(
-          "The token is kept in the Keychain and never shown again. "
-            + "Leave it empty to keep the saved one for this server."
-        )
-        .font(.callout)
-        .foregroundStyle(.secondary)
+        Text(note)
+          .font(.callout)
+          .foregroundStyle(.secondary)
       }
       Section("Plain http") {
         Toggle(
@@ -79,5 +81,42 @@ struct SettingsServerSection: View {
       }
     }
     .formStyle(.grouped)
+    .confirmationDialog("This removes your token.", isPresented: $model.confirmsTokenRemoval) {
+      Button("Remove token", role: .destructive) { Task { await model.confirmTokenRemoval() } }
+      Button("Cancel", role: .cancel) {}
+    }
+  }
+
+  @ViewBuilder private var tokenFields: some View {
+    TextField(settingLabel(.serverURL), text: $model.urlText, prompt: Text("ntfy.example.com"))
+      .autocorrectionDisabled()
+      .help(settingCommandHint(.serverURL))
+    SecureField(
+      settingLabel(.token), text: $model.tokenText, prompt: Text(model.maskedTokenPlaceholder)
+    )
+    .help(settingCommandHint(.token))
+  }
+
+  @ViewBuilder private var publicFields: some View {
+    TextField(settingLabel(.serverURL), text: $model.publicURLText, prompt: Text("ntfy.sh"))
+      .autocorrectionDisabled()
+      .help(settingCommandHint(.anonymous))
+    TextField("Topic", text: $model.publicTopicText, prompt: Text("builds"))
+      .autocorrectionDisabled()
+      .help(settingCommandHint(.topicSubscribe))
+  }
+
+  private var address: String {
+    model.signIn == .token ? model.urlText : model.publicURLText
+  }
+
+  private var note: String {
+    switch model.signIn {
+    case .token:
+      "The token is kept in the Keychain and never shown again. "
+        + "Leave it empty to keep the saved one for this server."
+    case .publicTopics:
+      "Anyone who knows the name can read it."
+    }
   }
 }

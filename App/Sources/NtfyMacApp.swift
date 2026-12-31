@@ -67,7 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         deviceModelAvailable: { OnDeviceModel.isAvailable }, tester: tester,
         topicSource: ConfiguredTopicSource(config: services.config, secrets: secrets),
         source: controller, loginItem: loginItem, sounds: SystemSoundList(),
-        preview: NSSoundPreview(), configChanges: configChanges),
+        preview: NSSoundPreview(), configChanges: configChanges,
+        environment: ConfigEnvironment(ProcessInfo.processInfo.environment)),
       app: model, permission: permissionFlow(), windows: windows,
       log: { Log.logger(.interface).info("\($0, privacy: .private)") })
     onboardingModel = OnboardingModel(

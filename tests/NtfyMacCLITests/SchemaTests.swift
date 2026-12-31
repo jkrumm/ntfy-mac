@@ -59,6 +59,7 @@ import Testing
       .unauthorized, .serverUnreachable, .rateLimited(retryAfter: nil), .redirected,
       .insecureServer, .invalidTopic("x"), .appUnavailable, .permissionDenied,
       .invalidResponse("x"), .storage("x"),
+      .noTopics,
     ]
     for error in errors {
       let entry = ErrorCatalog.errors.first { $0.code == error.code }

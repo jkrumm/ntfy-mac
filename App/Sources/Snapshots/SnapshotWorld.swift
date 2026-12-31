@@ -18,6 +18,8 @@
     var streamFailure: NtfyError?
     /// Without one only the local pipeline runs.
     var hasServer = true
+    /// Nil for a server that is read without an account.
+    var token: String? = "tk_snapshot"
     var gapHours: Double?
     var calm = false
     var failure: NtfyError?
@@ -42,8 +44,19 @@
         composer = scenario == .sending ? .hang : .fail
       case .settingsTenTopics:
         useTenTopics()
+      case .settingsPublicTopics:
+        usePublicTopics()
       case .settings, .onboarding:
         break
+      }
+    }
+
+    private mutating func usePublicTopics() {
+      token = nil
+      config = { config, _ in
+        config.url = SettingsModel.publicServer
+        config.anonymous = true
+        config.extraTopics = ["builds"]
       }
     }
 
@@ -83,7 +96,7 @@
       case .busy: useBusySet()
       case .paused, .presenting: hold(scenario)
       case .gap: gapHours = 3
-      case .offline, .halted, .blocked, .failure, .setup: breakDown(scenario)
+      case .offline, .halted, .blocked, .failure, .setup, .noTopics: breakDown(scenario)
       }
     }
 
@@ -105,6 +118,7 @@
       case .blocked: permission = NotificationPermission(authorization: .denied)
       case .failure: failure = .storage("disk full")
       case .setup: (hasServer, seeded) = (false, false)
+      case .noTopics: (streamFailure, seeded) = (.noTopics, false)
       default: break
       }
     }
@@ -156,7 +170,7 @@
       history = HistoryModel(
         source: source, opener: SnapshotLinkOpener(), clock: clock, config: config)
       history.publisher = SnapshotPublisherProvider(mode: options.composer)
-      let secrets = SnapshotSecrets(token: "tk_snapshot")
+      let secrets = SnapshotSecrets(token: options.token)
       let loginItem = SnapshotLoginItem(current: .enabled)
       let flow = { Self.flow(permissions, source: source, clock: clock) }
       settings = SettingsModel(
@@ -184,7 +198,8 @@
       await app.refreshPermission()
       for _ in 0..<250 {
         let hasGlance = app.glance != nil || options.historyFailure != nil
-        let hasFailed = app.receptionProblem != nil || options.streamFailure == nil
+        let hasFailed =
+          app.receptionProblem != nil || app.connection == .noTopics || options.streamFailure == nil
         if hasGlance, hasFailed, app.connection != .connecting { break }
         try? await Task.sleep(for: .milliseconds(20))
       }

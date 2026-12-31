@@ -328,18 +328,20 @@ import Testing
     await rig.supervisor.stop()
   }
 
-  @Test func noTopicsIsAFailureNotACrash() async {
+  @Test func noTopicsIsAStateNotACrash() async {
     let rig = SupervisorRig(topics: ScriptedTopicSource(topics: []))
     await rig.supervisor.start()
-    #expect(await rig.waitForBackoff()?.attempt == 1)
+    let until = SupervisorRig.epoch.addingTimeInterval(60)
+    #expect(await rig.waitFor(.noTopics(until: until)))
     #expect(rig.stream.calls.isEmpty)
     await rig.supervisor.stop()
   }
 
-  @Test func onlyInvalidTopicNamesIsAFailureNotACrash() async {
+  @Test func onlyInvalidTopicNamesIsNoTopic() async {
     let rig = SupervisorRig { $0.selection = TopicSelection(override: ["not valid", ""]) }
     await rig.supervisor.start()
-    #expect(await rig.waitForBackoff()?.attempt == 1)
+    let until = SupervisorRig.epoch.addingTimeInterval(60)
+    #expect(await rig.waitFor(.noTopics(until: until)))
     #expect(rig.stream.calls.isEmpty)
     await rig.supervisor.stop()
   }

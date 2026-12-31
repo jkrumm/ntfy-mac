@@ -9,8 +9,9 @@ import Foundation
 /// |-|-|
 /// | stopped | `start`, `restart` -> connecting / offline / paused |
 /// | connecting | `opened` or activity -> connected; failure or `connectTimeout` -> backingOff / halted |
-/// | connected | failure, clean finish or watchdog stall -> backingOff / halted |
+/// | connected | failure, clean finish or watchdog stall -> backingOff / noTopics / halted |
 /// | backingOff | `timerFired` at `until` -> connecting |
+/// | noTopics | `timerFired` at `until` -> connecting |
 /// | offline | `pathChanged(online: true)`, or the probe after `parkedProbe` -> connecting |
 /// | paused | `didWake`, `screensDidWake`, or the probe after `parkedProbe` -> connecting |
 /// | halted | `restart` or `stop` only |
@@ -41,6 +42,9 @@ public struct ReconnectMachine: Sendable {
     /// A 429 waits at least this long, and the server's Retry-After if longer, at most the cap.
     public var rateLimitFloor: TimeInterval = 60
     public var rateLimitCap: TimeInterval = 3600
+    /// How long until the topics are asked for again when there are none. It does not grow, so a
+    /// topic added on the server is picked up within it.
+    public var noTopicsDelay: TimeInterval = 60
     /// How long `paused` and `offline` wait for their event before a connection is tried anyway.
     public var parkedProbe: TimeInterval = 60
 
@@ -172,7 +176,7 @@ extension ReconnectMachine {
     asleep = false
     guard isLive else { return nil }
     switch status {
-    case .paused, .backingOff:
+    case .paused, .backingOff, .noTopics:
       attempt = 0
       return settle(at: now)
     default:
@@ -246,7 +250,7 @@ extension ReconnectMachine {
   private mutating func fire(at now: Date) -> Command? {
     guard let due = wakeUp, now >= due else { return nil }
     switch status {
-    case .backingOff: return settle(at: now)
+    case .backingOff, .noTopics: return settle(at: now)
     case .connecting, .connected: return fail(.serverUnreachable, at: now)
     case .paused:
       asleep = false
@@ -261,6 +265,14 @@ extension ReconnectMachine {
   private mutating func fail(_ error: NtfyError, at now: Date) -> Command {
     resetIfHealthy(at: now)
     if Self.isTerminal(error) { return park(.halted(error), at: now) }
+    if error == .noTopics {
+      // No fault: it counts no failure and does not back off further.
+      attempt = 0
+      let until = now.addingTimeInterval(timing.noTopicsDelay)
+      _ = park(.noTopics(until: until), at: now)
+      wakeUp = until
+      return .disconnect
+    }
     attempt += 1
     return retry(after: delay(for: error), at: now)
   }

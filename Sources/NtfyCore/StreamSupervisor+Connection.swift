@@ -57,7 +57,7 @@ extension StreamSupervisor {
       options.log(
         "ignored \(resolved.overflow.count) topic(s) beyond the \(TopicResolver.maxTopics) limit")
     }
-    guard !resolved.topics.isEmpty else { throw .invalidResponse("no topics to subscribe to") }
+    guard !resolved.topics.isEmpty else { throw .noTopics }
     return resolved.topics
   }
 
@@ -106,7 +106,8 @@ extension StreamSupervisor {
         }
       } catch {
         guard isCurrent(id) else { return }
-        if ReconnectMachine.isTerminal(error) {
+        // Nothing left to read ends the connection too, and says so.
+        if ReconnectMachine.isTerminal(error) || error == .noTopics {
           apply(.failed(error))
           return
         }
