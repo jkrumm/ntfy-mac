@@ -713,7 +713,7 @@ ntfy-mac config summary-key clear
 Send a local notification through the app (no server needed).
 
 ```
-ntfy-mac notify [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--url <url>] [--dismiss-after <number>]
+ntfy-mac notify [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--url <url>] [--dismiss-after <number>] [--id <string>] [--clear <string>]
 ```
 
 With --json the payload is read from stdin and the result is printed as JSON:
@@ -721,6 +721,8 @@ With --json the payload is read from stdin and the result is printed as JSON:
 ```sh
 echo '{"title":"T","body":"B"}' | ntfy-mac notify --json
 ```
+
+--id <key> (or "id" in the JSON) names a notification, and a later one with the same id replaces it. The --json result carries the id. --clear <key> marks it read and takes it off the screen; the history keeps it. --clear always prints JSON. A key is 1-64 letters, digits, - or _.
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
@@ -730,13 +732,15 @@ echo '{"title":"T","body":"B"}' | ntfy-mac notify --json
 | `--tag` | option | string |  | no | An emoji tag name; repeatable. Repeatable. |
 | `--url` | option | url |  | no | Open this URL when the notification is clicked. |
 | `--dismiss-after`, `-d` | option | number (seconds) |  | no | Remove the notification after this many seconds (0 keeps it). |
+| `--id` | option | string |  | no | A key; a later notification with it replaces this one. |
+| `--clear` | option | string |  | no | Take the notification with this id off the screen. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 **Needs**
 
 - Starts the app when it is down.
 
-**Error codes:** `usage`, `app-unavailable`, `internal`, `invalid-response`, `permission-denied`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `internal`, `invalid-response`, `permission-denied`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -744,6 +748,8 @@ echo '{"title":"T","body":"B"}' | ntfy-mac notify --json
 ntfy-mac notify -m "Deploy complete"
 ntfy-mac notify -t Alert -m "Disk usage above 90%" -p 5
 echo '{"title":"T","body":"B"}' | ntfy-mac notify --json
+ntfy-mac notify --id build -m "50%"
+ntfy-mac notify --clear build
 ```
 
 ## `ntfy-mac sounds`
@@ -1237,7 +1243,7 @@ ntfy-mac wait --topic alerts --match approve --after 4kDiPzq5aXhl --json
 Publish a message to a topic on the ntfy server.
 
 ```
-ntfy-mac publish <topic> --message <string> [--title <string>] [--priority <integer>] [--tag <string>...] [--click <url>]
+ntfy-mac publish <topic> [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--click <url>] [--id <string>] [--clear <string>]
 ```
 
 Sends the message with the configured token (never over plain http unless allowInsecure is set). -m - reads the message from stdin. Prints the id and time the server assigned.
@@ -1246,14 +1252,18 @@ Sends the message with the configured token (never over plain http unless allowI
 echo "build done" | ntfy-mac publish builds -m - -t CI -p 4 --tag white_check_mark
 ```
 
+--id <key> names the notification: a later publish with the same id replaces it, and publish <topic> --clear <key> marks it read and dismisses it on every device. A key is 1-64 letters, digits, - or _.
+
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
 | `topic` | positional | string |  | yes | The topic to publish to. |
-| `--message`, `-m` | option | string |  | yes | The message text, or - to read stdin. |
+| `--message`, `-m` | option | string |  | no | The message text, or - to read stdin. |
 | `--title`, `-t` | option | string |  | no | The title. |
 | `--priority`, `-p` | option | integer (1 to 5) |  | no | Priority 1-5. |
 | `--tag` | option | string |  | no | An emoji tag name; repeatable. Repeatable. |
 | `--click` | option | url |  | no | Open this URL when the notification is clicked. |
+| `--id` | option | string |  | no | A key; a later message with it replaces this one. |
+| `--clear` | option | string |  | no | Dismiss the notification with this id everywhere. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 **Needs**
@@ -1269,6 +1279,8 @@ echo "build done" | ntfy-mac publish builds -m - -t CI -p 4 --tag white_check_ma
 ```sh
 ntfy-mac publish builds -m "Deploy complete" -t CI -p 4
 echo "build done" | ntfy-mac publish builds -m - --tag white_check_mark
+ntfy-mac publish builds --id deploy -m "Deploying"
+ntfy-mac publish builds --clear deploy
 ```
 
 ## `ntfy-mac pause`

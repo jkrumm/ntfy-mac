@@ -72,6 +72,11 @@ ntfy-mac notify -m "Build passed" --tag white_check_mark
 ntfy-mac notify -m "Click me" --url https://example.com
 ntfy-mac notify -m "Temporary" -d 10                        # dismiss after 10s
 echo '{"title":"T","body":"B"}' | ntfy-mac notify --json    # full payload via stdin
+ntfy-mac notify --id build -m "50%"                          # name it
+ntfy-mac notify --id build -m "done"                         # replaces the one above
+ntfy-mac notify --clear build                                # off the screen, kept in history
+ntfy-mac publish builds --id deploy -m "Deploying"           # the same, on every device
+ntfy-mac publish builds --clear deploy
 ```
 
 ## Use from agents and scripts

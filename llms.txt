@@ -74,7 +74,7 @@ ntfy-mac wait --topic approvals --after "$id" --match '/^(yes|no)/i' --timeout 6
 - [`ntfy-mac subscribe [<topic>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-subscribe): Show the subscribed topics, add a local one, or reset.
 - [`ntfy-mac unsubscribe <topic>`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-unsubscribe): Remove a locally added topic.
 - [`ntfy-mac config`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-config): Show and change notification settings.
-- [`ntfy-mac notify [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--url <url>] [--dismiss-after <number>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-notify): Send a local notification through the app (no server needed).
+- [`ntfy-mac notify [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--url <url>] [--dismiss-after <number>] [--id <string>] [--clear <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-notify): Send a local notification through the app (no server needed).
 - [`ntfy-mac sounds [<filter>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-sounds): Preview the notification sounds.
 - [`ntfy-mac logs [--error] [--follow] [--last <duration>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-logs): Show the app's log from the unified log.
 - [`ntfy-mac update [--check]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-update): Update ntfy-mac to the latest release (the app's own updater).
@@ -91,7 +91,7 @@ ntfy-mac wait --topic approvals --after "$id" --match '/^(yes|no)/i' --timeout 6
 - [`ntfy-mac delete [<topic>] [<id>] [--all] [--topic <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-delete): Delete a message, or every message of a topic.
 - [`ntfy-mac tail [--topic <string>] [--unread] [--unacked] [--min-priority <integer>] [--since <duration-or-timestamp>] [--limit <integer>] [--follow]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-tail): Print messages as NDJSON, optionally following new ones.
 - [`ntfy-mac wait --topic <string> --match <string> [--timeout <number>] [--min-priority <integer>] [--after <string>] [--ack]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-wait): Block until a matching message arrives.
-- [`ntfy-mac publish <topic> --message <string> [--title <string>] [--priority <integer>] [--tag <string>...] [--click <url>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-publish): Publish a message to a topic on the ntfy server.
+- [`ntfy-mac publish <topic> [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--click <url>] [--id <string>] [--clear <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-publish): Publish a message to a topic on the ntfy server.
 - [`ntfy-mac pause [--for <duration>] [--until <timestamp>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-pause): Hold notifications back for a while.
 - [`ntfy-mac resume`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-resume): End a pause and show what was held back.
 - [`ntfy-mac present <off|on> [--for <duration>] [--indefinitely]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-present): Say you are presenting: hold notifications back.

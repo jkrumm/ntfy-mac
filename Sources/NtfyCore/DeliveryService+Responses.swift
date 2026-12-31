@@ -49,6 +49,15 @@ extension DeliveryService {
     await poster.remove(identifiers: [identifier])
   }
 
+  /// The sender's own `notify --clear`: like the server's `clear`, but the write comes first and
+  /// its failure reaches the caller, with the notification left alone.
+  public func dismiss(topic: String, sequenceID: String) async throws(NtfyError) {
+    try await history.markCleared(topic: topic, sequenceID: sequenceID)
+    let identifier = "\(topic)/\(sequenceID)"
+    forget(identifier: identifier)
+    await poster.remove(identifiers: [identifier])
+  }
+
   /// The user deleted the message (its whole sequence) from the history: the rows are hidden and
   /// its notification, timers and re-alerts are gone. `false` when the history does not know it;
   /// throws, with the notification left alone, when the history cannot be read or written.

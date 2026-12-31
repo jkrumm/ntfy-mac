@@ -37,6 +37,9 @@ enum NotifyValidation {
     if let seconds = payload.dismissAfterSeconds, !seconds.isFinite {
       return refuse("the dismiss time must be a number of seconds")
     }
+    if let key = payload.sequenceID, !TopicResolver.isValid(key) {
+      return refuse("the id must be 1-64 letters, digits, - or _")
+    }
     let dismiss = payload.dismissAfterSeconds.map { min(max($0, 0), maxDismissSeconds) }
     let title = payload.title.flatMap { $0.isEmpty ? nil : $0 }
     return .success(Accepted(title: title, dismissAfter: dismiss))

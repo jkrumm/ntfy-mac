@@ -9,10 +9,12 @@ public struct PublishRequest: Sendable, Hashable {
   public var priority: Priority?
   public var tags: [String]
   public var click: URL?
+  /// A later publish with the same one replaces this notification on every device.
+  public var sequenceID: String?
 
   public init(
     topic: String, message: String, title: String? = nil, priority: Priority? = nil,
-    tags: [String] = [], click: URL? = nil
+    tags: [String] = [], click: URL? = nil, sequenceID: String? = nil
   ) {
     self.topic = topic
     self.message = message
@@ -20,6 +22,7 @@ public struct PublishRequest: Sendable, Hashable {
     self.priority = priority
     self.tags = tags
     self.click = click
+    self.sequenceID = sequenceID
   }
 }
 
@@ -36,9 +39,11 @@ public struct PublishedMessage: Sendable, Hashable {
   }
 }
 
-/// Publishes messages to the server (`POST`).
+/// Publishes messages to the server (`POST`) and clears them (`PUT`).
 public protocol NtfyPublishing: Sendable {
   func publish(_ request: PublishRequest) async throws(NtfyError) -> PublishedMessage
+  /// Marks the notification with this key read and dismisses it on every device.
+  func clear(topic: String, key: String) async throws(NtfyError)
 }
 
 /// Whether the app starts at login, as macOS reports it for the main app.

@@ -232,11 +232,13 @@ public actor DeliveryService: Delivering {
   /// replaces the configured auto-dismiss of its priority for this one notification; 0 means
   /// never.
   ///
+  /// A later call with the same identifier replaces the earlier one, its dismiss time included.
+  ///
   /// A local message is an explicit action of the user, so topic settings (mute, minimum
   /// priority), quiet hours and meetings do not apply to it. A manual pause still holds it back.
   public func deliverLocal(_ message: NtfyMessage, dismissAfter: TimeInterval?) {
     localIdentifiers.insert(message.notificationIdentifier)
-    if let dismissAfter { dismissOverrides[message.notificationIdentifier] = dismissAfter }
+    dismissOverrides[message.notificationIdentifier] = dismissAfter
     deliver(message)
   }
 

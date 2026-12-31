@@ -16,6 +16,23 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func aReplacementWithoutADismissTimeStays() async throws {
+    let rig = DeliveryRig()
+    let first = rig.message("a", topic: "local", sequence: "build")
+    try await rig.history.append(first)
+    await rig.service.deliverLocal(first, dismissAfter: 10)
+    #expect(await rig.waitForPosts(1))
+    let second = rig.message("b", topic: "local", sequence: "build")
+    try await rig.history.append(second)
+    await rig.service.deliverLocal(second, dismissAfter: nil)
+    await rig.advance(1.5)
+    #expect(await rig.waitForPosts(2))
+    await rig.settle()
+    await rig.advance(30)
+    #expect(await rig.poster.removed.isEmpty)
+    await rig.service.shutdown()
+  }
+
   @Test func theConfigOverridesTheDismissDuration() async throws {
     let rig = DeliveryRig(config: Config(dismiss: [3: 2]))
     try await rig.receive("a")

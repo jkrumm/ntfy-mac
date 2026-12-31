@@ -19,6 +19,12 @@ public struct LocalMessaging: Sendable {
     await delivery.deliverLocal(message, dismissAfter: dismissAfter)
   }
 
+  /// Marks every message of the sequence read and acknowledged and takes its notification off
+  /// the screen; the history keeps them. A sequence nobody sent is not an error.
+  public func clear(topic: String, sequenceID: String) async throws(NtfyError) {
+    try await delivery.dismiss(topic: topic, sequenceID: sequenceID)
+  }
+
   /// False when the history does not know the message.
   public func acknowledge(topic: String, id: String) async throws(NtfyError) -> Bool {
     guard try await history.message(topic: topic, id: id) != nil else { return false }
