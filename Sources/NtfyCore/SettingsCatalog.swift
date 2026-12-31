@@ -30,7 +30,6 @@ public enum SettingID: String, Sendable, CaseIterable, Hashable {
   case summaryKey
   case summaryModel
   case summaryMinAwayMinutes
-  case summaryMinMessages
   case meetingMode
   case meetingUrgentBypass
   case presenting
@@ -241,8 +240,9 @@ public enum SettingsCatalog {
     SettingEntry(
       .summaryEnabled, .summary, "Summarize what I missed while away", key: "summary.enabled",
       command: "config set", example: "ntfy-mac config set summary.enabled on",
-      note: "Off by default. It says what is open, what recovered and how much else came. These "
-        + "facts need no model, endpoint or key, and nothing is sent."),
+      note: "Off by default. One notification when you come back and something new is open, "
+        + "saying what is open, what recovered and how much else came. Otherwise the menu bar "
+        + "panel says how much came. No model, endpoint or key is needed, and nothing is sent."),
     SettingEntry(
       .summaryEndpoint, .summary, "Summary endpoint", key: "summary.endpoint",
       command: "config set",
@@ -262,13 +262,11 @@ public enum SettingsCatalog {
     SettingEntry(
       .summaryMinAwayMinutes, .summary, "Minutes away before a digest",
       key: "summary.minAwayMinutes", command: "config set",
-      example: "ntfy-mac config set summary.minAwayMinutes 15",
-      note: "A digest covers what was shown since you last looked: the last digest, or the last "
-        + "time you opened History or the menu bar while connected. A pause, quiet hours or a meeting "
-        + "hold it back; after a return from lock or sleep those messages roll into the next one."),
-    SettingEntry(
-      .summaryMinMessages, .summary, "Messages needed for a digest", key: "summary.minMessages",
-      command: "config set", example: "ntfy-mac config set summary.minMessages 3"),
+      example: "ntfy-mac config set summary.minAwayMinutes 60",
+      note: "A locked Mac is back at the unlock, else when the displays wake. A digest covers "
+        + "what came since the last digest or your last look at History or the menu bar while connected. While "
+        + "it covers an absence, the summary of missed messages is left out. A pause, quiet hours "
+        + "or a meeting hold it back, and those messages roll into the next one."),
     SettingEntry(
       .allowPrivateNetworkActions, .actions, "Allow actions to reach the private network",
       key: "allowPrivateNetworkActions", command: "config set",

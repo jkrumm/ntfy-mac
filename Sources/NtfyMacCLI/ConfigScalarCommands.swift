@@ -13,7 +13,6 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
   case summaryEndpoint = "summary.endpoint"
   case summaryModel = "summary.model"
   case summaryMinAwayMinutes = "summary.minAwayMinutes"
-  case summaryMinMessages = "summary.minMessages"
 
   /// What `set` accepts, for the usage message.
   var expectation: String {
@@ -23,7 +22,6 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case .summaryEndpoint: "an http(s) URL, or an empty value to clear it"
     case .summaryModel: "a model name"
     case .summaryMinAwayMinutes: "a whole number of minutes, 0 or more"
-    case .summaryMinMessages: "a whole number above 0"
     case .reAlertIntervalSeconds: "a whole number of seconds above 0"
     case .reAlertMinPriority: "a priority from 1 to 5"
     case .reAlertMaxRepeats: "a whole number, 0 or more"
@@ -62,7 +60,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
   /// The whole numbers a numeric key takes.
   private var numbers: ClosedRange<Int> {
     switch self {
-    case .reAlertIntervalSeconds, .summaryMinMessages: 1...Int.max
+    case .reAlertIntervalSeconds: 1...Int.max
     case .reAlertMinPriority: Priority.range
     default: 0...Int.max
     }
@@ -76,8 +74,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case .reAlertIntervalSeconds: .int(config.reAlertIntervalSeconds)
     case .reAlertMinPriority: .int(config.reAlertMinPriority)
     case .reAlertMaxRepeats: .int(config.reAlertMaxRepeats)
-    case .summaryEnabled, .summaryEndpoint, .summaryModel, .summaryMinAwayMinutes,
-      .summaryMinMessages:
+    case .summaryEnabled, .summaryEndpoint, .summaryModel, .summaryMinAwayMinutes:
       summaryValue(config.summary)
     }
   }
@@ -87,8 +84,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case .summaryEnabled: .bool(summary.enabled)
     case .summaryEndpoint: .string(summary.endpoint ?? "")
     case .summaryModel: .string(summary.model)
-    case .summaryMinAwayMinutes: .int(summary.minAwayMinutes)
-    default: .int(summary.minMessages)
+    default: .int(summary.minAwayMinutes)
     }
   }
 
@@ -113,7 +109,6 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case (.summaryEndpoint, .string(let text)): summary.endpoint = text.isEmpty ? nil : text
     case (.summaryModel, .string(let text)): summary.model = text
     case (.summaryMinAwayMinutes, .int(let number)): summary.minAwayMinutes = number
-    case (.summaryMinMessages, .int(let number)): summary.minMessages = number
     default: break
     }
   }

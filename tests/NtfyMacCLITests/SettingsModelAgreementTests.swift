@@ -68,12 +68,11 @@ private struct NoQuitGuard: QuitGuarding {
     model.summaryModelText = "haiku"
     await model.commitSummaryModel()
     await model.setSummaryMinAwayMinutes(30)
-    await model.setSummaryMinMessages(5)
     let expected: [String: String] = [
       "allowInsecure": "true", "allowPrivateNetworkActions": "true", "reAlert": "false",
       "reAlertIntervalSeconds": "600", "reAlertMinPriority": "4", "reAlertMaxRepeats": "6",
       "summary.enabled": "true", "summary.endpoint": "https://gw.example.com/anthropic",
-      "summary.model": "haiku", "summary.minAwayMinutes": "30", "summary.minMessages": "5",
+      "summary.model": "haiku", "summary.minAwayMinutes": "30",
     ]
     #expect(Set(expected.keys) == Set(ConfigKey.allCases.map(\.rawValue)))
     for (key, value) in expected {

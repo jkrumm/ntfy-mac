@@ -1,60 +1,77 @@
 import Foundation
 
-/// Decides when the user is back and a digest of what they missed is due. Pure: it is told what
-/// happened and when, and answers with the moment to summarize from.
+/// Decides when the user is back from an absence long enough for a digest. Pure: it is told what
+/// happened and when.
 ///
 /// - Leaving is a lock, a display sleep or a system sleep; the first one starts the absence.
-/// - Returning is the displays coming back or an unlock (`didWake` alone can be a dark wake). A
-///   digest is due when the absence lasted at least `minAwayMinutes`.
-/// - Opening the History window or the menu bar is a check: a digest is due when the last check is
-///   at least `minAwayMinutes` old, and the open counts as a check either way.
-/// - The last check also moves when a digest was posted (`markChecked`), so the next digest
-///   starts where the last one stopped. Nothing is persisted: it starts at launch.
+/// - Returning is an unlock. An absence without a lock also ends when the displays come back; with
+///   one it does not, since a display can light up in an empty room. `didWake` alone can be a dark
+///   wake.
+/// - Opening the History window or the menu bar is never due. It only ends an absence whose unlock
+///   was missed.
 public struct ReturnPolicy: Sendable {
-  private var awaySince: Date?
-  private var lastCheck: Date
+  /// The start of the absence that runs, nil while the user is there.
+  public private(set) var awaySince: Date?
+  private var locked = false
+  /// The absence a window open ended, and when.
+  private var closedByWindow: (left: Date, at: Date)?
 
-  public init(now: Date) {
-    lastCheck = now
-  }
+  /// A window that stayed open becomes key again as the Mac is unlocked, which can be heard before
+  /// the unlock itself. A return this soon after it still counts for the absence it ended.
+  private static let windowLead: TimeInterval = 10
 
-  /// The start of the window to summarize when this event ends a long enough absence, else nil.
+  public init() {}
+
+  /// The start of the absence this event ends, when it lasted at least `minAwayMinutes`, else nil.
   public mutating func handle(
     _ event: SystemEvent, now: Date, settings: SummarySettings
   ) -> Date? {
     switch event {
-    case .willSleep, .screensDidSleep, .screenLocked:
+    case .willSleep, .screensDidSleep:
       awaySince = awaySince ?? now
       return nil
-    case .screensDidWake, .screenUnlocked:
-      guard let left = awaySince else { return nil }
-      awaySince = nil
-      guard settings.enabled, now.timeIntervalSince(left) >= minimum(settings) else {
-        return nil
-      }
-      return lastCheck
+    case .screenLocked:
+      awaySince = awaySince ?? now
+      locked = true
+      return nil
+    case .screensDidWake:
+      if locked { return nil }
+      return end(now: now, settings: settings)
+    case .screenUnlocked:
+      reopen(now: now)
+      return end(now: now, settings: settings)
     case .didWake, .pathChanged, .clockChanged:
       return nil
     }
   }
 
   /// The History window or the menu bar was opened.
-  public mutating func windowOpened(now: Date, settings: SummarySettings) -> Date? {
-    let previous = lastCheck
-    lastCheck = now
-    guard settings.enabled, now.timeIntervalSince(previous) >= minimum(settings) else {
-      return nil
-    }
-    return previous
+  public mutating func windowOpened(now: Date) {
+    if let left = awaySince { closedByWindow = (left, now) }
+    awaySince = nil
+    locked = false
   }
 
-  /// A digest was posted.
-  public mutating func markChecked(at now: Date) {
-    lastCheck = now
+  /// Whether the absence that runs has lasted long enough for a digest.
+  public func isLongAbsence(now: Date, settings: SummarySettings) -> Bool {
+    guard settings.enabled, let left = awaySince else { return false }
+    return now.timeIntervalSince(left) >= TimeInterval(settings.minAwayMinutes * 60)
   }
 
-  private func minimum(_ settings: SummarySettings) -> TimeInterval {
-    TimeInterval(settings.minAwayMinutes * 60)
+  private mutating func end(now: Date, settings: SummarySettings) -> Date? {
+    let left = awaySince
+    let due = isLongAbsence(now: now, settings: settings)
+    awaySince = nil
+    locked = false
+    return due ? left : nil
+  }
+
+  private mutating func reopen(now: Date) {
+    defer { closedByWindow = nil }
+    guard awaySince == nil, let closed = closedByWindow,
+      now.timeIntervalSince(closed.at) <= Self.windowLead
+    else { return }
+    awaySince = closed.left
   }
 }
 

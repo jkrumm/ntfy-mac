@@ -70,8 +70,9 @@ private struct Rig {
     get throws { try FileHealthStore(url: url).load()?.lastGap }
   }
 
-  func message(_ id: String) -> NtfyMessage {
-    NtfyMessage(id: id, topic: "ci", time: clock.now(), title: id, body: "body")
+  func message(_ id: String, priority: Priority = .default) -> NtfyMessage {
+    NtfyMessage(
+      id: id, topic: "ci", time: clock.now(), title: id, body: "body", priority: priority)
   }
 }
 
@@ -166,16 +167,17 @@ private struct Rig {
       events: ManualSystemEvents(),
       config: InMemoryConfigStore(
         Config(summary: SummarySettings(enabled: true))),
-      inbox: history, poster: rig.poster, status: nil, clock: rig.clock, gap: rig.notice,
+      inbox: history, poster: rig.poster, record: FakeDigestRecord(), status: nil,
+      clock: rig.clock, gap: rig.notice,
       calendar: rig.utc)
     await rig.earlierRun()
     rig.pass(minutes: 120)
     // Away long enough for a digest to be due, and over before the connection: a longer wait after
     // it would let the notice's own countdown end first.
     await digest.process(.screenLocked)
-    rig.pass(minutes: 20)
+    rig.pass(minutes: 70)
     for id in ["a", "b", "c"] {
-      let message = rig.message(id)
+      let message = rig.message(id, priority: .high)
       _ = try? await history.append(message)
       await history.markNotified(topic: message.topic, id: id, at: rig.clock.now())
     }
@@ -183,7 +185,7 @@ private struct Rig {
     rig.pass(minutes: 0.5)
     await digest.process(.screenUnlocked)
     let lines = await rig.poster.digests.first?.body.split(separator: "\n") ?? []
-    #expect(lines.first?.hasPrefix("ntfy-mac was not receiving for 2 hours,") == true)
+    #expect(lines.first?.hasPrefix("ntfy-mac was not receiving for 3 hours,") == true)
     #expect(lines.count > 1)
     // Taken: the countdown is gone.
     #expect(await eventually { rig.clock.sleeperCount == 0 })

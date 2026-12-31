@@ -8,99 +8,80 @@ private let active = SummarySettings(enabled: true, endpoint: "https://x.example
 private func later(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
 
 @Suite struct ReturnPolicyTests {
-  @Test func comingBackAfterTheThresholdIsDueFromTheLastCheck() {
-    var policy = ReturnPolicy(now: start)
-    #expect(policy.handle(.screensDidSleep, now: later(5), settings: active) == nil)
-    #expect(policy.handle(.screensDidWake, now: later(20), settings: active) == start)
+  private var policy = ReturnPolicy()
+
+  private mutating func send(
+    _ event: SystemEvent, at minutes: Double, settings: SummarySettings = active
+  ) -> Date? {
+    policy.handle(event, now: later(minutes), settings: settings)
   }
 
-  @Test func comingBackBeforeTheThresholdIsNotDue() {
-    var policy = ReturnPolicy(now: start)
-    _ = policy.handle(.screenLocked, now: later(5), settings: active)
-    #expect(policy.handle(.screenUnlocked, now: later(19.9), settings: active) == nil)
+  @Test mutating func withALockOnlyTheUnlockGivesOneDue() {
+    #expect(send(.screenLocked, at: 1) == nil)
+    #expect(send(.screensDidWake, at: 30) == nil)
+    #expect(send(.screensDidSleep, at: 31) == nil)
+    #expect(send(.screenUnlocked, at: 70) == later(1))
+    #expect(send(.screensDidWake, at: 71) == nil)
+    #expect(send(.screenUnlocked, at: 140) == nil)
   }
 
-  @Test func exactlyTheThresholdCounts() {
-    var policy = ReturnPolicy(now: start)
-    _ = policy.handle(.willSleep, now: later(1), settings: active)
-    #expect(policy.handle(.screensDidWake, now: later(16), settings: active) == start)
+  @Test mutating func aLockAfterTheDisplaysSleptStillWaitsForTheUnlock() {
+    _ = send(.screensDidSleep, at: 1)
+    _ = send(.screenLocked, at: 2)
+    #expect(send(.screensDidWake, at: 70) == nil)
+    #expect(send(.screenUnlocked, at: 71) == later(1))
   }
 
-  @Test func unlockAndWakeBothEndTheAbsence() {
-    var unlock = ReturnPolicy(now: start)
-    _ = unlock.handle(.screenLocked, now: later(1), settings: active)
-    #expect(unlock.handle(.screenUnlocked, now: later(30), settings: active) == start)
-    var wake = ReturnPolicy(now: start)
-    _ = wake.handle(.screensDidSleep, now: later(1), settings: active)
-    #expect(wake.handle(.screensDidWake, now: later(30), settings: active) == start)
+  @Test mutating func withoutALockAWakeIsEnough() {
+    _ = send(.screensDidSleep, at: 1)
+    #expect(send(.screensDidWake, at: 62) == later(1))
   }
 
-  @Test func aDarkWakeAloneIsNotAReturn() {
-    var policy = ReturnPolicy(now: start)
-    _ = policy.handle(.willSleep, now: later(1), settings: active)
-    #expect(policy.handle(.didWake, now: later(60), settings: active) == nil)
-    #expect(policy.handle(.pathChanged(online: true), now: later(61), settings: active) == nil)
+  @Test mutating func exactlyTheThresholdCounts() {
+    _ = send(.willSleep, at: 1)
+    #expect(send(.screensDidWake, at: 61) == later(1))
+    _ = send(.willSleep, at: 70)
+    #expect(send(.screensDidWake, at: 129.9) == nil)
   }
 
-  @Test func theFirstLeaveStartsTheAbsence() {
-    var policy = ReturnPolicy(now: start)
-    _ = policy.handle(.screenLocked, now: later(1), settings: active)
-    // The displays going dark after the lock does not restart the clock.
-    _ = policy.handle(.screensDidSleep, now: later(12), settings: active)
-    #expect(policy.handle(.screensDidWake, now: later(17), settings: active) == start)
+  @Test mutating func aDarkWakeAloneIsNotAReturn() {
+    _ = send(.willSleep, at: 1)
+    #expect(send(.didWake, at: 90) == nil)
+    #expect(send(.pathChanged(online: true), at: 91) == nil)
   }
 
-  @Test func oneAbsenceYieldsOneDigest() {
-    var policy = ReturnPolicy(now: start)
-    _ = policy.handle(.screensDidSleep, now: later(1), settings: active)
-    #expect(policy.handle(.screensDidWake, now: later(30), settings: active) == start)
-    #expect(policy.handle(.screenUnlocked, now: later(31), settings: active) == nil)
+  @Test mutating func aWindowOpenOnlyEndsTheAbsence() {
+    _ = send(.screenLocked, at: 1)
+    #expect(policy.isLongAbsence(now: later(90), settings: active))
+    policy.windowOpened(now: later(90))
+    #expect(!policy.isLongAbsence(now: later(90), settings: active))
+    #expect(send(.screenUnlocked, at: 91) == nil)
+    // The missed unlock is over, so a wake is enough again.
+    _ = send(.screensDidSleep, at: 100)
+    #expect(send(.screensDidWake, at: 170) == later(100))
   }
 
-  @Test func aReturnWithoutALeaveIsIgnored() {
-    var policy = ReturnPolicy(now: start)
-    #expect(policy.handle(.screenUnlocked, now: later(60), settings: active) == nil)
+  @Test mutating func anUnlockRightAfterAKeptWindowStillReturns() {
+    _ = send(.screenLocked, at: 1)
+    policy.windowOpened(now: later(70))
+    #expect(send(.screenUnlocked, at: 70.1) == later(1))
   }
 
-  @Test func theDigestStartsWhereTheLastOneStopped() {
-    var policy = ReturnPolicy(now: start)
-    policy.markChecked(at: later(10))
-    _ = policy.handle(.screenLocked, now: later(11), settings: active)
-    #expect(policy.handle(.screenUnlocked, now: later(40), settings: active) == later(10))
+  @Test mutating func aWakeRightAfterAWindowOpenIsNotDue() {
+    _ = send(.screensDidSleep, at: 1)
+    policy.windowOpened(now: later(70))
+    #expect(send(.screensDidWake, at: 70.1) == nil)
   }
 
-  @Test func openingTheWindowAfterAWhileIsDueAndCountsAsACheck() {
-    var policy = ReturnPolicy(now: start)
-    #expect(policy.windowOpened(now: later(20), settings: active) == start)
-    #expect(policy.windowOpened(now: later(21), settings: active) == nil)
-    #expect(policy.windowOpened(now: later(36), settings: active) == later(21))
-  }
-
-  @Test func openingTheWindowSoonAfterANeighbouringCheckIsNotDue() {
-    var policy = ReturnPolicy(now: start)
-    #expect(policy.windowOpened(now: later(5), settings: active) == nil)
-    #expect(policy.windowOpened(now: later(19), settings: active) == nil)
-  }
-
-  @Test func aWindowOpenMovesTheStartOfTheNextDigest() {
-    var policy = ReturnPolicy(now: start)
-    _ = policy.windowOpened(now: later(5), settings: active)
-    _ = policy.handle(.screenLocked, now: later(6), settings: active)
-    #expect(policy.handle(.screenUnlocked, now: later(30), settings: active) == later(5))
-  }
-
-  @Test func theThresholdComesFromTheCurrentSettings() {
-    var policy = ReturnPolicy(now: start)
+  @Test mutating func theThresholdComesFromTheCurrentSettings() {
     var short = active
     short.minAwayMinutes = 2
-    _ = policy.handle(.screenLocked, now: later(1), settings: short)
-    #expect(policy.handle(.screenUnlocked, now: later(4), settings: short) == start)
+    _ = send(.screenLocked, at: 1, settings: short)
+    #expect(send(.screenUnlocked, at: 4, settings: short) == later(1))
   }
 
-  @Test func aDisabledDigestIsNeverDue() {
-    var policy = ReturnPolicy(now: start)
-    _ = policy.handle(.screenLocked, now: later(1), settings: SummarySettings())
-    #expect(policy.handle(.screenUnlocked, now: later(90), settings: SummarySettings()) == nil)
-    #expect(policy.windowOpened(now: later(180), settings: SummarySettings()) == nil)
+  @Test mutating func aDisabledDigestIsNeverDue() {
+    _ = send(.screenLocked, at: 1, settings: SummarySettings())
+    #expect(send(.screenUnlocked, at: 90, settings: SummarySettings()) == nil)
   }
 }

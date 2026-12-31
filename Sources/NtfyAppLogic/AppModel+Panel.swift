@@ -76,6 +76,16 @@ extension AppModel {
 
   public func dismissGapNotice() { dismissedGap = lastGap?.to }
 
+  /// What a calm return says instead of a digest.
+  public var awayLine: String? {
+    guard let away else { return nil }
+    let noun = away.count == 1 ? "message" : "messages"
+    return "While away: \(away.count) \(noun) since \(clockText(away.since)), nothing new needs you"
+  }
+
+  /// For the UI snapshots; the app gets it from the digest when the panel opens.
+  public func show(_ calm: CalmReturn) { away = calm }
+
   /// "New since 18:04".
   public func clockText(_ date: Date) -> String {
     PanelText.clock(date, now: clock.now(), calendar: calendar)

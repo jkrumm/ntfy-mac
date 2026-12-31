@@ -53,7 +53,7 @@ private final class ManualStatus: Sendable {
   }
 
   @Test func messagesStoredAfterTheReturnAreInTheDigest() async {
-    await rig.absence(away: 20, messages: 1)
+    await rig.absence(messages: 1)
     #expect(await waits())
     status.set(.connecting)
     await rig.arrive("late1")
@@ -65,7 +65,7 @@ private final class ManualStatus: Sendable {
   }
 
   @Test func aReturnWithoutAReconnectPostsAtTheLimit() async {
-    await rig.absence(away: 20, returning: .screensDidWake)
+    await rig.absence(leaving: .screensDidSleep, returning: .screensDidWake)
     #expect(await waits())
     await settle()
     #expect(await counts.isEmpty)
@@ -75,7 +75,7 @@ private final class ManualStatus: Sendable {
 
   @Test(arguments: [ConnectionStatus.connecting, .offline, .paused])
   func theLimitWithoutAConnectionLeavesTheWindowForTheNextReturn(at limit: ConnectionStatus) async {
-    await rig.absence(away: 20)
+    await rig.absence()
     #expect(await waits())
     status.set(limit)
     reachLimit()
@@ -87,23 +87,15 @@ private final class ManualStatus: Sendable {
     await rig.arrive("late1")
     await rig.arrive("late2")
     await rig.runner.process(.screenLocked)
-    rig.minutes(20)
+    rig.minutes(70)
     await rig.runner.process(.screenUnlocked)
     #expect(await waits())
     status.set(.connected)
     #expect(await eventually { await counts == [5] })
   }
 
-  @Test func aLookWhileConnectedCounts() async {
-    rig.minutes(1)
-    for index in 0..<3 { await rig.arrive("m\(index)") }
-    rig.minutes(20)
-    await rig.runner.windowOpened()
-    #expect(await counts == [3])
-  }
-
   @Test func aMessageStillQueuedIsCountedOnce() async {
-    await rig.absence(away: 20, messages: 2)
+    await rig.absence(messages: 2)
     #expect(await waits())
     await rig.queue("queued")
     rig.clock.advance(by: .seconds(1))
@@ -112,9 +104,9 @@ private final class ManualStatus: Sendable {
 
     rig.minutes(1)
     await rig.history.markNotified(topic: "ci", id: "queued", at: rig.clock.now())
-    for index in 0..<3 { await rig.arrive("next\(index)") }
+    for index in 0..<3 { await rig.arrive("next\(index)", priority: 4) }
     await rig.runner.process(.screenLocked)
-    rig.minutes(20)
+    rig.minutes(70)
     await rig.runner.process(.screenUnlocked)
     status.set(.connected)
     #expect(await eventually { await counts.count == 2 })
@@ -122,7 +114,7 @@ private final class ManualStatus: Sendable {
   }
 
   @Test func openingTheMenuDuringTheWaitGivesOneDigestWithTheLateMessages() async {
-    await rig.absence(away: 20)
+    await rig.absence()
     #expect(await waits())
     await rig.runner.windowOpened()
     #expect(await counts.isEmpty)
@@ -135,7 +127,7 @@ private final class ManualStatus: Sendable {
   }
 
   @Test func stoppingDuringTheWaitPostsNothing() async {
-    await rig.absence(away: 20)
+    await rig.absence()
     #expect(await waits())
     await rig.runner.stop()
     #expect(rig.clock.sleeperCount == 0)
@@ -146,16 +138,16 @@ private final class ManualStatus: Sendable {
 
   @Test func aLockDuringTheWaitStartsTheNextAbsenceWhenItHappens() async {
     await rig.runner.start()
-    await rig.absence(away: 20)
+    await rig.absence()
     #expect(await waits())
     let reads = rig.clock.nowReads
     rig.events.send(.screenLocked)
     #expect(await eventually { rig.clock.nowReads > reads })
     reachLimit()
     #expect(await eventually { await counts.count == 1 })
-    // 15 minutes after the lock, but only 14.5 after the digest.
-    rig.clock.advance(by: .seconds(15 * 60) - AwayDigestRunner.catchUpLimit)
-    for index in 0..<3 { await rig.arrive("next\(index)") }
+    // An hour after the lock, however long the digest waited.
+    rig.clock.advance(by: .seconds(60 * 60) - AwayDigestRunner.catchUpLimit)
+    for index in 0..<3 { await rig.arrive("next\(index)", priority: 4) }
     rig.events.send(.screenUnlocked)
     #expect(await waits())
     status.set(.connected)
@@ -164,7 +156,7 @@ private final class ManualStatus: Sendable {
   }
 
   @Test func theHoldAndTheConfigAreReadAfterTheWait() async {
-    await rig.absence(away: 20)
+    await rig.absence()
     #expect(await waits())
     await rig.config.update { $0.pausedUntil = rig.clock.now().addingTimeInterval(3600) }
     status.set(.connected)
@@ -173,7 +165,7 @@ private final class ManualStatus: Sendable {
 
     await rig.config.update { $0.pausedUntil = nil }
     await rig.runner.process(.screenLocked)
-    rig.minutes(20)
+    rig.minutes(70)
     await rig.runner.process(.screenUnlocked)
     await rig.config.update { $0.summary.enabled = false }
     status.set(.connected)

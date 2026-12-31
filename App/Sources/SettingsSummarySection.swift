@@ -18,8 +18,8 @@ struct SettingsSummarySection: View {
         .help(settingCommandHint(.summaryEnabled))
       } footer: {
         Text(
-          "When you return to your Mac or open History after a while, one notification says "
-            + "what is still open, what recovered and how much else came. No model is needed."
+          "When you come back, one notification appears only if something open is new. "
+            + "Otherwise the menu bar panel says how many messages came."
         )
       }
       Section("Endpoint") {
@@ -73,14 +73,6 @@ struct SettingsSummarySection: View {
           in: 0...600, step: 5
         )
         .help(settingCommandHint(.summaryMinAwayMinutes))
-        Stepper(
-          "\(settingLabel(.summaryMinMessages)): \(model.config.summary.minMessages)",
-          value: Binding(
-            get: { model.config.summary.minMessages },
-            set: { value in Task { await model.setSummaryMinMessages(value) } }),
-          in: 1...100
-        )
-        .help(settingCommandHint(.summaryMinMessages))
       }
     }
     .formStyle(.grouped)

@@ -57,14 +57,6 @@ extension SettingsModel {
     await write { $0.summary.minAwayMinutes = minutes }
   }
 
-  public func setSummaryMinMessages(_ count: Int) async {
-    guard count > 0 else {
-      refuse("The number of messages must be above 0.")
-      return
-    }
-    await write { $0.summary.minMessages = count }
-  }
-
   /// Stores the typed key in the Keychain.
   public func saveSummaryKey() async {
     let key = summaryKeyText.trimmingCharacters(in: .whitespacesAndNewlines)

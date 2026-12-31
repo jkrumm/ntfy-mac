@@ -82,6 +82,10 @@ Messages that must be acknowledged (priority at or above `reAlertMinPriority`, w
 | 1 to 12 hours                | One summary: "N notifications while you were away"    |
 | over 12 hours                | Stored only, no notification                          |
 
+## Away digest
+
+The away digest is a single notification when you come back after `summary.minAwayMinutes` (default 60), posted only when something open has a message since the last digest or your last look at the menu bar panel or History, whichever is later. A look while disconnected does not count. Otherwise the panel says once how many messages came and that nothing new needs you. It is off by default (`summary.enabled`) and uses no model. A locked Mac counts as back when you unlock it, an unlocked one when its displays wake. While the digest covers an absence, you get no "N notifications while you were away" summary. A pause, quiet hours or a meeting holds the digest back, and its time span rolls into the next one.
+
 ## Health record
 
 The app keeps a small record of itself in `health.json` on your Mac, holding only numbers and times, and never sends it anywhere.
@@ -90,7 +94,7 @@ The app keeps a small record of itself in `health.json` on your Mac, holding onl
 - **Days:** minutes connected, dropped connections by cause (sleep, network, server), messages received, how many came more than 10 seconds late while the Mac was awake and the longest such delay, CPU time and peak memory of the running app.
 - **Last gap:** from when to when the app last received nothing for more than an hour, and how many messages the catch-up stored.
 - **Looks:** how often the menu bar panel was opened each day, and when you last looked at it or at the History window. The bell and `ntfy-mac glance` count what is new from there.
-- **Not filled yet:** the time of the last digest. The record has a place for it, but nothing writes it so far.
+- **Last digest:** when the away digest was last posted, or the return was calm.
 
 The file sits beside the history database in the app support directory (mode 600), never holds a topic, title, message text, server or message id, keeps 90 days, and is removed by `ntfy-mac uninstall`. It is written at the start and end of a run, when the connection changes and with the hourly pruning, so counts of a crashed run can lack up to an hour. A file that does not decode is renamed to `health.json.broken`, and one written by a newer version is left as it is.
 

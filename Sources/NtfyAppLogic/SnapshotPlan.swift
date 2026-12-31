@@ -25,6 +25,8 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
   case blocked
   /// An action could not be saved.
   case failure
+  /// Back after an absence that brought nothing new to act on.
+  case away
   /// No server yet.
   case setup
   /// Ten topics: a flood, a burst, an open outage and a question.

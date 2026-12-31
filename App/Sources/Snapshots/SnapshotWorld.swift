@@ -19,6 +19,7 @@
     /// Without one only the local pipeline runs.
     var hasServer = true
     var gapHours: Double?
+    var calm = false
     var failure: NtfyError?
     /// Set when the history cannot be opened: no pipeline runs.
     var historyFailure: NtfyError?
@@ -76,6 +77,7 @@
     private mutating func prepare(popover scenario: PopoverScenario) {
       switch scenario {
       case .calm: settled = true
+      case .away: (settled, calm) = (true, true)
       case .open, .chosen, .options: break
       case .older: older = true
       case .busy: useBusySet()
@@ -187,6 +189,9 @@
       }
       await app.refresh()
       if let failure = options.failure { app.noteFailure("Not done", failure) }
+      if options.calm {
+        app.show(CalmReturn(count: 19, since: Date().addingTimeInterval(-2 * 3600)))
+      }
       await history.refresh()
       await settings.reload()
     }

@@ -1,0 +1,3 @@
+kind: Changed
+body: The away digest now interrupts you only when something open is new, one hour away by default, and otherwise the menu bar panel says how many messages came.
+time: 2026-12-31T12:40:00.000000+01:00

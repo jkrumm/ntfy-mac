@@ -12,6 +12,9 @@ public struct HealthRecord: Codable, Sendable, Equatable {
   public var runs: [HealthRun] = []
   /// When the user last looked: at the menu bar panel or the History window.
   public var lastLook: Date?
+  /// The last look made while everything sent so far could be there: connected, or without a
+  /// stream. The away digest starts from it.
+  public var lastSyncedLook: Date?
   /// When the last away digest was settled.
   public var lastDigest: Date?
   /// One entry per local day, oldest first.
@@ -122,9 +125,18 @@ public protocol LookRecording: Sendable {
   func lastGap() async -> HealthGap?
 }
 
+/// What the away digest remembers across runs of the app.
+public protocol DigestRecording: Sendable {
+  /// The later of the last settled digest and the last look that could see everything, nil before
+  /// either.
+  func lastSeen() async -> Date?
+  /// A digest was posted, or the return was calm.
+  func digestSettled(at date: Date) async
+}
+
 /// Writes the health record of one run. It has no timer of its own: the record is saved at the
 /// start and the end of the run, on a change of the connection, on a look and on `tick`.
-public actor HealthRecorder: LookRecording {
+public actor HealthRecorder: LookRecording, DigestRecording {
   /// A message stored later than this after the server's time counts as late.
   public static let lateAfter: TimeInterval = 10
   /// A stretch longer than this is a gap.
@@ -292,11 +304,22 @@ public actor HealthRecorder: LookRecording {
 
   public func lastGap() -> HealthGap? { record.lastGap }
 
+  public func lastSeen() -> Date? {
+    [record.lastDigest, record.lastSyncedLook].compactMap { $0 }.max()
+  }
+
+  public func digestSettled(at date: Date) {
+    guard runStart != nil else { return }
+    record.lastDigest = date
+    write(at: clock.now())
+  }
+
   /// The user looked at the menu bar panel (`panel`) or at the History window.
   public func look(panel: Bool) {
     guard runStart != nil else { return }
     let now = clock.now()
     record.lastLook = now
+    if status == .connected || status == .stopped { record.lastSyncedLook = now }
     if panel { today(now) { $0.openings += 1 } }
     write(at: now)
   }

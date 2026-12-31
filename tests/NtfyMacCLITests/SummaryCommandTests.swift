@@ -116,7 +116,7 @@ import Testing
     let rig = CLIRig()
     for (key, value) in [
       ("summary.enabled", "on"), ("summary.endpoint", "https://gw.example.com/anthropic/"),
-      ("summary.model", "haiku"), ("summary.minAwayMinutes", "30"), ("summary.minMessages", "5"),
+      ("summary.model", "haiku"), ("summary.minAwayMinutes", "30"),
     ] {
       let result = await rig.run("config", "set", key, value)
       #expect(result.exit == .success, "\(key): \(result.stderr)")
@@ -126,7 +126,7 @@ import Testing
       summary
         == SummarySettings(
           enabled: true, endpoint: "https://gw.example.com/anthropic", model: "haiku",
-          minAwayMinutes: 30, minMessages: 5))
+          minAwayMinutes: 30))
     let got = await rig.run("config", "get", "summary.endpoint")
     #expect(got.stdout == "summary.endpoint = https://gw.example.com/anthropic\n")
   }
@@ -142,7 +142,7 @@ import Testing
 
   @Test(arguments: [
     ("summary.enabled", "maybe"), ("summary.endpoint", "gateway"), ("summary.model", " "),
-    ("summary.minAwayMinutes", "-1"), ("summary.minMessages", "0"),
+    ("summary.minAwayMinutes", "-1"),
   ]) func badValuesAreUsageErrors(key: String, value: String) async {
     let rig = CLIRig()
     let result = await rig.run("config", "set", key, value)
