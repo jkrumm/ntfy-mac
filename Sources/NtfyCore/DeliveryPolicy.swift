@@ -7,8 +7,7 @@ public enum DeliveryPolicy {
 
   public static func content(for message: NtfyMessage, config: Config) -> NotificationContent {
     let profile = PriorityProfile(priority: message.priority.rawValue, config: config)
-    let requiresAcknowledge =
-      config.reAlert && message.priority.rawValue >= config.reAlertMinPriority
+    let requiresAcknowledge = requiresAcknowledge(message, config: config)
     let emojis = TagEmoji.render(message.tags)
     let ref = MessageRef(topic: message.topic, id: message.id)
     return NotificationContent(
@@ -20,12 +19,19 @@ public enum DeliveryPolicy {
       sound: profile.sound,
       interruption: profile.interruption,
       relevance: profile.relevance,
-      dismissAfter: profile.dismissAfter,
+      dismissAfter: message.isQuestion ? nil : profile.dismissAfter,
       clickURL: message.click.flatMap(URLPolicy.openable),
       imageURL: imageURL(for: message),
       buttons: buttons(for: message, config: config, requiresAcknowledge: requiresAcknowledge),
       requiresAcknowledge: requiresAcknowledge,
       messageRef: ref)
+  }
+
+  /// Whether the message repeats until the user acknowledges it. A question does not: only its
+  /// options or its end take it away.
+  static func requiresAcknowledge(_ message: NtfyMessage, config: Config) -> Bool {
+    config.reAlert && message.priority.rawValue >= config.reAlertMinPriority
+      && !message.isQuestion
   }
 
   /// The title, prefixed with the topic's emoji when the topic has one.
@@ -68,6 +74,11 @@ public enum DeliveryPolicy {
   private static func button(
     for action: MessageAction, at index: Int, config: Config, usedIDs: inout Set<String>
   ) -> NotificationButton? {
+    if action.kind == .answer {
+      return NotificationButton(
+        id: uniqueID(for: action, usedIDs: &usedIDs), title: action.label, action: .answer,
+        actionIndex: index)
+    }
     guard action.kind == .view || action.kind == .http, let url = action.url else { return nil }
     let decision = ActionPolicy.evaluate(action, config: config)
     if case .deny = decision { return nil }

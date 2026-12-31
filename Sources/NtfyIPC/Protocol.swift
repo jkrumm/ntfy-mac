@@ -42,6 +42,9 @@ public enum Command: String, Codable, Sendable, CaseIterable {
   /// Checks for an update, or starts the update flow (`Request.update`). Added after the first
   /// v1 release: an older app answers `bad-request`.
   case update
+  /// Asks the user a question with answer buttons (`Request.ask`). Added after the first v1
+  /// release: an older app answers `bad-request`.
+  case ask
 }
 
 public struct Request: Versioned, Hashable {
@@ -64,12 +67,15 @@ public struct Request: Versioned, Hashable {
   public let delete: DeletePayload?
   /// Payload of `Command.update`.
   public let update: UpdatePayload?
+  /// Payload of `Command.ask`.
+  public let ask: AskPayload?
 
   public init(
     id: String, command: Command, notify: NotifyPayload? = nil, ack: MessageTarget? = nil,
     clear: MessageTarget? = nil, remind: RemindPayload? = nil, ackAll: AckAllPayload? = nil,
     loginItem: LoginItemPayload? = nil, delete: DeletePayload? = nil,
-    update: UpdatePayload? = nil, protocolVersion: Int = IPC.protocolVersion
+    update: UpdatePayload? = nil, ask: AskPayload? = nil,
+    protocolVersion: Int = IPC.protocolVersion
   ) {
     self.protocolVersion = protocolVersion
     self.id = id
@@ -82,6 +88,7 @@ public struct Request: Versioned, Hashable {
     self.loginItem = loginItem
     self.delete = delete
     self.update = update
+    self.ask = ask
   }
 }
 
@@ -98,6 +105,8 @@ public struct ErrorCode: RawRepresentable, Codable, Sendable, Hashable {
   public static let badRequest = ErrorCode(rawValue: "bad-request")
   public static let unsupportedVersion = ErrorCode(rawValue: "unsupported-version")
   public static let notFound = ErrorCode(rawValue: "not-found")
+  /// A pause, quiet hours or a meeting holds notifications back, so nothing was asked.
+  public static let held = ErrorCode(rawValue: "held")
   public static let internalError = ErrorCode(rawValue: "internal")
 }
 

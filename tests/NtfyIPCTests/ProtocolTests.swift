@@ -30,6 +30,10 @@ import Testing
       Request(id: "11", command: .delete, delete: DeletePayload(topic: "t")),
       Request(id: "12", command: .update, update: UpdatePayload(check: true)),
       Request(id: "13", command: .update, update: UpdatePayload(check: false)),
+      Request(
+        id: "14", command: .ask,
+        ask: AskPayload(
+          question: "Q", detail: "D", from: "CI", options: ["A", "B"], timeoutSeconds: 60)),
     ]
     #expect(Set(requests.map(\.command)) == Set(Command.allCases))
     for request in requests { #expect(try roundTrip(request) == request) }
@@ -48,7 +52,8 @@ import Testing
         delete: DeleteResult(deleted: 2),
         update: UpdateStatusPayload(
           channel: "direct", currentVersion: "2.0.0", latestVersion: "2.1.0",
-          updateAvailable: true, reason: "team-mismatch"))
+          updateAvailable: true, reason: "team-mismatch"),
+        ask: AskResult(id: "local-1", askedAt: until))
     )
     #expect(try roundTrip(success) == success)
     let failed = Response.failure(id: "2", code: .permissionDenied, message: "no")

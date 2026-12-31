@@ -36,6 +36,8 @@ public protocol ResponseDelivering: Sendable {
   func acknowledge(topic: String, id: String) async throws(NtfyError)
   /// Marks the message read and acknowledged.
   func opened(topic: String, id: String) async throws(NtfyError)
+  /// Answers a question with one of its options; a late answer only clears the question.
+  func answer(topic: String, id: String, option: String) async throws(NtfyError)
   /// A message that was shown although the history could not store it; nil for any other.
   func unstoredMessage(_ ref: MessageRef) async -> NtfyMessage?
 }
@@ -95,6 +97,7 @@ public struct ResponseHandler: Sendable {
     let content = DeliveryPolicy.content(for: stored.message, config: settings)
     switch response.kind {
     case .body:
+      if stored.message.isQuestion { return await openQuestion(ref) }
       return await open(content)
     case .button(let id):
       guard let button = content.buttons.first(where: { $0.id == id }) else {
@@ -120,6 +123,11 @@ public struct ResponseHandler: Sendable {
       return ignored("no action \(index) on \(ref.topic)/\(ref.id)")
     }
     let action = message.actions[index]
+    if action.kind == .answer {
+      return await recorded { () async throws(NtfyError) in
+        try await delivery.answer(topic: message.topic, id: message.id, option: action.label)
+      }
+    }
     let settings = await currentConfig()
     var reason: String?
     switch await decision(on: action, config: settings) {
@@ -179,6 +187,14 @@ public struct ResponseHandler: Sendable {
     }
   }
 
+  /// Reading a question is no answer, so it is marked read only and stays open.
+  private func openQuestion(_ ref: MessageRef) async -> ResponseOutcome {
+    await presenter.show(topic: ref.topic, id: ref.id)
+    return await recorded { () async throws(NtfyError) in
+      try await inbox.markRead(topic: ref.topic, id: ref.id)
+    }
+  }
+
   // MARK: Buttons
 
   private func press(
@@ -194,7 +210,7 @@ public struct ResponseHandler: Sendable {
       return await recorded { () async throws(NtfyError) in
         try await delivery.opened(topic: message.topic, id: message.id)
       }
-    case .http:
+    case .http, .answer:
       guard let index = button.actionIndex else { return ignored("no action behind \(button.id)") }
       return await run(actionAt: index, of: message.ref)
     }

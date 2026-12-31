@@ -18,7 +18,7 @@ struct HandlerRig {
   init(
     config initial: Config = Config(), permission: NotificationPermission = .allowed,
     pipelineAvailable: Bool = true, meeting: (any MeetingStateProviding)? = nil,
-    updates: (any UpdateControlling)? = nil
+    updates: (any UpdateControlling)? = nil, calendar: Calendar = .autoupdatingCurrent
   ) {
     history = InMemoryHistoryStore(clock: clock)
     config = InMemoryConfigStore(initial)
@@ -30,7 +30,7 @@ struct HandlerRig {
     handler = IPCRequestHandler(
       pipeline: { pipelineAvailable ? handles : nil }, config: config,
       permissions: self.permission, clock: clock, loginItem: InMemoryLoginItem(),
-      meeting: meeting, updates: updates)
+      meeting: meeting, updates: updates, calendar: calendar)
   }
 
   func send(_ request: Request) async -> Response { await handler.handle(request) }

@@ -34,7 +34,8 @@ Every command takes --json for machine-readable output on stdout.
 | not-configured | 1 | No server URL or token yet; run setup. |
 | config-invalid | 1 | The configured URL or token is unusable. |
 | not-found | 1 | No such message in the history. |
-| timeout | 1 | wait found no matching message in time. |
+| timeout | 1 | wait found no matching message in time, or nobody answered ask. |
+| held | 1 | A pause, quiet hours or a meeting holds notifications back; nothing was asked. |
 | not-subscribed | 1 | The app does not follow the topic; run subscribe. |
 | unauthorized | 3 | The server rejected the token (401/403). |
 | server-unreachable | 7 | The server did not answer. |
@@ -51,7 +52,7 @@ Every command takes --json for machine-readable output on stdout.
 | internal | 1 | The app failed while handling the request. |
 | topic-not-local | 1 | Only local topics can be removed. |
 | no-match | 1 | No sound matches the filter. |
-| cancelled | 1 | The user declined the confirmation. |
+| cancelled | 1 | The user declined the confirmation, or stopped ask before an answer. |
 | setup-cancelled | 1 | The setup wizard was cancelled. |
 | token-present | 1 | setup --anonymous found a token that would be used; see --forget-token. |
 | logs-failed | 1 | The log tool failed. |
@@ -81,6 +82,7 @@ Everything the History window does to a message has a command, except running a 
 | [`ntfy-mac unsubscribe`](#ntfy-mac-unsubscribe) | Remove a locally added topic. |
 | [`ntfy-mac config`](#ntfy-mac-config) | Show and change notification settings. |
 | [`ntfy-mac notify`](#ntfy-mac-notify) | Send a local notification through the app (no server needed). |
+| [`ntfy-mac ask`](#ntfy-mac-ask) | Ask a question and print the answer. |
 | [`ntfy-mac sounds`](#ntfy-mac-sounds) | Preview the notification sounds. |
 | [`ntfy-mac logs`](#ntfy-mac-logs) | Show the app's log from the unified log. |
 | [`ntfy-mac update`](#ntfy-mac-update) | Update ntfy-mac to the latest release (the app's own updater). |
@@ -750,6 +752,39 @@ ntfy-mac notify -t Alert -m "Disk usage above 90%" -p 5
 echo '{"title":"T","body":"B"}' | ntfy-mac notify --json
 ntfy-mac notify --id build -m "50%"
 ntfy-mac notify --clear build
+```
+
+## `ntfy-mac ask`
+
+Ask a question and print the answer.
+
+```
+ntfy-mac ask <question> [--option <string>...] [--detail <string>] [--from <string>] [--timeout <number>]
+```
+
+For scripts and agents that need a decision from the user of this Mac. Needs no server. Starts the app if needed, shows the question as a notification with a button per option and prints the option that was pressed. Without --option the options are Yes and No; otherwise give two or three. No answer within --timeout seconds exits 1 with the error code timeout, Ctrl-C with cancelled; both take the question away. While a pause, quiet hours or a meeting holds notifications back nothing is asked, and it exits 1 with held.
+
+| Argument | Kind | Type | Default | Required | Description |
+|-|-|-|-|-|-|
+| `question` | positional | string |  | yes | The question. |
+| `--option` | option | string |  | no | An answer to offer; give two or three (default Yes and No). Repeatable. |
+| `--detail` | option | string |  | no | More text below the question. |
+| `--from` | option | string |  | no | Who asks, shown as the title (default ntfy-mac). |
+| `--timeout` | option | number (seconds) | `300.0` | no | Give up after this many seconds (default 300, at most 86400). |
+| `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
+
+**Needs**
+
+- Starts the app when it is down.
+- Reads or writes the local config or history files.
+
+**Error codes:** `usage`, `app-outdated`, `app-unavailable`, `cancelled`, `held`, `internal`, `invalid-response`, `permission-denied`, `storage`, `timeout`. See [Error codes](#error-codes).
+
+**Examples**
+
+```sh
+ntfy-mac ask "Deploy v2?"
+ntfy-mac ask "Which branch?" --option main --option next --from CI --timeout 600 --json
 ```
 
 ## `ntfy-mac sounds`

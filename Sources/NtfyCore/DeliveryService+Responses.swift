@@ -50,8 +50,13 @@ extension DeliveryService {
   }
 
   /// The sender's own `notify --clear`: like the server's `clear`, but the write comes first and
-  /// its failure reaches the caller, with the notification left alone.
+  /// its failure reaches the caller, with the notification left alone. An answer already being
+  /// stored is waited for; one pressed from here on comes too late.
   public func dismiss(topic: String, sequenceID: String) async throws(NtfyError) {
+    let ref = MessageRef(topic: topic, id: sequenceID)
+    questions.closing.insert(ref)
+    defer { questions.closing.remove(ref) }
+    _ = await questions.answers[ref]?.value
     try await history.markCleared(topic: topic, sequenceID: sequenceID)
     let identifier = "\(topic)/\(sequenceID)"
     forget(identifier: identifier)
@@ -122,7 +127,7 @@ extension DeliveryService {
     }
   }
 
-  private func recording(
+  func recording(
     _ what: String, _ work: () async throws(NtfyError) -> Void
   ) async {
     do throws(NtfyError) {

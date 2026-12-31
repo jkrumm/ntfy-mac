@@ -83,17 +83,54 @@ public struct SummarizerProvider: Sendable {
   }
 }
 
-/// Whether the user's own hold on notifications covers the digest: a manual pause, quiet hours or
-/// a meeting. The digest is a notification, so it keeps to them; it waits for the next return and
-/// the window it would have covered rolls over. Priority 5 gets no bypass: a digest has no single
-/// priority.
-public enum DigestHold {
+/// Whether the user's own hold on notifications covers the digest or a question: a manual pause,
+/// quiet hours or a meeting. The digest is a notification, so it keeps to them; it waits for the
+/// next return and the window it would have covered rolls over. Priority 5 gets no bypass: a digest
+/// has no single priority.
+public enum DigestHold: Sendable, Hashable {
+  /// `until` is nil when only the user ends it.
+  case paused(until: Date?)
+  case quietHours(until: Date)
+  /// `until` is nil when the meeting's own end decides.
+  case meeting(MeetingReason, until: Date?)
+  /// Meetings hold notifications back and nobody has looked yet whether one is going on.
+  case meetingUnknown
+
   public static func holds(
     _ config: Config, meeting: MeetingState, meetingKnown: Bool, now: Date, calendar: Calendar
   ) -> Bool {
-    if let until = config.pausedUntil, until > now { return true }
-    if config.quietHours.contains(now, calendar: calendar) { return true }
-    if config.meeting.effectiveState(detected: meeting, at: now).isActive { return true }
-    return config.meeting.mode == .pause && !meetingKnown
+    current(config, meeting: meeting, meetingKnown: meetingKnown, now: now, calendar: calendar)
+      != nil
+  }
+
+  /// The hold that covers `now`, nil when nothing does.
+  public static func current(
+    _ config: Config, meeting: MeetingState, meetingKnown: Bool, now: Date, calendar: Calendar
+  ) -> DigestHold? {
+    if let until = config.pausedUntil, until > now {
+      return .paused(until: PauseWindow.isIndefinite(until) ? nil : until)
+    }
+    if config.quietHours.contains(now, calendar: calendar) {
+      return .quietHours(until: config.quietHours.nextEnd(after: now, calendar: calendar))
+    }
+    if let reason = config.meeting.effectiveState(detected: meeting, at: now).reason {
+      let end = reason == .presenting ? config.meeting.presentingUntil : nil
+      return .meeting(reason, until: end.flatMap { PauseWindow.isIndefinite($0) ? nil : $0 })
+    }
+    return config.meeting.mode == .pause && !meetingKnown ? .meetingUnknown : nil
+  }
+
+  /// What holds notifications back and until when, as one sentence.
+  public var summary: String {
+    switch self {
+    case .paused(let until?): "Notifications are paused until \(until.formatted(.iso8601))."
+    case .paused(nil): "Notifications are paused until you resume them."
+    case .quietHours(let until): "Quiet hours last until \(until.formatted(.iso8601))."
+    case .meeting(.presenting, let until?):
+      "You are presenting until \(until.formatted(.iso8601))."
+    case .meeting(.presenting, nil): "You are presenting until you turn it off."
+    case .meeting(let reason, _): "A meeting is on (\(reason.summary)) until it ends."
+    case .meetingUnknown: "Whether a meeting is on is not known yet; try again in a few seconds."
+    }
   }
 }

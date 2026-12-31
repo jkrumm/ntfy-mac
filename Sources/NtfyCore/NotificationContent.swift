@@ -46,6 +46,8 @@ public enum ButtonAction: Sendable, Hashable {
   case openURL(URL)
   /// `confirmation` is the reason to ask the user first, nil when the request may run at once.
   case http(HTTPCall, confirmation: String?)
+  /// Answers a question asked on this Mac with the button's label.
+  case answer
 }
 
 public struct NotificationButton: Sendable, Hashable {

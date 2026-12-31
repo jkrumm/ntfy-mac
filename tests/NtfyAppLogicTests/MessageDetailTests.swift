@@ -15,6 +15,12 @@ import Testing
     return MessageDetail(StoredMessage(message: message), now: now)
   }
 
+  /// They are answered in the notification only.
+  @Test func theOptionsOfAQuestionAreNoActions() {
+    let options = ["Yes", "No"].map { MessageAction(kind: .answer, label: $0) }
+    #expect(detail(actions: options).actions.isEmpty)
+  }
+
   @Test(arguments: [
     "javascript:alert(1)", "file:///etc/passwd", "data:text/html,hi", "ftp://example.com/a",
     "https:///nohost",

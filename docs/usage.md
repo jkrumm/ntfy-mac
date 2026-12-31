@@ -88,6 +88,7 @@ ntfy-mac status --json                        # configured? app running? paused?
 ntfy-mac glance --json                        # what is open, what recovered, what else arrived
 id=$(ntfy-mac publish builds -m "Deploy v2?" -p 4 --json | jq -r .id)  # send to your ntfy server
 ntfy-mac wait --topic builds --after "$id" --match '/^(yes|no)/i' --timeout 600 --json
+ntfy-mac ask "Deploy v2?"                     # buttons on this Mac, prints Yes or No
 ntfy-mac tail --topic alerts --follow         # NDJSON, one message per line
 ntfy-mac ack --all --topic alerts             # clear what you have handled
 ```
@@ -106,6 +107,8 @@ ntfy-mac ack --all --topic alerts             # clear what you have handled
 | 7    | The ntfy server is unreachable                     |
 
 **Wait for a human.** `wait` blocks until a message on the topic matches a substring or a `/regex/`, then prints it and exits 0. No match within `--timeout` seconds exits 1 with the error code `timeout`. To ask a question, publish it with `--json` and pass the printed id as `--after`: a reply counts even if it came before `wait` started, and your own question does not. Without `--after` only messages sent after `wait` started count, so pick a pattern your published message does not match. `wait` starts the app, and exits 1 with `not-subscribed` for a topic the app does not follow. `--ack` acknowledges the match through the app.
+
+**Ask the user of this Mac.** `ntfy-mac ask` puts a question on this Mac's screen and prints the option the user pressed, with no ntfy server needed. Options are Yes and No unless you pass `--option` two or three times, and `--json` gives `id`, `answer`, `askedAt` and `answeredAt`. An answer exits 0. No answer within `--timeout` seconds (default 300) exits 1 with `timeout`, Ctrl-C with `cancelled`. While a pause, quiet hours or a meeting holds notifications back, nothing is asked and it exits 1 with `held`, saying why and until when, so your script can tell "no" from "never asked". Clicking the notification opens History and is no answer. For another device, use `publish` and `wait`.
 
 **See what needs you.** `ntfy-mac glance` groups repeats of one message into open (monitor still down, or unacknowledged priority 4 or 5), recovered, and other arrivals since your last look at the menu or the History window, else from the last 24 hours; `--since 2h` changes that window. Open groups with nothing in 24 hours are only counted, as "older", and messages held back by topic settings are left out. It works while the app is down, without starting it; `--json` gives the verdict line and groups with message ids for `ntfy-mac ack`.
 

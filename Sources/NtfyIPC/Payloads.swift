@@ -231,6 +231,39 @@ public struct NotifyResult: Codable, Sendable, Hashable {
   }
 }
 
+/// A question for the user, answered with one of its options.
+public struct AskPayload: Codable, Sendable, Hashable {
+  public let question: String
+  public let detail: String?
+  /// Who asks; it becomes the title.
+  public let from: String?
+  /// Empty means Yes and No.
+  public let options: [String]
+  public let timeoutSeconds: Double
+
+  public init(
+    question: String, detail: String? = nil, from: String? = nil, options: [String] = [],
+    timeoutSeconds: Double
+  ) {
+    self.question = question
+    self.detail = detail
+    self.from = from
+    self.options = options
+    self.timeoutSeconds = timeoutSeconds
+  }
+}
+
+public struct AskResult: Codable, Sendable, Hashable {
+  /// The id of the question; its answer is the local message `answer-<id>`.
+  public let id: String
+  public let askedAt: Date
+
+  public init(id: String, askedAt: Date) {
+    self.id = id
+    self.askedAt = askedAt
+  }
+}
+
 /// The data a successful response carries; which field is set depends on the command.
 public struct ResultPayload: Codable, Sendable, Hashable {
   public let status: StatusResult?
@@ -240,11 +273,12 @@ public struct ResultPayload: Codable, Sendable, Hashable {
   public let loginItem: LoginItemResult?
   public let delete: DeleteResult?
   public let update: UpdateStatusPayload?
+  public let ask: AskResult?
 
   public init(
     status: StatusResult? = nil, notify: NotifyResult? = nil, permission: PermissionSummary? = nil,
     ackAll: AckAllResult? = nil, loginItem: LoginItemResult? = nil, delete: DeleteResult? = nil,
-    update: UpdateStatusPayload? = nil
+    update: UpdateStatusPayload? = nil, ask: AskResult? = nil
   ) {
     self.status = status
     self.notify = notify
@@ -253,5 +287,6 @@ public struct ResultPayload: Codable, Sendable, Hashable {
     self.loginItem = loginItem
     self.delete = delete
     self.update = update
+    self.ask = ask
   }
 }

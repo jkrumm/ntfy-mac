@@ -39,6 +39,13 @@ import Testing
       messages, config: config, since: now.addingTimeInterval(-sinceHours * hour), now: now)
   }
 
+  @Test func twoQuestionsWithTheSameWordsAreTwo() {
+    let options = [MessageAction(kind: .answer, label: "Yes")]
+    let result = glance(
+      ["q1", "q2"].map { stored($0, title: "CI", body: "Deploy?", priority: 4, actions: options) })
+    #expect(result.open.count == 2)
+  }
+
   // MARK: Outages
 
   @Test func downThenUpIsRecovered() throws {

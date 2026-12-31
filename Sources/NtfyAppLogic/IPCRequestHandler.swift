@@ -7,16 +7,18 @@ import NtfyIPC
 /// `app-unavailable` while there is none.
 public struct IPCRequestHandler: Sendable {
   /// Local messages live under their own topic, so they never collide with a server's.
-  public static let localTopic = "local"
+  public static let localTopic = Question.topic
 
   public typealias PipelineProvider = @Sendable () async -> PipelineHandles?
 
-  private let pipeline: PipelineProvider
+  let pipeline: PipelineProvider
   private let config: any ConfigStore
-  private let permissions: any NotificationPermissionProviding
-  private let clock: any NtfyCore.Clock
+  let permissions: any NotificationPermissionProviding
+  let clock: any NtfyCore.Clock
+  /// Decides what wall-clock time the quiet hours mean.
+  let calendar: Calendar
   private let loginItem: any LoginItemControlling
-  private let meeting: (any MeetingStateProviding)?
+  let meeting: (any MeetingStateProviding)?
   private let updates: (any UpdateControlling)?
   private let log: @Sendable (String) -> Void
 
@@ -24,7 +26,7 @@ public struct IPCRequestHandler: Sendable {
     pipeline: @escaping PipelineProvider, config: any ConfigStore,
     permissions: any NotificationPermissionProviding, clock: any NtfyCore.Clock,
     loginItem: any LoginItemControlling, meeting: (any MeetingStateProviding)? = nil,
-    updates: (any UpdateControlling)? = nil,
+    updates: (any UpdateControlling)? = nil, calendar: Calendar = .autoupdatingCurrent,
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     self.pipeline = pipeline
@@ -34,6 +36,7 @@ public struct IPCRequestHandler: Sendable {
     self.loginItem = loginItem
     self.meeting = meeting
     self.updates = updates
+    self.calendar = calendar
     self.log = log
   }
 
@@ -52,6 +55,7 @@ public struct IPCRequestHandler: Sendable {
     case .ackAll: return await ackAll(request)
     case .loginItem: return loginItemResponse(request)
     case .update: return await update(request)
+    case .ask: return await ask(request)
     }
   }
 
@@ -93,7 +97,7 @@ public struct IPCRequestHandler: Sendable {
 
   /// The config delivery acts on, which keeps the last good one while the file is broken. The
   /// file itself is read only while no pipeline runs.
-  private func currentConfig(_ handles: PipelineHandles?) async -> Config {
+  func currentConfig(_ handles: PipelineHandles?) async -> Config {
     if let handles { return await handles.delivery.currentConfig() }
     do throws(NtfyError) {
       return try await config.load()
@@ -127,11 +131,7 @@ public struct IPCRequestHandler: Sendable {
     case .failure(let rejection): return badRequest(request, rejection.message)
     case .success(let value): accepted = value
     }
-    guard await permissions.current().isUsable else {
-      return .failure(
-        id: request.id, code: .permissionDenied,
-        message: "notifications are not allowed for ntfy-mac; see `ntfy-mac doctor`")
-    }
+    guard await permissions.current().isUsable else { return notAllowed(request) }
     guard let handles = await pipeline() else { return unavailable(request) }
     let paused = activePause(in: await currentConfig(handles)) != nil
     let message = NtfyMessage(
@@ -251,7 +251,7 @@ public struct IPCRequestHandler: Sendable {
   // MARK: Helpers
 
   /// The pipeline is being rebuilt and nothing was carried out, so the CLI asks again.
-  private func unavailable(_ request: Request) -> Response {
+  func unavailable(_ request: Request) -> Response {
     .failure(
       id: request.id, code: .appUnavailable,
       message: "ntfy-mac is restarting; try again in a moment")
@@ -261,7 +261,7 @@ public struct IPCRequestHandler: Sendable {
     .failure(id: request.id, code: .appUnavailable, message: message, permanent: true)
   }
 
-  private func badRequest(_ request: Request, _ message: String) -> Response {
+  func badRequest(_ request: Request, _ message: String) -> Response {
     .failure(id: request.id, code: .badRequest, message: message)
   }
 
@@ -269,7 +269,7 @@ public struct IPCRequestHandler: Sendable {
     .failure(id: request.id, code: .notFound, message: "no message \(topic)/\(id) in the history")
   }
 
-  private func internalError(_ request: Request, _ what: String, _ error: NtfyError) -> Response {
+  func internalError(_ request: Request, _ what: String, _ error: NtfyError) -> Response {
     log("\(what) failed: \(String(describing: error))")
     return .failure(id: request.id, code: .internalError, message: "\(what) failed")
   }

@@ -75,6 +75,7 @@ ntfy-mac wait --topic approvals --after "$id" --match '/^(yes|no)/i' --timeout 6
 - [`ntfy-mac unsubscribe <topic>`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-unsubscribe): Remove a locally added topic.
 - [`ntfy-mac config`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-config): Show and change notification settings.
 - [`ntfy-mac notify [--message <string>] [--title <string>] [--priority <integer>] [--tag <string>...] [--url <url>] [--dismiss-after <number>] [--id <string>] [--clear <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-notify): Send a local notification through the app (no server needed).
+- [`ntfy-mac ask <question> [--option <string>...] [--detail <string>] [--from <string>] [--timeout <number>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-ask): Ask a question and print the answer.
 - [`ntfy-mac sounds [<filter>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-sounds): Preview the notification sounds.
 - [`ntfy-mac logs [--error] [--follow] [--last <duration>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-logs): Show the app's log from the unified log.
 - [`ntfy-mac update [--check]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-update): Update ntfy-mac to the latest release (the app's own updater).

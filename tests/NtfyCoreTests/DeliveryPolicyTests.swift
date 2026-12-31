@@ -22,6 +22,18 @@ import Testing
     DeliveryPolicy.content(for: message, config: config)
   }
 
+  @Test func aQuestionHasOnlyItsOptionsAndNeverRepeats() throws {
+    let question = Question("Go?", options: ["Now", "now", "Later"])
+    let shown = content(
+      question.message(id: "q", at: Date(timeIntervalSince1970: 0)),
+      Config(dismiss: [4: 8], reAlert: true, reAlertMinPriority: 1))
+    #expect(shown.buttons.map(\.title) == ["Now", "now", "Later"])
+    #expect(Set(shown.buttons.map(\.id)).count == 3)
+    #expect(shown.buttons.allSatisfy { $0.action == .answer })
+    #expect(!shown.requiresAcknowledge)
+    #expect(shown.dismissAfter == nil)
+  }
+
   private func view(_ label: String, _ url: String = "https://example.com") -> MessageAction {
     MessageAction(kind: .view, label: label, url: URL(string: url))
   }
