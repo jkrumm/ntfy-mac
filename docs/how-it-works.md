@@ -93,6 +93,8 @@ The app keeps a small record of itself in `health.json` on your Mac, holding onl
 
 The file sits beside the history database in the app support directory (mode 600), never holds a topic, title, message text, server or message id, keeps 90 days, and is removed by `ntfy-mac uninstall`. It is written at the start and end of a run, when the connection changes and with the hourly pruning, so counts of a crashed run can lack up to an hour. A file that does not decode is renamed to `health.json.broken`, and one written by a newer version is left as it is.
 
+`ntfy-mac doctor` and `ntfy-mac status --json` read this record, so you or your agent can ask whether the app was off, how late messages came and what it cost. `doctor` checks `uptime`, `delay` and `cost` over the last 7 days; these only warn and never change the exit code. `status --json` reports `health`: state (`ok`, `none` or `unreadable`), last run and 7-day sums. The CLI only reads the file.
+
 ## Gap notice
 
 After more than an hour without receiving, ntfy-mac says so once, with a silent notification: "ntfy-mac was off" (no sound, no banner), sent a minute after reconnecting. It gives the hours, start and end, and messages caught up. Above 12 hours, it adds that older ones may be gone from the server.
