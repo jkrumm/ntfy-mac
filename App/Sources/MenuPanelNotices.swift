@@ -1,0 +1,61 @@
+import BasaltUI
+import NtfyAppLogic
+import SwiftUI
+
+/// The strips between the header and the list: what stops messages or alerts, what could not be
+/// saved, a stretch without reception, and a new version.
+struct MenuPanelNotices: View {
+  let model: AppModel
+  let updates: UpdateMenuModel
+  let windows: WindowRouter
+
+  var body: some View {
+    VStack(spacing: 6) {
+      connection
+      if let problem = model.permission?.problems.first {
+        strip(
+          NoticeStrip(.warn, problem.hint) {
+            Button("Settings") { windows.showSettings(section: .general) }
+          })
+      }
+      if let failure = model.actionFailure ?? model.presentingError {
+        strip(NoticeStrip(.warn, failure))
+      }
+      if let gap = model.gapNotice {
+        strip(NoticeStrip(.warn, gap, dismiss: { model.dismissGapNotice() }))
+      }
+      if case .available(let version) = updates.state {
+        strip(
+          NoticeStrip(.neutral, "Version \(version) is available.") {
+            Button("Update") { updates.check() }
+          })
+      }
+    }
+    .controlSize(.small)
+  }
+
+  @ViewBuilder private var connection: some View {
+    if let problem = model.receptionProblem {
+      strip(
+        NoticeStrip(.bad, problem.text) {
+          switch problem.remedy {
+          case .reconnect: Button("Reconnect") { Task { await model.reconnect() } }
+          case .settings: Button("Settings") { windows.showSettings(section: .server) }
+          case nil: EmptyView()
+          }
+        })
+    } else if model.connection == .notConfigured {
+      strip(
+        NoticeStrip(.neutral, "Connect a server to get its messages.") {
+          Button("Set Up…") { windows.showOnboarding() }
+        })
+    }
+  }
+
+  private func strip(_ notice: some View) -> some View {
+    notice
+      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .padding(.horizontal, 6)
+      .padding(.bottom, 6)
+  }
+}

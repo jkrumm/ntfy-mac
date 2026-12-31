@@ -179,11 +179,12 @@ extension MessageGroup {
     self.state = state
   }
 
-  fileprivate var isOutage: Bool { messages.first?.message.outage != nil }
+  /// The newest message is a monitor's Down or Up.
+  public var isOutage: Bool { messages.first?.message.outage != nil }
 
   /// How long the last outage of a recovered group lasted: from the first Down after the Up
   /// before it, so a repeated Down does not restart it, to the Up that ended it.
-  var outageLength: TimeInterval {
+  public var outageLength: TimeInterval {
     let downs = messages.drop { $0.message.outage?.isUp == true }
       .prefix { $0.message.outage?.isUp != true }
     guard let start = downs.last?.message.time else { return 0 }

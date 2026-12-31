@@ -66,7 +66,8 @@ enum AcknowledgePath: CaseIterable {
     _ path: AcknowledgePath, rig: ModelRig, history: HistoryModel
   ) async throws {
     let key = MessageKey(topic: "alerts", id: "m1")
-    let row = try #require(rig.model.recent.first)
+    await rig.model.loadGlance()
+    let group = try #require(rig.model.glance?.open.first)
     switch path {
     case .history:
       await history.acknowledge(key)
@@ -75,11 +76,11 @@ enum AcknowledgePath: CaseIterable {
       await history.acknowledgeAll(in: .all)
       #expect(history.actionFailure == "Not acknowledged: disk full")
     case .menu:
-      await rig.model.acknowledge(row)
-      #expect(rig.model.actionFailure == "Not acknowledged: disk full")
+      await rig.model.done(group)
+      #expect(rig.model.actionFailure == "Not done: disk full")
     case .menuAll:
-      await rig.model.acknowledgeAll()
-      #expect(rig.model.actionFailure == "Not acknowledged: disk full")
+      await rig.model.clear()
+      #expect(rig.model.actionFailure == "Not done: disk full")
     case .cli:
       let response = await handler(rig).handle(
         Request(id: "1", command: .ack, ack: MessageTarget(topic: "alerts", id: "m1")))

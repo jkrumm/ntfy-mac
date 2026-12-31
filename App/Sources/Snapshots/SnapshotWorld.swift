@@ -10,12 +10,19 @@
     var seeded = true
     /// The busy week (`SnapshotFixtures.busy`) instead of the plain set.
     var busy = false
-    /// The stream connects (the status reads "Connected") or fails (the status reads "Reconnecting").
-    var connected = true
+    /// Every message is read and done.
+    var settled = false
+    /// One more message, three days old and still open.
+    var older = false
+    /// How the stream fails; nil when it connects.
+    var streamFailure: NtfyError?
+    /// Without one only the local pipeline runs.
+    var hasServer = true
+    var gapHours: Double?
+    var failure: NtfyError?
     /// Set when the history cannot be opened: no pipeline runs.
     var historyFailure: NtfyError?
     var permission = NotificationPermission.allowed
-    var meeting = MeetingState.inactive
     var composer = SnapshotPublisher.Mode.fail
     var config: @Sendable (inout Config, Date) -> Void = { _, _ in }
 
@@ -37,6 +44,14 @@
       }
     }
 
+    func gap(now: Date) -> HealthGap? {
+      gapHours.map {
+        HealthGap(
+          from: now.addingTimeInterval(-$0 * 3600 - 300), to: now.addingTimeInterval(-300),
+          caughtUp: 12)
+      }
+    }
+
     /// Ten topics in the settings, the deploys topic muted.
     private mutating func useBusySet() {
       busy = true
@@ -48,23 +63,35 @@
 
     private mutating func prepare(popover scenario: PopoverScenario) {
       switch scenario {
-      case .empty: seeded = false
-      case .messages, .hover, .actionFailed: break
+      case .calm: settled = true
+      case .open, .chosen, .options: break
+      case .older: older = true
       case .busy: useBusySet()
-      case .pausedUntil:
-        config = { config, now in config.pausedUntil = now.addingTimeInterval(95 * 60) }
-      case .pausedIndefinitely:
-        config = { config, _ in config.pausedUntil = PauseWindow.indefinite }
-      case .meeting:
-        meeting = .active(.app("Zoom"))
-        config = { config, _ in config.meeting.mode = .pause }
-      case .presenting:
-        config = { config, now in config.meeting.presentingUntil = now.addingTimeInterval(40 * 60)
+      case .paused, .presenting: hold(scenario)
+      case .gap: gapHours = 3
+      case .offline, .halted, .blocked, .failure, .setup: breakDown(scenario)
+      }
+    }
+
+    private mutating func hold(_ scenario: PopoverScenario) {
+      config = { config, now in
+        let end = now.addingTimeInterval(95 * 60)
+        if scenario == .paused {
+          config.pausedUntil = end
+        } else {
+          config.meeting.presentingUntil = end
         }
-      case .disconnected:
-        connected = false
-        permission = NotificationPermission(authorization: .denied)
-      case .historyUnavailable: historyFailure = Self.damagedHistory
+      }
+    }
+
+    private mutating func breakDown(_ scenario: PopoverScenario) {
+      switch scenario {
+      case .offline: streamFailure = .serverUnreachable
+      case .halted: streamFailure = .unauthorized
+      case .blocked: permission = NotificationPermission(authorization: .denied)
+      case .failure: failure = .storage("disk full")
+      case .setup: (hasServer, seeded) = (false, false)
+      default: break
       }
     }
   }
@@ -87,7 +114,7 @@
       directory = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
-      let clock = SystemClock()
+      let clock = SnapshotClock()
       let config = await Self.makeConfig(options, now: now, directory: directory)
 
       let store = try SQLiteHistoryStore.open(
@@ -98,20 +125,20 @@
       let delivery = DeliveryService(
         poster: SnapshotPoster(), history: store, inbox: store, config: config, clock: clock)
       let ports = StreamSupervisor.Ports(
-        stream: SnapshotStream(connects: options.connected), poller: SnapshotPoller(),
+        stream: SnapshotStream(failure: options.streamFailure), poller: SnapshotPoller(),
         topics: SnapshotTopics(), cursor: SnapshotCursor(), history: store,
         delivery: SnapshotDelivery(), systemEvents: SnapshotSystemEvents(), clock: clock)
       supervisor = StreamSupervisor(ports: ports, options: StreamSupervisor.Options())
       let handles = Self.handles(
-        store: store, delivery: delivery, supervisor: supervisor, config: config,
-        directory: directory)
+        store: store, delivery: delivery, supervisor: options.hasServer ? supervisor : nil,
+        config: config, directory: directory)
       let source = SnapshotSource(handles: handles, failure: options.historyFailure)
 
       let permissions = SnapshotPermissions(permission: options.permission)
-      let meeting = SnapshotMeeting(state: options.meeting)
+      let meeting = SnapshotMeeting(state: .inactive)
       app = AppModel(
         source: source, meeting: meeting, config: config, permissions: permissions, clock: clock,
-        configChanges: { AsyncStream { _ in } })
+        configChanges: { AsyncStream { _ in } }, looks: SnapshotLooks(gap: options.gap(now: now)))
       history = HistoryModel(
         source: source, opener: SnapshotLinkOpener(), clock: clock, config: config)
       history.publisher = SnapshotPublisherProvider(mode: options.composer)
@@ -134,14 +161,26 @@
       app.start()
       history.start()
       settings.start()
+      await settle(options)
+    }
+
+    /// Waits until the panel has all it shows: its height is measured before it is drawn.
+    private func settle(_ options: SnapshotWorldOptions) async {
       await app.refreshPermission()
+      for _ in 0..<250 {
+        let hasGlance = app.glance != nil || options.historyFailure != nil
+        let hasFailed = app.receptionProblem != nil || options.streamFailure == nil
+        if hasGlance, hasFailed, app.connection != .connecting { break }
+        try? await Task.sleep(for: .milliseconds(20))
+      }
       await app.refresh()
+      if let failure = options.failure { app.noteFailure("Not done", failure) }
       await history.refresh()
       await settings.reload()
     }
 
     private static func handles(
-      store: SQLiteHistoryStore, delivery: DeliveryService, supervisor: StreamSupervisor,
+      store: SQLiteHistoryStore, delivery: DeliveryService, supervisor: StreamSupervisor?,
       config: FileConfigStore, directory: URL
     ) -> PipelineHandles {
       PipelineHandles(
@@ -174,7 +213,7 @@
     }
 
     private static func flow(
-      _ permissions: SnapshotPermissions, source: SnapshotSource, clock: SystemClock
+      _ permissions: SnapshotPermissions, source: SnapshotSource, clock: SnapshotClock
     ) -> NotificationPermissionFlow {
       NotificationPermissionFlow(
         permissions: permissions, opener: SnapshotSettingsOpener(), quitGuard: SnapshotQuitGuard(),
@@ -192,7 +231,11 @@
     private static func fixtures(_ options: SnapshotWorldOptions, now: Date)
       -> [SnapshotFixtures.Entry]
     {
-      options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
+      var entries =
+        options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
+      if options.older { entries.append(SnapshotFixtures.forgotten(now: now)) }
+      guard options.settled else { return entries }
+      return entries.map { .init(message: $0.message, isRead: true, isAcknowledged: true) }
     }
 
     /// Writes the fixtures through the store's own interface, then sets their read and

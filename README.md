@@ -11,7 +11,7 @@ Native ntfy client for Mac. Menu bar app, searchable history, and a CLI for scri
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-bar-dark.png">
-    <img src="docs/images/menu-bar-light.png" alt="The menu bar popover: connection state, recent messages, acknowledge, pause and history" width="170">
+    <img src="docs/images/menu-bar-light.png" alt="The menu bar panel: a verdict, the open messages, what is new, and counts for the rest" width="170">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png">

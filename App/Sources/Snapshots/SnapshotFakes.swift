@@ -135,19 +135,34 @@
 
   // MARK: Stream
 
-  /// A stream that connects and stays open, or fails every time, like an unreachable server.
+  /// A stream that connects and stays open, or fails the same way every time.
   struct SnapshotStream: MessageStream {
-    let connects: Bool
+    let failure: NtfyError?
 
     func events(topics: [String], since: String?) -> AsyncThrowingStream<StreamEvent, any Error> {
       AsyncThrowingStream { continuation in
-        guard connects else {
-          continuation.finish(throwing: NtfyError.serverUnreachable)
-          return
-        }
+        if let failure { return continuation.finish(throwing: failure) }
         continuation.yield(.open)
       }
     }
+  }
+
+  /// Skips the two minutes after which a lost connection is shown.
+  struct SnapshotClock: NtfyCore.Clock {
+    func now() -> Date { Date() }
+
+    func sleep(for duration: Duration) async throws {
+      if duration == AppModel.cutOffAfter { return }
+      try await Task.sleep(for: duration)
+    }
+  }
+
+  /// Nobody has looked yet.
+  struct SnapshotLooks: LookRecording {
+    let gap: HealthGap?
+    func lastLook() async -> Date? { nil }
+    func look(panel: Bool) async {}
+    func lastGap() async -> HealthGap? { gap }
   }
 
   struct SnapshotPoller: MessagePoller {

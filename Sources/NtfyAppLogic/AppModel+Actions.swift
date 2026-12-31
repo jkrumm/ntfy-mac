@@ -4,33 +4,36 @@ import NtfyCore
 /// What the menu and the windows can do. Each action refreshes afterwards, so the model is right
 /// without waiting for the history signal.
 extension AppModel {
-  /// Acknowledges the message and withdraws its notification.
-  public func acknowledge(_ row: MessageRow) async {
-    await record("Not acknowledged") { handles throws(NtfyError) in
-      try await handles.delivery.acknowledge(topic: row.topic, id: row.key.id)
+  /// Acknowledges every message of the group and withdraws their notifications. A message that came
+  /// after the group was read stays.
+  public func done(_ group: MessageGroup) async {
+    await settle([group])
+  }
+
+  /// Acknowledges everything the glance shows or counts, the older open groups too. A message that
+  /// came after the glance was read stays.
+  public func clear() async {
+    guard let glance else { return }
+    await settle(glance.open + glance.older + glance.recovered + glance.rest)
+  }
+
+  /// Marks the group's messages read. Reading is not Done: an open group stays open.
+  public func markRead(_ group: MessageGroup) async {
+    await record("Not marked as read") { handles throws(NtfyError) in
+      for entry in group.messages where !entry.isRead {
+        try await handles.inbox.markRead(topic: entry.message.topic, id: entry.message.id)
+      }
     }
+    await loadGlance()
   }
 
-  /// The Acknowledge button belongs on this row: its priority needs one and it has none yet.
-  public func canAcknowledge(_ row: MessageRow) -> Bool {
-    acknowledgePolicy.isPending(priority: row.priority, isAcknowledged: row.isAcknowledged)
-  }
-
-  /// Acknowledges the messages that need it (`unacknowledgedCount`); the rest stay as they are.
-  public func acknowledgeAll() async {
-    await record("Not acknowledged") { handles throws(NtfyError) in
-      let pending = try await handles.inbox.unacknowledged(
-        minPriority: acknowledgePolicy.minPriority)
-      for entry in pending {
+  private func settle(_ groups: [MessageGroup]) async {
+    await record("Not done") { handles throws(NtfyError) in
+      for entry in groups.flatMap(\.messages) where !entry.isAcknowledged {
         try await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
       }
     }
-  }
-
-  public func markRead(_ row: MessageRow) async {
-    await record("Not marked as read") { handles throws(NtfyError) in
-      try await handles.inbox.markRead(topic: row.topic, id: row.key.id)
-    }
+    await loadGlance()
   }
 
   /// Holds notifications back until the choice's end. Messages still arrive and are stored.

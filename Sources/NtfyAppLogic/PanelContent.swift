@@ -1,0 +1,149 @@
+import Foundation
+import NtfyCore
+
+/// One group as the menu bar panel lists it.
+public struct PanelRow: Sendable, Hashable, Identifiable {
+  public enum Mark: Sendable, Hashable {
+    /// A monitor that is down, or a message of the highest priority.
+    case alarm
+    case open
+    /// New, but nothing waits.
+    case none
+  }
+
+  public let group: MessageGroup
+  public let mark: Mark
+  public let title: String
+  /// The topic, how often it happened and the first line of the text.
+  public let detail: String
+
+  public var id: String { group.key }
+  /// The message that History selects for the row.
+  public var newest: MessageKey? {
+    group.messages.first.map { MessageKey(topic: $0.message.topic, id: $0.message.id) }
+  }
+
+  init(_ group: MessageGroup) {
+    self.group = group
+    let newest = group.messages.first.map(MessageRow.init)
+    let isOpen = group.state == .open
+    var line = group.line
+    if group.isOutage {
+      title = isOpen ? "\(group.title) is down" : group.title
+    } else {
+      title = newest?.title ?? group.title
+      // Without a title the first line is the title already.
+      if newest?.hasTitle == false { line = "" }
+      if newest?.isMarkdown == true, !line.isEmpty {
+        line =
+          MessageBodyRenderer.lines(of: newest?.body ?? "").map(\.text).first { !$0.isEmpty } ?? ""
+      }
+    }
+    let times = group.count > 1 ? "\(group.count) times" : ""
+    detail = [PanelText.topic(group.topic), times, line].filter { !$0.isEmpty }.joined(
+      separator: " · ")
+    guard isOpen else {
+      mark = .none
+      return
+    }
+    mark = group.isOutage || group.priority >= .max ? .alarm : .open
+  }
+}
+
+/// What the panel leaves out of its rows, as a sentence.
+public struct PanelLine: Sendable, Hashable, Identifiable {
+  public enum Kind: Sendable, Hashable { case moreOpen, older, recovered, topics }
+
+  public let kind: Kind
+  public let text: String
+  public var id: Kind { kind }
+}
+
+/// The list of the menu bar panel: what is open, then what is new, then the rest as counts.
+public struct PanelContent: Sendable, Hashable {
+  /// Rows in all.
+  public static let rowLimit = 6
+  /// Topics named in the last line; the others are added up.
+  static let topicLimit = 4
+
+  public let open: [PanelRow]
+  public let fresh: [PanelRow]
+  public let lines: [PanelLine]
+  public let since: Date
+
+  public var rows: [PanelRow] { open + fresh }
+  /// Something is left that Clear would take away.
+  public let canClear: Bool
+
+  public init(_ glance: Glance) {
+    since = glance.since
+    open = glance.open.prefix(Self.rowLimit).map(PanelRow.init)
+    let news = glance.rest.filter { $0.isNews() }
+    fresh = news.prefix(Self.rowLimit - open.count).map(PanelRow.init)
+    canClear = !(glance.open.isEmpty && glance.older.isEmpty && news.isEmpty)
+
+    let shown = Set(fresh.map(\.id))
+    let hidden = glance.open.count - open.count
+    lines = [
+      hidden > 0 ? PanelLine(kind: .moreOpen, text: "\(hidden) more open") : nil,
+      glance.older.isEmpty
+        ? nil : PanelLine(kind: .older, text: "\(glance.older.count) older, still open"),
+      Self.recovered(glance.recovered),
+      Self.topics(glance.rest.filter { !shown.contains($0.key) }),
+    ].compactMap { $0 }
+  }
+
+  private static func recovered(_ groups: [MessageGroup]) -> PanelLine? {
+    guard let longest = groups.map(\.outageLength).max() else { return nil }
+    return PanelLine(
+      kind: .recovered,
+      text: "\(groups.count) recovered, \(groups.count > 1 ? "longest" : "after") "
+        + PanelText.duration(longest))
+  }
+
+  /// "ci 5 · home 2": messages by topic, the busiest first.
+  private static func topics(_ groups: [MessageGroup]) -> PanelLine? {
+    guard !groups.isEmpty else { return nil }
+    let counts = Dictionary(grouping: groups, by: \.topic)
+      .mapValues { $0.reduce(0) { $0 + $1.messages.count } }
+      .sorted { ($1.value, $0.key) < ($0.value, $1.key) }
+    // A no-break space: the count stays on the line of its topic.
+    var parts = counts.prefix(topicLimit).map { "\(PanelText.topic($0.key))\u{A0}\($0.value)" }
+    let others = counts.dropFirst(topicLimit).reduce(0) { $0 + $1.value }
+    if others > 0 { parts.append("\(others) more") }
+    return PanelLine(kind: .topics, text: parts.joined(separator: " · "))
+  }
+}
+
+/// Times as the panel writes them.
+public enum PanelText {
+  /// "24 min", "3 h", "2 d"; "under 1 min" below that.
+  public static func duration(_ seconds: TimeInterval) -> String {
+    let minutes = Int(max(seconds, 0) / 60)
+    if minutes < 1 { return "under 1 min" }
+    if minutes < 60 { return "\(minutes) min" }
+    let hours = minutes / 60
+    return hours < 24 ? "\(hours) h" : "\(hours / 24) d"
+  }
+
+  /// A long name is cut in the middle, so the text beside it keeps its room.
+  public static func topic(_ name: String) -> String {
+    name.count > 24 ? "\(name.prefix(13))…\(name.suffix(10))" : name
+  }
+
+  /// The age of a row.
+  public static func age(of date: Date, now: Date) -> String {
+    let seconds = now.timeIntervalSince(date)
+    return seconds < 60 ? "now" : duration(seconds)
+  }
+
+  /// "18:04", with the weekday when that is a day or more away.
+  public static func clock(_ date: Date, now: Date, calendar: Calendar) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = calendar.timeZone
+    let isFar = abs(date.timeIntervalSince(now)) >= 24 * 60 * 60
+    formatter.dateFormat = isFar ? "EEE H:mm" : "H:mm"
+    return formatter.string(from: date)
+  }
+}

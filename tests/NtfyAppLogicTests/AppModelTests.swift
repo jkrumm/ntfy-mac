@@ -12,7 +12,6 @@ import Testing
     #expect(await rig.eventually { rig.model.recent.count == 3 })
     #expect(rig.model.connection == .notConfigured)
     #expect(rig.model.recent.map(\.key.id) == ["c", "b", "a"])
-    #expect(rig.model.unacknowledgedCount == 3)
     rig.model.stop()
   }
 
@@ -39,7 +38,7 @@ import Testing
     rig.model.stop()
   }
 
-  @Test func aHistorySignalReadsTheConfigAndTheRecentRowsOnceAndLoadsNoRowsToCount() async throws {
+  @Test func aHistorySignalReadsTheConfigAndTheRecentRowsOnce() async throws {
     let rig = ModelRig(recentLimit: 5)
     let (history, config) = (rig.pipeline.history, rig.pipeline.config)
     await rig.pipeline.seed(["a"], priority: .max)
@@ -51,74 +50,9 @@ import Testing
 
     try await history.append(rig.pipeline.message("b", priority: .max))
     #expect(await rig.eventually { rig.model.recent.count == 2 })
-    #expect(rig.model.unacknowledgedCount == 2)
     #expect(await config.readCount == configReads + 1)
     #expect(await history.entriesQueries.dropFirst(entriesReads).map(\.limit) == [5])
     #expect(await history.unacknowledgedReadCount == unacknowledgedReads)
-    rig.model.stop()
-  }
-
-  @Test func acknowledgeMarksTheRowAndLowersTheCounts() async {
-    let rig = ModelRig()
-    await rig.pipeline.seed(["a", "b"], priority: .max)
-    rig.model.start()
-    #expect(await rig.eventually { rig.model.recent.count == 2 })
-    await rig.model.acknowledge(rig.model.recent[0])
-    #expect(rig.model.recent[0].isAcknowledged && rig.model.recent[0].isRead)
-    #expect(rig.model.unacknowledgedCount == 1)
-    rig.model.stop()
-  }
-
-  @Test func acknowledgeAllSettlesTheMessagesThatNeedIt() async {
-    let rig = ModelRig()
-    await rig.pipeline.seed(["a", "b", "c"], priority: .max)
-    rig.model.start()
-    #expect(await rig.eventually { rig.model.unacknowledgedCount == 3 })
-    await rig.model.acknowledgeAll()
-    #expect(rig.model.unacknowledgedCount == 0)
-    #expect(rig.model.recent.allSatisfy { $0.isRead })
-    #expect(rig.model.recent.allSatisfy { $0.isAcknowledged })
-    rig.model.stop()
-  }
-
-  @Test func lowerPrioritiesNeverNeedAnAcknowledgement() async {
-    let rig = ModelRig()
-    await rig.pipeline.seed(["n1", "n2"], priority: .default)
-    _ = try? await rig.pipeline.history.append(
-      rig.pipeline.message("u", age: 0, priority: .max))
-    rig.model.start()
-    #expect(await rig.eventually { rig.model.recent.count == 3 })
-    #expect(rig.model.unacknowledgedCount == 1)
-    let normal = rig.model.recent.first { $0.key.id == "n1" }
-    let urgent = rig.model.recent.first { $0.key.id == "u" }
-    #expect(normal.map(rig.model.canAcknowledge) == false)
-    #expect(urgent.map(rig.model.canAcknowledge) == true)
-    await rig.model.acknowledgeAll()
-    #expect(rig.model.unacknowledgedCount == 0)
-    // The normal messages are left as they were: unread and never acknowledged.
-    #expect(rig.model.recent.filter { !$0.isRead }.count == 2)
-    #expect(rig.model.recent.filter(\.isAcknowledged).map(\.key.id) == ["u"])
-    rig.model.stop()
-  }
-
-  @Test func theThresholdFollowsTheReAlertMinimum() async {
-    let rig = ModelRig(pipeline: PipelineFixture(config: Config(reAlertMinPriority: 4)))
-    await rig.pipeline.seed(["h"], priority: .high)
-    rig.model.start()
-    #expect(await rig.eventually { rig.model.recent.count == 1 })
-    #expect(rig.model.unacknowledgedCount == 1)
-    #expect(rig.model.canAcknowledge(rig.model.recent[0]))
-    rig.model.stop()
-  }
-
-  @Test func markReadKeepsTheMessageUnacknowledged() async {
-    let rig = ModelRig()
-    await rig.pipeline.seed(["a"], priority: .max)
-    rig.model.start()
-    #expect(await rig.eventually { rig.model.recent.count == 1 })
-    await rig.model.markRead(rig.model.recent[0])
-    #expect(rig.model.unacknowledgedCount == 1)
-    #expect(rig.model.recent[0].isRead && !rig.model.recent[0].isAcknowledged)
     rig.model.stop()
   }
 
