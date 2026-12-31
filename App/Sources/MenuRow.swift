@@ -29,3 +29,5 @@ struct MenuRowStyle: ButtonStyle {
     }
   }
 }
+
+// Cache probe: one comment more.
