@@ -38,6 +38,26 @@ public protocol PublisherProviding: Sendable {
   func resolve() async throws(NtfyError) -> PublisherResolution
 }
 
+extension PublisherProviding {
+  /// Publishes with the publisher the settings give now. The result says why nothing was sent
+  /// when they give none, and is `nil` once the message is out.
+  func publish(
+    _ message: String, to topic: String, priority: Priority
+  ) async throws(NtfyError) -> String? {
+    switch try await resolve() {
+    case .notConfigured:
+      return ComposerErrorText.notConfigured
+    case .invalid(let reason):
+      return reason
+    case .ready(let publishing):
+      _ = try await publishing.publish(
+        PublishRequest(
+          topic: topic, message: message, priority: priority == .default ? nil : priority))
+      return nil
+    }
+  }
+}
+
 /// The words for a failed send.
 public enum ComposerErrorText {
   public static let notConfigured = "No server is set up yet. Add one in Settings."

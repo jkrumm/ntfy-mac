@@ -1,3 +1,4 @@
+import AppIntents
 import AppKit
 import NtfyAppLogic
 import NtfyClient
@@ -79,6 +80,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       if window == .onboarding { onboarding.dismiss() }
     }
     super.init()
+    registerIntentActions()
+  }
+
+  /// Here and not later: the system may start the app for an action.
+  private func registerIntentActions() {
+    let actions: any IntentActing = IntentActions(
+      model: model, publisher: ConfiguredPublisherProvider.live(), clock: clock)
+    AppDependencyManager.shared.add(dependency: actions)
   }
 
   private static func appModel(controller: AppController, services: AppServices) -> AppModel {

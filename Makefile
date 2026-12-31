@@ -1,6 +1,7 @@
 APP := .build/xcode/Build/Products/Release/NtfyMac.app
 SWIFT_FILES := Sources tests App/Sources App/Tests Package.swift
 TOOLS := scripts/tools.sh
+APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessageIntent
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
@@ -146,6 +147,13 @@ app: apple-guard
 	cd App && "$$(../$(TOOLS) xcodegen)" generate
 	$(APPLE_SLOT) --name ntfy-mac-app-apple scripts/build-app.sh .build/xcode
 	scripts/sign.sh $(APP)
+	@# Shortcuts and Spotlight read this file, which only xcodebuild writes: an intent missing here is never offered.
+	@data=$(APP)/Contents/Resources/Metadata.appintents/extract.actionsdata; \
+	test -r "$$data" || { echo "the bundle has no App Intents metadata: $$data"; exit 1; }; \
+	for intent in $(APP_INTENTS); do \
+		plutil -extract "actions.$$intent" json -o - "$$data" >/dev/null || \
+			{ echo "app intent $$intent could not be read from $$data"; exit 1; }; \
+	done
 	test -x $(APP)/Contents/MacOS/ntfy-mac
 	$(APP)/Contents/MacOS/ntfy-mac version
 

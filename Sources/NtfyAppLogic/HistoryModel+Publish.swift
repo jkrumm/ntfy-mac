@@ -46,17 +46,9 @@ extension HistoryModel {
         composerState = .failed(ComposerErrorText.notConfigured)
         return
       }
-      switch try await provider.resolve() {
-      case .notConfigured:
-        composerState = .failed(ComposerErrorText.notConfigured)
+      if let refusal = try await provider.publish(text, to: topic, priority: priority) {
+        composerState = .failed(refusal)
         return
-      case .invalid(let reason):
-        composerState = .failed(reason)
-        return
-      case .ready(let publishing):
-        _ = try await publishing.publish(
-          PublishRequest(
-            topic: topic, message: text, priority: priority == .default ? nil : priority))
       }
     } catch {
       composerState = .failed(ComposerErrorText.describe(error))
