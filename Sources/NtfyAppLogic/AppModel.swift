@@ -14,7 +14,7 @@ import Observation
 public final class AppModel {
   public static let defaultRecentLimit = 8
   /// Without a connection for this long, the menu bar says so.
-  static let cutOffAfter: Duration = .seconds(120)
+  public nonisolated static let cutOffAfter: Duration = .seconds(120)
   /// Changes that come within this of the first one load the glance once.
   static let glanceDelay: Duration = .seconds(1)
 
@@ -24,11 +24,6 @@ public final class AppModel {
   /// What is open, recovered and new, without the topics kept out of "All messages". Its
   /// `since` is the look before the last time the menu was opened. Nil without a history.
   public private(set) var glance: Glance?
-  /// Messages that need an acknowledgement and have none, in the whole history. Lower
-  /// priorities never count (`acknowledgePolicy`).
-  public private(set) var unacknowledgedCount = 0
-  /// Which priorities need an acknowledgement; follows the re-alert minimum in the config.
-  public private(set) var acknowledgePolicy = AcknowledgePolicy()
   /// Newest first.
   public private(set) var recent: [MessageRow] = []
   /// The end of a pause that is still running, nil when notifications are on.
@@ -49,7 +44,13 @@ public final class AppModel {
   /// The last look at the menu or the History window.
   private var lookedAt: Date?
   /// No connection for `cutOffAfter`.
-  private var isCutOff = false
+  private(set) var isCutOff = false
+  /// When the connection was lost, nil while there is one or none is expected.
+  private(set) var lostAt: Date?
+  /// The newest stretch without reception, as the health record has it.
+  private(set) var lastGap: HealthGap?
+  /// The end of the gap whose notice was closed.
+  var dismissedGap: Date?
 
   @ObservationIgnored let source: any PipelineSource
   @ObservationIgnored let looks: (any LookRecording)?
@@ -209,7 +210,7 @@ public final class AppModel {
 
   // MARK: Reading
 
-  /// Re-reads the pause, the recent messages and the counts. Calls run one after the other, so
+  /// Re-reads the pause and the recent messages. Calls run one after the other, so
   /// a late result never overwrites a newer one, and a caller that awaits sees its own state.
   public func refresh() async {
     let previous = lastRefresh
@@ -231,12 +232,7 @@ public final class AppModel {
     do throws(NtfyError) {
       let hidden = stored.hiddenFromAll
       let rows = try await inbox.entries(HistoryQuery(limit: recentLimit, excludingTopics: hidden))
-      let policy = AcknowledgePolicy(config: stored)
-      let unacknowledged = try await inbox.count(
-        HistoryQuery(unacknowledgedFrom: policy.minPriority))
-      acknowledgePolicy = policy
       recent = rows.map(MessageRow.init)
-      unacknowledgedCount = unacknowledged
     } catch {
       log("history not read: \(error)")
     }
@@ -317,6 +313,7 @@ extension AppModel {
     let looked = await lastLook()
     lookedAt = lookedAt ?? looked
     let since = glanceSince ?? looked ?? now.addingTimeInterval(-Glance.recent)
+    lastGap = await looks?.lastGap()
     do throws(NtfyError) {
       glance = try await Glance.load(inbox, config: config, since: since, now: now)
     } catch {
@@ -347,8 +344,10 @@ extension AppModel {
       cutOff?.cancel()
       cutOff = nil
       isCutOff = false
+      lostAt = nil
     case .connecting, .retrying, .offline, .needsAttention, .historyUnavailable:
       guard cutOff == nil else { return }
+      lostAt = clock.now()
       cutOff = Task {
         do { try await clock.sleep(for: Self.cutOffAfter) } catch { return }
         // A connection may have come between the end of the sleep and this line.

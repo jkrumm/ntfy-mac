@@ -8,18 +8,14 @@
   /// state the entry names.
   @MainActor
   enum SnapshotViews {
-    /// The id of the popover row that is drawn as hovered.
-    static let hoveredRow = "alerts/al-2"
-
     static func content(for target: SnapshotSpec.Target, world: SnapshotWorld) -> AnyView {
       switch target {
       case .popover(let scenario):
         AnyView(
           MenuBarContent(
             model: world.app, windows: world.windows, coordinator: world.coordinator,
-            updates: UpdateMenuModel()
+            updates: UpdateMenuModel(), initialSelection: selection(scenario, world: world)
           )
-          .environment(\.snapshotHoverID, scenario == .hover ? hoveredRow : nil)
           .background(Color(nsColor: .windowBackgroundColor))
           .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
       case .history(let scenario):
@@ -33,14 +29,27 @@
       }
     }
 
+    /// The second row picked with the arrow keys, or the pause options opened with P.
+    private static func selection(_ scenario: PopoverScenario, world: SnapshotWorld)
+      -> PanelSelection
+    {
+      var selection = PanelSelection()
+      let rows = world.app.panel?.rows.map(\.id) ?? []
+      let keys: [PanelKey] =
+        switch scenario {
+        case .chosen: [.arrowDown, .arrowDown]
+        case .options: [.pause]
+        default: []
+        }
+      for key in keys { _ = selection.press(key, rows: rows, updates: false) }
+      return selection
+    }
+
     /// Runs once the view is on screen (the windows reset themselves when they appear).
     static func prepare(_ target: SnapshotSpec.Target, world: SnapshotWorld) async {
       switch target {
       case .popover, .settings:
         await world.app.refreshPermission()
-        if target == .popover(.actionFailed) {
-          world.app.noteFailure("Not acknowledged", .storage("disk full"))
-        }
       case .history(let scenario):
         // The failure sits over the same selection as `selected`.
         let failed = scenario == .actionFailed
@@ -139,18 +148,6 @@
         if case .ready = model.attachmentState(for: key) { break }
         try? await Task.sleep(for: .milliseconds(50))
       }
-    }
-  }
-
-  private struct SnapshotHoverKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-  }
-
-  extension EnvironmentValues {
-    /// The popover row drawn as hovered, by `MenuHover.rowID`. Snapshot builds only.
-    var snapshotHoverID: String? {
-      get { self[SnapshotHoverKey.self] }
-      set { self[SnapshotHoverKey.self] = newValue }
     }
   }
 #endif

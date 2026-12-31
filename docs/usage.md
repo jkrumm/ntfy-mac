@@ -18,7 +18,28 @@ The first sign that applies shows. A number appears only for what is new and ope
 | Bell with a badge | Something of priority 3 or higher arrived since you last looked and is unread. The number counts the new ones still open, up to "9+". |
 | Bell | Nothing new. |
 
-Opening the menu or the History window counts as looking. Muted topics and topics hidden from All messages never show on the bell.
+Opening the panel or the History window counts as looking. Muted topics and topics hidden from All messages never show on the bell.
+
+## The panel
+
+The menu bar panel says whether something needs you, and you settle it there with Done or Clear. Click the bell: below that answer are open groups from the last 24 hours, then new ones since your last look, six rows at most. Repeats share a row; the rest is only counted.
+
+- **Open**: click a row to read it in History and mark it read. Open ones stay until done.
+- **Done** acknowledges every message of a row. It appears on hover or arrow-key selection.
+- **Clear** does the same for everything shown or counted, including older open messages. New arrivals stay; History keeps everything.
+
+| Key | What it does |
+|-|-|
+| Up, Down | Choose a row |
+| Return | Open the chosen row in History |
+| Cmd-D | Done, then on to the next row |
+| Cmd-K | Clear |
+| Cmd-Y | Open History |
+| P | Show the pause options; arrows choose, Return takes one |
+| Escape | Close the options, then drop the choice, then close the panel |
+| Cmd-, and Cmd-Q | Settings and Quit |
+
+The panel's bell button holds notifications for an hour, until 8:00, until you resume, or an hour while presenting. Other lengths: `ntfy-mac pause --for 30m`.
 
 ## Notification sounds
 

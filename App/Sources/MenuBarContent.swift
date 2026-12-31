@@ -1,30 +1,66 @@
 import AppKit
-import BasaltUI
 import NtfyAppLogic
-import NtfyCore
 import SwiftUI
 
-/// The popover of the menu bar item (`.window` style, so it is live).
+/// The panel of the menu bar item (`.window` style, so it is live): a verdict, what is open or new,
+/// and the rest as counts. Mouse and keys end in the same commands.
 struct MenuBarContent: View {
+  static let width = CGFloat(SnapshotPlan.popoverWidth)
+  private static let maxHeight: CGFloat = 480
+
   let model: AppModel
   let windows: WindowRouter
   let coordinator: WindowCoordinator
   let updates: UpdateMenuModel
+  /// What is chosen each time the panel opens: nothing, except in the UI snapshots.
+  private let initialSelection: PanelSelection
+  @State private var selection: PanelSelection
   @Environment(\.openWindow) private var openWindow
 
+  init(
+    model: AppModel, windows: WindowRouter, coordinator: WindowCoordinator,
+    updates: UpdateMenuModel, initialSelection: PanelSelection = PanelSelection()
+  ) {
+    self.model = model
+    self.windows = windows
+    self.coordinator = coordinator
+    self.updates = updates
+    self.initialSelection = initialSelection
+    _selection = State(initialValue: initialSelection)
+  }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      header
-      Divider().padding(.horizontal, 6)
-      messages
-      Divider().padding(.horizontal, 6)
-      actions
+    // The ages move on while the panel stays open.
+    TimelineView(.everyMinute) { _ in
+      let now = Date()
+      let content = model.panel
+      VStack(alignment: .leading, spacing: 0) {
+        MenuPanelHeader(
+          model: model, updates: updates, now: now, selection: $selection,
+          choose: { option in
+            selection.closeMenu()
+            perform(.choose(option))
+          })
+        MenuPanelNotices(model: model, updates: updates, windows: windows)
+        Divider().padding(.horizontal, 14)
+        if let content {
+          ViewThatFits(in: .vertical) {
+            list(content, now: now)
+            scrolling(content, now: now)
+          }
+          Divider().padding(.horizontal, 14)
+        }
+        footer(canClear: content?.canClear ?? false)
+      }
+      .frame(width: Self.width)
+      .frame(maxHeight: Self.maxHeight)
     }
-    .padding(6)
-    .frame(width: 340)
     .task { coordinator.install(openWindow) }
     .onChange(of: windows.request) { coordinator.fulfil(windows) }
+    .onChange(of: model.panel?.rows.map(\.id) ?? []) { _, rows in selection.keep(rows) }
+    .onPanelKey(press)
     .onOwnWindowKey {
+      selection = initialSelection
       Task {
         await model.refreshPermission()
         await model.menuOpened()
@@ -32,187 +68,150 @@ struct MenuBarContent: View {
     }
   }
 
-  private var header: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      StatusLine(model: model, open: coordinator.show)
-        .padding(.horizontal, 6)
-      if let failure = model.actionFailure {
-        NoticeStrip(.warn, failure)
-      }
-      if let problem = model.permission?.problems.first {
-        StatusLabel(.warn, problem.hint)
-          .lineLimit(3)
-          .padding(.horizontal, 6)
-      }
-    }
-    .padding(.vertical, 4)
-  }
+  // MARK: List
 
-  /// Meeting awareness: stop a presenting override, show a detected meeting, or offer to start one.
-  @ViewBuilder private var statusRows: some View {
-    if model.isPresentingOverride {
-      MenuRow("Presenting: notifications held. Stop", systemImage: "rectangle.on.rectangle.slash") {
-        Task { await model.setPresenting(false) }
-      }
-    } else if model.meetingActive {
-      Label("In a meeting: notifications held", systemImage: "video.fill")
-        .font(.callout)
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-    } else {
-      MenuRow("I'm presenting (1 hour)", systemImage: "rectangle.on.rectangle") {
-        Task { await model.setPresenting(true) }
-      }
-    }
-    if let problem = model.presentingError {
-      StatusLabel(.warn, problem)
-        .lineLimit(3)
-        .padding(.horizontal, 6)
-    }
-  }
-
-  @ViewBuilder private var messages: some View {
-    if model.recent.isEmpty {
-      Text("No messages yet")
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.vertical, 8)
-    } else {
-      VStack(alignment: .leading, spacing: 2) {
-        ForEach(model.recent) { row in
-          MessageRowView(
-            row: row, showsAcknowledge: model.canAcknowledge(row),
-            acknowledge: { Task { await model.acknowledge(row) } },
-            open: {
-              Task { await model.markRead(row) }
-              windows.showHistory(selecting: row.key)
-            })
+  private func scrolling(_ content: PanelContent, now: Date) -> some View {
+    ScrollViewReader { proxy in
+      ScrollView { list(content, now: now) }
+        .onChange(of: selection.row) { _, row in
+          if let row { proxy.scrollTo(row) }
         }
-      }
     }
   }
 
-  @ViewBuilder private var updateRow: some View {
-    switch updates.state {
-    case .hidden:
-      EmptyView()
-    case .blocked(let reason):
-      Label(reason, systemImage: "arrow.triangle.2.circlepath")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-    case .ready:
-      MenuRow("Check for Updates…", systemImage: "arrow.triangle.2.circlepath") { updates.check() }
-    case .available(let version):
-      MenuRow("Update available: \(version)", systemImage: "arrow.down.circle.fill") {
-        updates.check()
+  private func list(_ content: PanelContent, now: Date) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if !content.open.isEmpty {
+        heading("Open")
+        rows(content.open, now: now)
       }
+      if !content.fresh.isEmpty {
+        heading("New since \(model.clockText(content.since))")
+        rows(content.fresh, now: now)
+      }
+      if content.rows.isEmpty { heading("Since \(model.clockText(content.since))") }
+      counts(content)
     }
   }
 
-  private var actions: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      statusRows
-      if model.unacknowledgedCount > 0 {
-        MenuRow("Acknowledge all", systemImage: "checkmark.circle") {
-          Task { await model.acknowledgeAll() }
-        } trailing: {
-          Text("\(model.unacknowledgedCount)")
-            .font(.callout)
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-        }
-      }
-      MenuPauseRow(model: model)
-      MenuRow("Open History", systemImage: "clock") { coordinator.show(.history) }
-      MenuRow("Settings…", systemImage: "gearshape") { coordinator.show(.settings) }
-      updateRow
-      MenuRow("Quit ntfy-mac", systemImage: "power") { NSApp.terminate(nil) }
-    }
+  private func heading(_ text: String) -> some View {
+    Text(verbatim: text)
+      .font(.subheadline.weight(.semibold))
+      .foregroundStyle(.secondary)
+      .accessibilityAddTraits(.isHeader)
+      .padding(.horizontal, 14)
+      .padding(.top, 10)
+      .padding(.bottom, 2)
   }
-}
 
-private struct StatusLine: View {
-  let model: AppModel
-  let open: (AppWindow) -> Void
-
-  var body: some View {
-    HStack(spacing: 6) {
-      Image(systemName: "circle.fill")
-        .font(.system(size: 8))
-        .foregroundStyle(color)
-      Text(model.connection.title)
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 8)
-      if model.connection.needsSettings {
-        Button("Open Settings") { open(.settings) }
-          .buttonStyle(.menuRowCompact)
-          .fixedSize()
-      } else if model.connection.canReconnect {
-        Button("Reconnect") { Task { await model.reconnect() } }
-          .buttonStyle(.menuRowCompact)
-          .fixedSize()
-      }
+  private func rows(_ rows: [PanelRow], now: Date) -> some View {
+    ForEach(rows) { row in
+      MenuPanelRow(
+        row: row, now: now, chosen: selection.row == row.id,
+        open: { perform(.open(row.id)) }, done: { perform(.done(row.id)) })
     }
   }
 
-  private var color: Color {
-    switch model.connection {
-    case .connected: Theme.Status.good
-    case .connecting, .sleeping, .notConfigured: Theme.Status.neutral
-    case .retrying, .offline: Theme.Status.warn
-    case .needsAttention, .historyUnavailable: Theme.Status.bad
+  private func counts(_ content: PanelContent) -> some View {
+    VStack(alignment: .leading, spacing: 5) {
+      ForEach(content.lines) { line in
+        count(line.text, symbol: symbol(line.kind))
+      }
+      if content.rows.isEmpty, content.lines.isEmpty { count("No messages", symbol: "tray") }
+    }
+    .padding(.horizontal, 14)
+    .padding(.top, 6)
+    .padding(.bottom, 10)
+  }
+
+  private func count(_ text: String, symbol: String) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      Image(systemName: symbol)
+        .font(.system(size: 12))
+        .frame(width: 18)
+        .accessibilityHidden(true)
+      Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
+    }
+    .font(.callout)
+    .foregroundStyle(.secondary)
+  }
+
+  private func symbol(_ kind: PanelLine.Kind) -> String {
+    switch kind {
+    case .moreOpen: "ellipsis.circle"
+    case .older: "clock"
+    case .recovered: "checkmark.circle"
+    case .topics: "tray"
     }
   }
-}
 
-private struct MessageRowView: View {
-  let row: MessageRow
-  /// Only messages that need an acknowledgement have the button; opening any other marks it read.
-  let showsAcknowledge: Bool
-  let acknowledge: () -> Void
-  let open: () -> Void
+  // MARK: Footer
 
-  var body: some View {
-    HStack(alignment: .top, spacing: 6) {
-      Image(systemName: row.isUrgent ? "exclamationmark.circle.fill" : "circle.fill")
-        .font(.system(size: row.isUrgent ? 12 : 6))
-        .foregroundStyle(marker)
-        .frame(width: 14, height: 16)
-      VStack(alignment: .leading, spacing: 1) {
-        Text(row.title)
-          .fontWeight(row.isRead ? .regular : .semibold)
-          .lineLimit(1)
-        HStack(spacing: 4) {
-          // A long topic gives way; the age stays whole.
-          Text(row.topic).lineLimit(1)
-          Text("·")
-          Text(row.time, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
-            .lineLimit(1)
-            .fixedSize()
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+  private func footer(canClear: Bool) -> some View {
+    HStack(spacing: 14) {
+      if let row = selection.row {
+        command("Open", key: "↩") { perform(.open(row)) }
+        command("Done", key: "⌘D") { press(.done) }
       }
-      Spacer(minLength: 4)
-      if showsAcknowledge {
-        Button(action: acknowledge) { Image(systemName: "checkmark.circle") }
-          .buttonStyle(.borderless)
-          .help("Acknowledge")
-      }
+      Spacer()
+      if canClear { command("Clear", key: "⌘K") { perform(.clear) } }
+      command("History", key: "⌘Y") { perform(.history) }
     }
-    .padding(.horizontal, 6)
-    .padding(.vertical, 4)
-    .menuHover(id: row.id)
-    .onTapGesture(perform: open)
+    .padding(.horizontal, 14)
+    .frame(height: 36)
   }
 
-  private var marker: Color {
-    if row.isUrgent { return row.priority >= .max ? Theme.Status.bad : Theme.Status.warn }
-    return row.isRead ? .clear : .accentColor
+  private func command(_ title: String, key: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      HStack(spacing: 5) {
+        Text(title)
+        Text(key).foregroundStyle(.secondary).accessibilityHidden(true)
+      }
+      .font(.callout)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
   }
+
+  // MARK: Commands
+
+  private func press(_ key: PanelKey) {
+    let rows = model.panel?.rows.map(\.id) ?? []
+    if let command = selection.press(key, rows: rows, updates: updates.canCheck) {
+      perform(command)
+    }
+  }
+
+  private func perform(_ command: PanelSelection.Command) {
+    switch command {
+    case .open(let id): open(id)
+    case .done(let id):
+      guard let row = row(id) else { return }
+      Task { await model.done(row.group) }
+    case .clear: Task { await model.clear() }
+    case .history: coordinator.show(.history)
+    case .choose(let option): choose(option)
+    case .close: PanelWindow.close()
+    }
+  }
+
+  private func open(_ id: String) {
+    guard let row = row(id) else { return }
+    windows.showHistory(selecting: row.newest)
+    Task { await model.markRead(row.group) }
+  }
+
+  private func choose(_ option: PanelOption) {
+    switch option {
+    case .hour: Task { await model.pause(.duration(60 * 60)) }
+    case .untilMorning: Task { await model.pause(.untilMorning) }
+    case .untilResume: Task { await model.pause(.indefinitely) }
+    case .presenting: Task { await model.setPresenting(true) }
+    case .settings: coordinator.show(.settings)
+    case .updates: updates.check()
+    case .quit: NSApp.terminate(nil)
+    }
+  }
+
+  private func row(_ id: String) -> PanelRow? { model.panel?.rows.first { $0.id == id } }
 }

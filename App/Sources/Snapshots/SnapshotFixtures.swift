@@ -289,4 +289,16 @@
       ]
     }
   }
+
+  extension SnapshotFixtures {
+    /// Open for three days, so the panel only counts it.
+    static func forgotten(now: Date) -> Entry {
+      Entry(
+        message: NtfyMessage(
+          id: "old-1", topic: "alerts", time: now.addingTimeInterval(-3 * 24 * 60 * 60),
+          title: "Certificate renewal failed", body: "home.example.com expires soon.",
+          priority: .high),
+        isRead: false, isAcknowledged: false)
+    }
+  }
 #endif

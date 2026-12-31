@@ -118,6 +118,8 @@ public protocol LookRecording: Sendable {
   func lastLook() async -> Date?
   /// A look at the menu bar panel (`panel`) or at the History window.
   func look(panel: Bool) async
+  /// The newest stretch in which the app received nothing.
+  func lastGap() async -> HealthGap?
 }
 
 /// Writes the health record of one run. It has no timer of its own: the record is saved at the
@@ -287,6 +289,8 @@ public actor HealthRecorder: LookRecording {
   }
 
   public func lastLook() -> Date? { record.lastLook }
+
+  public func lastGap() -> HealthGap? { record.lastGap }
 
   /// The user looked at the menu bar panel (`panel`) or at the History window.
   public func look(panel: Bool) {

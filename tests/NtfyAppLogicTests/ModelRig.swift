@@ -82,6 +82,23 @@ struct PipelineFixture {
   }
 }
 
+/// The health record as the model sees it, set by hand.
+actor ManualLooks: LookRecording {
+  private var last: Date?
+  private let gap: HealthGap?
+  private let clock: FakeClock
+
+  init(last: Date? = nil, gap: HealthGap? = nil, clock: FakeClock) {
+    self.last = last
+    self.gap = gap
+    self.clock = clock
+  }
+
+  func lastLook() -> Date? { last }
+  func look(panel: Bool) { last = clock.now() }
+  func lastGap() -> HealthGap? { gap }
+}
+
 /// The model over a manual source and an in-memory config, with a bounded wait.
 @MainActor
 struct ModelRig {
@@ -94,7 +111,7 @@ struct ModelRig {
 
   init(
     pipeline: PipelineFixture = PipelineFixture(), recentLimit: Int = 8,
-    calendar: Calendar = Calendar(identifier: .gregorian)
+    calendar: Calendar = Calendar(identifier: .gregorian), looks: ManualLooks? = nil
   ) {
     self.pipeline = pipeline
     source.set(pipeline.handles)
@@ -102,7 +119,8 @@ struct ModelRig {
     model = AppModel(
       source: source, meeting: meeting, config: pipeline.config, permissions: permission,
       clock: pipeline.clock,
-      configChanges: { signal.stream() }, calendar: calendar, recentLimit: recentLimit)
+      configChanges: { signal.stream() }, looks: looks, calendar: calendar, recentLimit: recentLimit
+    )
   }
 
   /// Polls `condition` between yields, up to a wall-clock deadline.

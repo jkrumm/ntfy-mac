@@ -3,8 +3,7 @@ import NtfyCore
 import NtfyTesting
 import Testing
 
-/// The menu bar follows "hide from All messages": no badge or recent row for the
-/// topic, while its messages still wait for an acknowledgement.
+/// The menu bar follows "hide from All messages": no badge or recent row for the topic.
 @MainActor @Suite struct AppModelHiddenTopicTests {
   private func rig() async -> ModelRig {
     let config = Config(topicSettings: ["updates": TopicSettings(hideFromAll: true)])
@@ -25,13 +24,6 @@ import Testing
     #expect(rig.model.glance?.open.isEmpty == true)
     #expect(rig.model.glance?.rest.map(\.topic) == ["alerts"])
     #expect(rig.model.badgeText == nil)
-    rig.model.stop()
-  }
-
-  @Test func itsUrgentMessagesStillCountAsWaitingForAnAcknowledgement() async {
-    let rig = await rig()
-    rig.model.start()
-    #expect(await rig.eventually { rig.model.unacknowledgedCount == 1 })
     rig.model.stop()
   }
 

@@ -1,0 +1,99 @@
+import NtfyAppLogic
+import SwiftUI
+
+/// The top of the menu bar panel: the verdict, the line below it, and the two buttons whose options
+/// open in place. A SwiftUI `Menu` would close the panel.
+struct MenuPanelHeader: View {
+  let model: AppModel
+  let updates: UpdateMenuModel
+  let now: Date
+  @Binding var selection: PanelSelection
+  let choose: (PanelOption) -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .top, spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: model.verdict)
+            .font(.title3.weight(.semibold))
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+          status
+        }
+        Spacer(minLength: 0)
+        HStack(spacing: 4) {
+          button(.pause, "Pause", model.isHolding ? "bell.slash.fill" : "bell.slash", key: " (P)")
+          button(.more, "More", "gearshape", key: "")
+        }
+        .font(.system(size: 14))
+        .foregroundStyle(.secondary)
+      }
+      .padding(.leading, 14)
+      .padding(.trailing, 8)
+      .padding(.top, 12)
+      .padding(.bottom, 10)
+      if let menu = selection.menu { options(menu) }
+    }
+  }
+
+  private var status: some View {
+    HStack(spacing: 4) {
+      if model.isHolding { Image(systemName: "bell.slash.fill") }
+      Text(verbatim: model.statusLine(now: now)).lineLimit(1)
+      if model.canEndHold {
+        Button("Resume") { Task { await model.endHold() } }
+          .buttonStyle(.link)
+          .padding(.leading, 4)
+      }
+    }
+    .font(.callout)
+    .foregroundStyle(.secondary)
+  }
+
+  private func button(
+    _ menu: PanelSelection.Menu, _ title: String, _ symbol: String, key: String
+  ) -> some View {
+    Button {
+      selection.toggle(menu)
+    } label: {
+      Label(title, systemImage: symbol)
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 24)
+    }
+    .buttonStyle(MenuRowStyle(chosen: selection.menu == menu))
+    .help(title + key)
+    .accessibilityValue(selection.menu == menu ? "Open" : "Closed")
+  }
+
+  private func options(_ menu: PanelSelection.Menu) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(menu.options(updates: updates.canCheck), id: \.self) { option in
+        let chosen = selection.option == option
+        Button {
+          choose(option)
+        } label: {
+          HStack {
+            Text(option.title)
+            Spacer()
+            if chosen { Text("↩").foregroundStyle(.secondary).accessibilityHidden(true) }
+          }
+          .padding(.horizontal, 8)
+          .frame(height: 26)
+        }
+        .buttonStyle(MenuRowStyle(chosen: chosen))
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+      }
+      if menu == .more, case .blocked(let reason) = updates.state {
+        Text(verbatim: reason)
+          .font(.callout)
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(8)
+      }
+    }
+    .padding(6)
+    .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+    .padding(.horizontal, 8)
+    .padding(.bottom, 8)
+  }
+}

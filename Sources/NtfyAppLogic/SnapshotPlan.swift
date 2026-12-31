@@ -5,13 +5,28 @@ public enum SnapshotAppearance: String, Sendable, CaseIterable {
   case light, dark
 }
 
-/// The states of the menu bar popover that are reviewed.
+/// The states of the menu bar panel that are reviewed.
 public enum PopoverScenario: String, Sendable, CaseIterable {
-  case empty, messages, pausedUntil, pausedIndefinitely, meeting, presenting, disconnected, hover
-  /// Nothing runs, because the history cannot be opened.
-  case historyUnavailable
+  /// Nothing waits.
+  case calm
+  /// Open and new groups; `chosen` with one picked by key.
+  case open, chosen
+  /// Something open is older than a day.
+  case older
+  /// No connection for two minutes, and one that the server refuses.
+  case offline, halted
+  case paused
+  /// The pause options are open.
+  case options
+  case presenting
+  /// Back after hours without receiving.
+  case gap
+  /// macOS does not show the notifications.
+  case blocked
   /// An action could not be saved.
-  case actionFailed
+  case failure
+  /// No server yet.
+  case setup
   /// Ten topics: a flood, a burst, an open outage and a question.
   case busy
 }
@@ -122,7 +137,7 @@ extension SnapshotSpec {
 
 /// Every image of the UI snapshot set. Adding a surface or a state is one line here.
 public enum SnapshotPlan {
-  public static let popoverWidth = 340
+  public static let popoverWidth = 360
 
   public static let specs: [SnapshotSpec] = popovers + histories + settings + onboarding
 
