@@ -25,7 +25,7 @@ public enum UIActionCatalog {
     UIActionEntry(
       id: .acknowledge, label: "Acknowledge", command: "ack", example: "ntfy-mac ack alerts m1",
       note:
-        "`--all` acknowledges everything that waits for it (Acknowledge All in Unacknowledged), "
+        "`--all` acknowledges everything that waits for it (Clear in Open), "
         + "`--all --topic <topic>` a whole topic."),
     UIActionEntry(
       id: .markRead, label: "Mark read", command: "read",

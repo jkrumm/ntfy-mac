@@ -92,14 +92,14 @@
         await model.select(key)
         await model.acknowledge(key)
         await loadAttachment(of: key, model: model)
-      case .needsAcknowledgement:
-        model.show(.needsAcknowledgement)
+      case .open:
+        model.show(.open)
         await model.select(MessageKey(topic: "alerts", id: "al-1"))
         await loadAttachment(of: MessageKey(topic: "alerts", id: "al-1"), model: model)
-      case .nothingToAcknowledge:
+      case .nothingOpen:
         await model.acknowledge(MessageKey(topic: "alerts", id: "al-1"))
         await model.acknowledge(MessageKey(topic: "alerts", id: "al-2"))
-        model.show(.needsAcknowledgement)
+        model.show(.open)
         await model.refresh()
       case .all, .busy, .empty, .unavailable, .actionFailed, .senderActions:
         break

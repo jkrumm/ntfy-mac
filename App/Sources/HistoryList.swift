@@ -49,10 +49,8 @@ struct HistoryList: View {
       } actions: {
         Button("Clear") { model.clearNarrowing() }
       }
-    } else if model.needsAcknowledgementOnly {
-      ContentUnavailableView(
-        "Nothing to acknowledge", systemImage: "checkmark.circle",
-        description: Text("Messages that wait for an acknowledgement show up here."))
+    } else if model.openOnly {
+      ContentUnavailableView("Nothing needs you.", systemImage: "checkmark.circle")
     } else {
       ContentUnavailableView(
         "No messages yet", systemImage: "tray",

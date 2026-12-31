@@ -1,0 +1,66 @@
+import NtfyAppLogic
+import NtfyCore
+import NtfyTesting
+import Testing
+
+/// "Clear" in the History window: all messages, the Open view and one topic.
+@MainActor @Suite struct HistoryModelClearTests {
+  private func rig() async -> HistoryModelRig {
+    let rig = HistoryModelRig(pipeline: PipelineFixture(config: Config(reAlertMinPriority: 4)))
+    await rig.add("calm", topic: "ci", age: 50, priority: .default)
+    await rig.add("a1", topic: "alerts", age: 40, priority: .max)
+    await rig.add("a2", topic: "alerts", age: 30, priority: .high)
+    await rig.add("h1", topic: "home", age: 20, priority: .max)
+    await rig.add("done", topic: "home", age: 10, priority: .max)
+    try? await rig.pipeline.history.acknowledge(topic: "home", id: "done")
+    await rig.start()
+    return rig
+  }
+
+  private func waiting(_ rig: HistoryModelRig) async -> [String] {
+    await rig.pipeline.history.unacknowledged(minPriority: .high).map(\.message.id)
+  }
+
+  @Test func allMessagesAcknowledgesWhatWaitsAndReadsEverything() async throws {
+    let rig = await rig()
+    await rig.model.clear(.all)
+    #expect(await waiting(rig).isEmpty)
+    #expect(rig.model.totalUnread == 0)
+    #expect(!rig.model.canClear(.all))
+    // A message below high priority never needed an acknowledgement.
+    let calm = try await rig.pipeline.history.message(topic: "ci", id: "calm")
+    #expect(calm?.isAcknowledged == false)
+    #expect(calm?.isRead == true)
+    rig.model.stop()
+  }
+
+  @Test func theOpenViewClearsWhatItListsAndEmptiesIt() async {
+    let rig = await rig()
+    rig.model.show(.open)
+    await rig.model.refresh()
+    await rig.model.clear(.open)
+    #expect(rig.model.rows.isEmpty)
+    #expect(rig.model.resultCount == 0)
+    #expect(await waiting(rig).isEmpty)
+    rig.model.stop()
+  }
+
+  @Test func aTopicClearsOnlyItsOwnMessages() async {
+    let rig = await rig()
+    #expect(rig.model.canClear(.topic("alerts")))
+    await rig.model.clear(.topic("alerts"))
+    #expect(!rig.model.canClear(.topic("alerts")))
+    #expect(rig.model.canClear(.topic("home")))
+    #expect(await waiting(rig) == ["h1"])
+    rig.model.stop()
+  }
+
+  @Test func anOpenMessageBelowTheConfiguredMinimumIsClearedToo() async {
+    let rig = HistoryModelRig(pipeline: PipelineFixture(config: Config(reAlertMinPriority: 5)))
+    await rig.add("four", priority: .high)
+    await rig.start()
+    await rig.model.clear(.all)
+    #expect(await waiting(rig).isEmpty)
+    rig.model.stop()
+  }
+}

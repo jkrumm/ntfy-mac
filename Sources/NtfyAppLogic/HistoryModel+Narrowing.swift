@@ -3,16 +3,15 @@ import NtfyCore
 
 /// What the sidebar picks and the filter bar above the list shows and does.
 extension HistoryModel {
-  /// The views the sidebar offers: everything, the messages that wait for an acknowledgement,
-  /// or one topic.
+  /// The views the sidebar offers: what is still open, everything, or one topic.
   public enum Scope: Sendable, Hashable {
     case all
-    case needsAcknowledgement
+    case open
     case topic(String)
   }
 
   public var scope: Scope {
-    if needsAcknowledgementOnly { return .needsAcknowledgement }
+    if openOnly { return .open }
     return selectedTopic.map(Scope.topic) ?? .all
   }
 
@@ -20,13 +19,13 @@ extension HistoryModel {
   public func show(_ scope: Scope) {
     switch scope {
     case .all:
-      needsAcknowledgementOnly = false
+      openOnly = false
       selectedTopic = nil
-    case .needsAcknowledgement:
+    case .open:
       selectedTopic = nil
-      needsAcknowledgementOnly = true
+      openOnly = true
     case .topic(let topic):
-      needsAcknowledgementOnly = false
+      openOnly = false
       selectedTopic = topic
     }
   }
@@ -35,7 +34,7 @@ extension HistoryModel {
   public var scopeTitle: String {
     switch scope {
     case .all: "All messages"
-    case .needsAcknowledgement: "Unacknowledged"
+    case .open: "Open"
     case .topic(let topic): topic
     }
   }
@@ -45,7 +44,7 @@ extension HistoryModel {
     !trimmedSearch.isEmpty || minPriority != nil || dateFilter != .all || unreadOnly
   }
 
-  /// Drops search and the filters but stays in the topic or the acknowledgement view.
+  /// Drops search and the filters but stays in the topic or the Open view.
   public func clearNarrowing() {
     let kept = scope
     resetFilters()

@@ -27,13 +27,11 @@ struct HistoryFilterBar: View {
           .monospacedDigit()
           .fixedSize()
         Spacer(minLength: 4)
-        if model.needsAcknowledgementOnly {
-          Button("Acknowledge All (\(model.pendingCount))") {
-            Task { await model.acknowledgeAll(in: .needsAcknowledgement) }
-          }
-          .controlSize(.small)
-          .disabled(model.pendingCount == 0)
-          .help("Acknowledge every message that waits for it")
+        if model.openOnly {
+          Button("Clear Open") { Task { await model.clear(.open) } }
+            .controlSize(.small)
+            .disabled(!model.canClear(.open))
+            .help("Acknowledge everything that is open and mark it read")
         }
         if model.isNarrowing {
           Button("Clear") { model.clearNarrowing() }
