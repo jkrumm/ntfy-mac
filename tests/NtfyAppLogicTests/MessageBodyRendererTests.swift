@@ -35,6 +35,22 @@ import Testing
       rendered.runs.contains { $0.inlinePresentationIntent?.contains(.stronglyEmphasized) == true })
   }
 
+  @Test func aHeadingLosesItsHashesAndIsBold() {
+    let rendered = MessageBodyRenderer.render("## Weekly summary\nall *fine*")
+    #expect(text(rendered) == "Weekly summary\nall fine")
+    let bold = rendered.runs.filter {
+      $0.inlinePresentationIntent?.contains(.stronglyEmphasized) == true
+    }
+    #expect(bold.map { String(rendered[$0.range].characters) } == ["Weekly summary"])
+  }
+
+  @Test func aTagAndAHashLineInACodeBlockStay() {
+    #expect(text(MessageBodyRenderer.render("#tag")) == "#tag")
+    #expect(text(MessageBodyRenderer.render("####### seven")) == "####### seven")
+    let fenced = text(MessageBodyRenderer.render("```\n# comment\n```"))
+    #expect(fenced.contains("# comment"))
+  }
+
   @Test func plainTextPassesThrough() {
     #expect(text(MessageBodyRenderer.render("just text")) == "just text")
   }

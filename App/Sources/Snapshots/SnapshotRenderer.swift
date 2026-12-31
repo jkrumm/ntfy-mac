@@ -9,6 +9,14 @@
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
       frameRect
     }
+
+    // Never shown, so never key: AppKit would draw every control inactive.
+    override var isKeyWindow: Bool { true }
+    override var isMainWindow: Bool { true }
+    // What AppKit's controls ask before they draw their accent colour. Not public API.
+    @objc(hasKeyAppearance) var keyAppearance: Bool { true }
+    @objc(hasMainAppearance) var mainAppearance: Bool { true }
+    @objc(_hasActiveAppearance) func activeAppearance() -> Bool { true }
   }
 
   /// Draws a SwiftUI view in a real, never shown NSWindow far off screen and reads it back as a
@@ -116,9 +124,8 @@
       let backdrops = isPopover ? [] : find("BlurryAlleywayView", in: frame)
       let sidebar = find("SidebarStyleContext", in: frame).first
       let sidebarImage = sidebar.flatMap { bitmap(of: $0) }
-      if window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-        sidebarImage.map(Self.lightenVibrantText)
-      }
+      let isDark = window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+      sidebarImage.map(isDark ? Self.lightenVibrantText : Self.darkenVibrantText)
       let sidebarRect = sidebar.map { $0.convert($0.bounds, to: frame) }
       let panelRects = glass.filter { String(describing: type(of: $0)).contains("Container") }
         .map { $0.convert($0.bounds, to: frame) }
@@ -153,6 +160,40 @@
           pixel[1] = pixel[3]
           pixel[2] = pixel[3]
         }
+      }
+    }
+
+    /// In light, vibrancy turns the sidebar's white masks (its symbols) dark; without the glass they
+    /// would stay white on white. White pixels become black, with their alpha, except next to a
+    /// coloured one: emoji, and white text on an accent selection, stay.
+    private static func darkenVibrantText(_ rep: NSBitmapImageRep) {
+      guard let data = rep.bitmapData, rep.samplesPerPixel == 4 else { return }
+      let width = rep.pixelsWide
+      let height = rep.pixelsHigh
+      var white: [(row: Int, column: Int)] = []
+      var coloured = [Bool](repeating: false, count: width * height)
+      for row in 0..<height {
+        for column in 0..<width {
+          let pixel = data + row * rep.bytesPerRow + column * 4
+          let alpha = Int(pixel[3])
+          guard alpha > 0 else { continue }
+          let channels = (0..<3).map { Int(pixel[$0]) * 255 / alpha }
+          let low = channels.min() ?? 0
+          if low > 240 { white.append((row, column)) }
+          coloured[row * width + column] = (channels.max() ?? 0) - low > 40
+        }
+      }
+      let reach = 16
+      for (row, column) in white {
+        let inRow = max(0, column - reach)...min(width - 1, column + reach)
+        let inColumn = max(0, row - reach)...min(height - 1, row + reach)
+        guard !inRow.contains(where: { coloured[row * width + $0] }),
+          !inColumn.contains(where: { coloured[$0 * width + column] })
+        else { continue }
+        let pixel = data + row * rep.bytesPerRow + column * 4
+        pixel[0] = 0
+        pixel[1] = 0
+        pixel[2] = 0
       }
     }
 

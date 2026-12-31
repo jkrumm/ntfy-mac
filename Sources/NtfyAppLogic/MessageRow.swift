@@ -52,8 +52,7 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
   /// serves as the title. Line breaks stay; the view limits it to one line.
   public var preview: String {
     guard !hasTitle else { return body }
-    let lines = body.split(omittingEmptySubsequences: true, whereSeparator: \.isNewline)
-    return lines.dropFirst().joined(separator: " ")
+    return Self.lines(of: body, isMarkdown: isMarkdown).dropFirst().joined(separator: " ")
   }
 
   /// What Copy puts on the pasteboard: the title, a blank line, the body. A part that is empty
@@ -64,7 +63,16 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
     if let title = message.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
       return title
     }
-    let firstLine = message.body.split(whereSeparator: \.isNewline).first.map(String.init)
+    let firstLine = lines(of: message.body, isMarkdown: message.isMarkdown).first
     return firstLine?.trimmingCharacters(in: .whitespaces) ?? message.topic
+  }
+
+  /// The lines that are not empty; a markdown heading loses its `#`.
+  private static func lines(of body: String, isMarkdown: Bool) -> [String] {
+    let lines =
+      isMarkdown
+      ? MessageBodyRenderer.lines(of: body).map(\.text)
+      : body.split(whereSeparator: \.isNewline).map(String.init)
+    return lines.filter { !$0.isEmpty }
   }
 }

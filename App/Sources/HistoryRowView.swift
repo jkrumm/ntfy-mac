@@ -43,7 +43,7 @@ struct HistoryRowView: View {
           if showsTopic {
             Text(verbatim: topicLabel)
               .font(.caption)
-              .foregroundStyle(.tertiary)
+              .foregroundStyle(.secondary)
               .lineLimit(1)
               .truncationMode(.middle)
               .frame(maxWidth: 110, alignment: .trailing)
@@ -70,9 +70,10 @@ struct HistoryRowView: View {
   /// High and urgent only; an acknowledged one is dimmed, since nothing is left to do.
   @ViewBuilder private var priorityBar: some View {
     if row.isUrgent {
-      Rectangle()
+      Capsule()
         .fill(row.priority.tint.opacity(row.isAcknowledged ? 0.35 : 1))
         .frame(width: 3)
+        .padding(.vertical, 4)
     }
   }
 
