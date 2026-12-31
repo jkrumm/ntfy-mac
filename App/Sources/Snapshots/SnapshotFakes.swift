@@ -113,6 +113,8 @@
     enum Mode: Sendable { case hang, fail }
     let mode: Mode
 
+    func clear(topic: String, key: String) async throws(NtfyError) {}
+
     func publish(_ request: PublishRequest) async throws(NtfyError) -> PublishedMessage {
       switch mode {
       case .hang:

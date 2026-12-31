@@ -1,0 +1,3 @@
+kind: Added
+body: '`notify` and `publish` take `--id` to replace a message with a newer one and `--clear` to dismiss it, and `notify --json` answers with the id of what it sent.'
+time: 2026-12-31T07:11:30.520325+01:00

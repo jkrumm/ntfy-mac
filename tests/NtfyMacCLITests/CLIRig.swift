@@ -91,7 +91,9 @@ actor FakeApp: AppControlling {
             connection: "connected", appVersion: Version.current,
             permission: PermissionSummary(usable: true)))
       case .permission: ResultPayload(permission: PermissionSummary(usable: true))
-      case .notify: ResultPayload(notify: NotifyResult(posted: true))
+      case .notify:
+        ResultPayload(
+          notify: NotifyResult(posted: true, id: request.notify?.sequenceID ?? "local-1"))
       case .ackAll: ResultPayload(ackAll: AckAllResult(acknowledged: 0))
       case .delete: ResultPayload(delete: DeleteResult(deleted: request.delete?.id == nil ? 0 : 1))
       case .update:
@@ -130,6 +132,7 @@ actor FakeProcesses: ProcessRunning {
 /// Publishes nothing; remembers what it was asked and answers with a fixed id.
 actor StubPublisher: NtfyPublishing {
   private(set) var requests: [PublishRequest] = []
+  private(set) var clears: [String] = []
   private let failure: NtfyError?
   private let time: Date
 
@@ -142,6 +145,11 @@ actor StubPublisher: NtfyPublishing {
     requests.append(request)
     if let failure { throw failure }
     return PublishedMessage(id: "pub1", topic: request.topic, time: time)
+  }
+
+  func clear(topic: String, key: String) async throws(NtfyError) {
+    clears.append("\(topic)/\(key)")
+    if let failure { throw failure }
   }
 }
 

@@ -29,6 +29,8 @@ actor RecordingPublisher: NtfyPublishing {
     gate = nil
   }
 
+  func clear(topic: String, key: String) async throws(NtfyError) {}
+
   func publish(_ request: PublishRequest) async throws(NtfyError) -> PublishedMessage {
     requests.append(request)
     if held { await withCheckedContinuation { gate = $0 } }

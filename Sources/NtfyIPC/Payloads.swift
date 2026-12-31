@@ -116,10 +116,13 @@ public struct NotifyPayload: Codable, Sendable, Hashable {
   public let tags: [String]
   public let clickURL: URL?
   public let dismissAfterSeconds: Double?
+  /// The sender's key: a later notification with the same one replaces this one.
+  public let sequenceID: String?
 
   public init(
     title: String? = nil, body: String, priority: Int = NotifyPayload.defaultPriority,
-    tags: [String] = [], clickURL: URL? = nil, dismissAfterSeconds: Double? = nil
+    tags: [String] = [], clickURL: URL? = nil, dismissAfterSeconds: Double? = nil,
+    sequenceID: String? = nil
   ) {
     self.title = title
     self.body = body
@@ -127,6 +130,7 @@ public struct NotifyPayload: Codable, Sendable, Hashable {
     self.tags = tags
     self.clickURL = clickURL
     self.dismissAfterSeconds = dismissAfterSeconds
+    self.sequenceID = sequenceID
   }
 
   /// Only `body` is required; the rest falls back to its default when absent.
@@ -138,6 +142,7 @@ public struct NotifyPayload: Codable, Sendable, Hashable {
     tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
     clickURL = try container.decodeIfPresent(URL.self, forKey: .clickURL)
     dismissAfterSeconds = try container.decodeIfPresent(Double.self, forKey: .dismissAfterSeconds)
+    sequenceID = try container.decodeIfPresent(String.self, forKey: .sequenceID)
   }
 }
 
@@ -216,8 +221,14 @@ public struct NotifyResult: Codable, Sendable, Hashable {
   /// The notification was handed to the delivery queue. False while notifications are paused;
   /// it is then stored and shown after the pause.
   public let posted: Bool
+  /// What replaces or clears this notification later: the sender's key, else the message id. Nil
+  /// from an older app.
+  public let id: String?
 
-  public init(posted: Bool) { self.posted = posted }
+  public init(posted: Bool, id: String? = nil) {
+    self.posted = posted
+    self.id = id
+  }
 }
 
 /// The data a successful response carries; which field is set depends on the command.

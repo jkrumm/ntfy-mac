@@ -99,6 +99,34 @@ import Testing
     #expect(StubURLProtocol.requests(for: target).isEmpty)
   }
 
+  @Test func theSequenceGoesIntoTheBody() async throws {
+    let (publisher, base) = publisher(Stub(headers: Self.json, lines: [#"{"id":"i1"}"#]))
+    _ = try await publisher.publish(
+      PublishRequest(topic: "builds", message: "x", sequenceID: "deploy"))
+    let recorded = try #require(StubURLProtocol.requests(for: base).first)
+    let body = try #require(recorded.httpBody ?? recorded.bodyStreamData())
+    let object = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+    #expect(object["sequence_id"] as? String == "deploy")
+  }
+
+  @Test func clearIsAPutToTheSequencesClearPath() async throws {
+    let (publisher, base) = publisher(Stub(headers: Self.json, lines: ["{}"]))
+    try await publisher.clear(topic: "builds", key: "deploy")
+    let recorded = try #require(StubURLProtocol.requests(for: base).first)
+    #expect(recorded.httpMethod == "PUT")
+    #expect(recorded.url?.path().hasSuffix("/builds/deploy/clear") == true)
+    #expect(recorded.value(forHTTPHeaderField: "Authorization") == "Bearer tk_secret")
+  }
+
+  @Test func clearIsRefusedOverPlainHTTP() async {
+    let (publisher, base) = publisher(
+      Stub(headers: Self.json, lines: ["{}"]), scheme: "http", host: "ntfy.example")
+    await #expect(throws: NtfyError.insecureServer) {
+      try await publisher.clear(topic: "builds", key: "deploy")
+    }
+    #expect(StubURLProtocol.requests(for: base).isEmpty)
+  }
+
   @Test func anInvalidTopicIsRejectedLocally() async {
     let (publisher, base) = publisher(Stub(headers: Self.json, lines: ["{}"]))
     let bad = PublishRequest(topic: "a/b", message: "x")

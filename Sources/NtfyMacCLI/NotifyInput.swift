@@ -3,8 +3,8 @@ import NtfyCore
 import NtfyIPC
 
 /// Builds the notification payload from `notify` flags or from the JSON on stdin. Field names are
-/// the 1.x ones (`title`, `body`, `priority`, `tags`, `clickUrl`, `dismissAfter`); `message`,
-/// `click`, `url` and `dismiss` are accepted as aliases.
+/// the 1.x ones (`title`, `body`, `priority`, `tags`, `clickUrl`, `dismissAfter`) plus `id`;
+/// `message`, `click`, `url` and `dismiss` are accepted as aliases.
 enum NotifyInput {
   static let defaultTitle = "ntfy-mac"
 
@@ -24,7 +24,16 @@ enum NotifyInput {
       priority: try priority(object["priority"]),
       tags: tags(object["tags"]),
       clickURL: url.map(clickURL),
-      dismissAfterSeconds: try dismiss(object["dismissAfter"] ?? object["dismiss"]))
+      dismissAfterSeconds: try dismiss(object["dismissAfter"] ?? object["dismiss"]),
+      sequenceID: try key(object["id"]))
+  }
+
+  private static func key(_ value: ConfigValue?) throws -> String? {
+    guard let value else { return nil }
+    guard let text = value.stringValue, isValidKey(text) else {
+      throw CLIFailure.usage("The \"id\" must be \(keyRule).")
+    }
+    return text
   }
 
   /// Only web and mail links open from a notification (`URLPolicy`).

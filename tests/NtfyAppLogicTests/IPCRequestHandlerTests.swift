@@ -52,6 +52,51 @@ import Testing
     #expect(await down.send(request).result?.status?.topics == nil)
   }
 
+  @Test func aSecondNotifyWithTheSameIdReplacesTheFirst() async throws {
+    let rig = HandlerRig()
+    let first = await rig.notify(NotifyPayload(body: "50%", sequenceID: "build"))
+    #expect(first.result?.notify?.id == "build")
+    #expect(await rig.waitForPosts(1))
+    _ = await rig.notify(NotifyPayload(body: "done", sequenceID: "build"))
+    rig.clock.advance(by: .seconds(5))
+    #expect(await rig.waitForPosts(2))
+    #expect(await rig.poster.posted.map(\.identifier) == ["local/build", "local/build"])
+    #expect(try await rig.history.newestMessages(5).map(\.body) == ["done"])
+  }
+
+  @Test func notifyWithoutAnIdAnswersTheMessagesId() async throws {
+    let rig = HandlerRig()
+    let id = try #require(await rig.notify(NotifyPayload(body: "x")).result?.notify?.id)
+    #expect(try await rig.history.newestMessages(5).map(\.id) == [id])
+    #expect(id.wholeMatch(of: /[-_A-Za-z0-9]{1,64}/) != nil)
+  }
+
+  @Test func clearTakesTheNotificationAwayAndAcknowledgesIt() async throws {
+    let rig = HandlerRig()
+    _ = await rig.notify(NotifyPayload(body: "x", priority: 5, sequenceID: "build"))
+    #expect(await rig.waitForPosts(1))
+    let clear = Request(
+      id: "1", command: .clear, clear: MessageTarget(topic: "local", id: "build"))
+    #expect(await rig.send(clear).status == .success)
+    #expect(await rig.poster.removed == ["local/build"])
+    let id = try #require(try await rig.history.newestMessages(5).first?.id)
+    let stored = try await rig.history.message(topic: "local", id: id)
+    #expect(stored?.ackedAt != nil)
+    #expect(await rig.send(clear).status == .success)
+  }
+
+  @Test func clearOfAnUnknownKeySucceedsAndBadOnesAreRefused() async {
+    let rig = HandlerRig()
+    func clear(_ topic: String, _ key: String) async -> Response {
+      await rig.send(
+        Request(id: "1", command: .clear, clear: MessageTarget(topic: topic, id: key)))
+    }
+    #expect(await clear("local", "nobody").status == .success)
+    #expect(await clear("local", "a/b").code == .badRequest)
+    #expect(await clear("alerts", "build").code == .badRequest)
+    #expect(await rig.notify(NotifyPayload(body: "x", sequenceID: "a/b")).code == .badRequest)
+  }
+
   @Test func ackOfUnknownMessageIsNotFound() async {
     let rig = HandlerRig()
     let response = await rig.send(

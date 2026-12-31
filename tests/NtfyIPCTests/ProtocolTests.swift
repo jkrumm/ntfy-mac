@@ -25,6 +25,7 @@ import Testing
       Request(id: "7", command: .remind, remind: RemindPayload(topic: "t", id: "m", until: until)),
       Request(id: "8", command: .ackAll, ackAll: AckAllPayload(topic: "t")),
       Request(id: "9", command: .loginItem, loginItem: LoginItemPayload(action: .enable)),
+      Request(id: "12", command: .clear, clear: MessageTarget(topic: "local", id: "k")),
       Request(id: "10", command: .delete, delete: DeletePayload(topic: "t", id: "m")),
       Request(id: "11", command: .delete, delete: DeletePayload(topic: "t")),
       Request(id: "12", command: .update, update: UpdatePayload(check: true)),

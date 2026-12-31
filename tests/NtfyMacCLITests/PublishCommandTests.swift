@@ -22,6 +22,32 @@ import Testing
     #expect(await rig.publisher.requests == [sent])
   }
 
+  @Test func anIdBecomesTheSequenceAndTheServersIdIsStillPrinted() async throws {
+    let rig = CLIRig()
+    let result = await rig.run("publish", "builds", "--id", "deploy", "-m", "x", "--json")
+    #expect(try result.json()["id"] as? String == "pub1")
+    #expect(await rig.publisher.requests.map(\.sequenceID) == ["deploy"])
+  }
+
+  @Test func clearNeedsNoMessageAndPrintsTheKey() async throws {
+    let rig = CLIRig()
+    #expect(await rig.run("publish", "builds", "--clear", "deploy").stdout == "deploy\n")
+    let report = try await rig.run("publish", "builds", "--clear", "deploy", "--json").json()
+    #expect(report["id"] as? String == "deploy")
+    #expect(report["topic"] as? String == "builds")
+    #expect(report["cleared"] as? Bool == true)
+    #expect(await rig.publisher.clears == ["builds/deploy", "builds/deploy"])
+    #expect(await rig.publisher.requests.isEmpty)
+  }
+
+  @Test(arguments: [
+    ["--id", "a/b", "-m", "x"], ["--clear", "a/b"], ["--clear", "k", "-m", "x"],
+    ["--clear", "k", "--id", "k"], ["--clear", "k", "-t", "T"],
+  ])
+  func badKeysAndCombinationsAreUsageErrors(extra: [String]) async {
+    #expect(await CLIRig().run(["publish", "builds"] + extra).exit == .usage, "\(extra)")
+  }
+
   @Test func textModePrintsTheKey() async {
     let result = await CLIRig().run("publish", "builds", "-m", "hi")
     #expect(result.stdout == "Published builds/pub1.\n")

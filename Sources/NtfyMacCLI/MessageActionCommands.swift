@@ -106,14 +106,7 @@ struct DeleteCommand: CLICommand {
       id: UUID().uuidString, command: .delete,
       delete: DeletePayload(topic: name, id: all ? nil : id))
     let response = try await environment.app.send(request, launch: true)
-    if response.status == .error, response.code == .badRequest,
-      response.message == IPC.invalidFrameMessage
-    {
-      throw CLIFailure.runtime(
-        "app-outdated",
-        "The running ntfy-mac app is too old to delete messages. Update it, then run: ntfy-mac start"
-      )
-    }
+    try response.requireKnownCommand("delete messages")
     let deleted = try response.requireSuccess()?.delete?.deleted ?? 0
     out.result(
       Report(deleted: deleted),

@@ -25,6 +25,9 @@ public enum Command: String, Codable, Sendable, CaseIterable {
   case notify
   /// Acknowledges a message (`Request.ack`).
   case ack
+  /// Marks a local notification read and takes it off the screen (`Request.clear`). Added after
+  /// the first v1 release: an older app answers `bad-request`.
+  case clear
   /// Snoozes a message until a time (`Request.remind`).
   case remind
   /// Reads the notification permission state.
@@ -49,6 +52,8 @@ public struct Request: Versioned, Hashable {
   public let notify: NotifyPayload?
   /// Payload of `Command.ack`.
   public let ack: MessageTarget?
+  /// Payload of `Command.clear`: `id` is the key of a local notification.
+  public let clear: MessageTarget?
   /// Payload of `Command.remind`.
   public let remind: RemindPayload?
   /// Payload of `Command.ackAll`.
@@ -62,7 +67,7 @@ public struct Request: Versioned, Hashable {
 
   public init(
     id: String, command: Command, notify: NotifyPayload? = nil, ack: MessageTarget? = nil,
-    remind: RemindPayload? = nil, ackAll: AckAllPayload? = nil,
+    clear: MessageTarget? = nil, remind: RemindPayload? = nil, ackAll: AckAllPayload? = nil,
     loginItem: LoginItemPayload? = nil, delete: DeletePayload? = nil,
     update: UpdatePayload? = nil, protocolVersion: Int = IPC.protocolVersion
   ) {
@@ -71,6 +76,7 @@ public struct Request: Versioned, Hashable {
     self.command = command
     self.notify = notify
     self.ack = ack
+    self.clear = clear
     self.remind = remind
     self.ackAll = ackAll
     self.loginItem = loginItem

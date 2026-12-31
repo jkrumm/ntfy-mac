@@ -46,6 +46,7 @@ public struct IPCRequestHandler: Sendable {
     case .reconnect: return await reconnect(request)
     case .notify: return await notify(request)
     case .ack: return await ack(request)
+    case .clear: return await clear(request)
     case .remind: return await remind(request)
     case .delete: return await delete(request)
     case .ackAll: return await ackAll(request)
@@ -136,13 +137,28 @@ public struct IPCRequestHandler: Sendable {
     let message = NtfyMessage(
       id: "local-\(UUID().uuidString.lowercased())", topic: Self.localTopic, time: clock.now(),
       title: accepted.title, body: payload.body, priority: Priority(clamping: payload.priority),
-      tags: payload.tags, click: payload.clickURL)
+      tags: payload.tags, click: payload.clickURL, sequenceID: payload.sequenceID)
     do throws(NtfyError) {
       try await handles.messages.post(message, dismissAfter: accepted.dismissAfter)
     } catch {
       return internalError(request, "notify", error)
     }
-    return .success(id: request.id, result: ResultPayload(notify: NotifyResult(posted: !paused)))
+    let result = NotifyResult(posted: !paused, id: payload.sequenceID ?? message.id)
+    return .success(id: request.id, result: ResultPayload(notify: result))
+  }
+
+  /// Clears a local notification by its key; the server's topics are cleared on the server.
+  private func clear(_ request: Request) async -> Response {
+    guard let target = request.clear, target.topic == Self.localTopic,
+      TopicResolver.isValid(target.id)
+    else { return badRequest(request, "clear needs the local topic and a valid key") }
+    guard let messages = await pipeline()?.messages else { return unavailable(request) }
+    do throws(NtfyError) {
+      try await messages.clear(topic: target.topic, sequenceID: target.id)
+    } catch {
+      return internalError(request, "clear", error)
+    }
+    return .success(id: request.id)
   }
 
   private func ack(_ request: Request) async -> Response {

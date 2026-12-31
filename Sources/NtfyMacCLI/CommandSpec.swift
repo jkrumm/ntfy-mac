@@ -131,12 +131,15 @@ extension CommandSpec {
       examples: ["ntfy-mac summary --since 1h", "ntfy-mac summary --test --json"]),
     CommandSpec(
       "notify", app: .launches,
-      errors: ["app-unavailable", "permission-denied", "internal", "invalid-response"],
+      errors: [
+        "app-unavailable", "app-outdated", "permission-denied", "internal", "invalid-response",
+      ],
       domains: ["--priority": .priority, "--dismiss-after": .seconds, "--url": .url],
       examples: [
         "ntfy-mac notify -m \"Deploy complete\"",
         "ntfy-mac notify -t Alert -m \"Disk usage above 90%\" -p 5",
         "echo '{\"title\":\"T\",\"body\":\"B\"}' | ntfy-mac notify --json",
+        "ntfy-mac notify --id build -m \"50%\"", "ntfy-mac notify --clear build",
       ]),
     CommandSpec(
       "sounds", files: true, errors: ["no-match"],
@@ -214,6 +217,8 @@ extension CommandSpec {
       examples: [
         "ntfy-mac publish builds -m \"Deploy complete\" -t CI -p 4",
         "echo \"build done\" | ntfy-mac publish builds -m - --tag white_check_mark",
+        "ntfy-mac publish builds --id deploy -m \"Deploying\"",
+        "ntfy-mac publish builds --clear deploy",
       ]),
     CommandSpec(
       "pause", files: true, errors: ["storage"],
