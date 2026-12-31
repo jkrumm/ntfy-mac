@@ -5,6 +5,7 @@
         "docs/*.md",
         "!docs/cli.md",
         "!docs/settings.md",
+        "!docs/usage.md",
         "docs/plan.yaml",
         "docs/plan/*",
         "docs/images/*",

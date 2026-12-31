@@ -113,6 +113,34 @@ ntfy-mac publish builds --id deploy -m "Deploying"           # the same, on ever
 ntfy-mac publish builds --clear deploy
 ```
 
+## Claude Code
+
+Claude Code can tell you when it waits for you. Add this `Notification` hook to `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "permission_prompt|idle_prompt|agent_needs_input",
+        "hooks": [{ "type": "command", "command": "ntfy-mac notify --json" }]
+      }
+    ]
+  }
+}
+```
+
+Add it to the hooks already there, never replace the file. The hook only tells you; it never answers a permission.
+
+[The ntfy-mac skill](../skills/ntfy-mac/SKILL.md) teaches an agent to ask you a question and to send you a notification. Copy it for Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills/ntfy-mac
+curl -fsSL https://raw.githubusercontent.com/jkrumm/ntfy-mac/master/skills/ntfy-mac/SKILL.md -o ~/.claude/skills/ntfy-mac/SKILL.md
+```
+
+For agents that read `~/.agents/skills`, use `~/.agents/skills/ntfy-mac/` in both lines.
+
 ## Use from agents and scripts
 
 `ntfy-mac` is built to be driven by a program: every command takes `--json`, exit codes are stable, and prompts appear only on a terminal.

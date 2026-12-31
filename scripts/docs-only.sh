@@ -13,7 +13,8 @@ changed="$({ git diff --no-renames --name-only "$base"; git ls-files --others --
 
 while IFS= read -r path; do
   case "$path" in
-    docs/cli.md | docs/settings.md) exit 1 ;;
+    # AgentDocsTests reads docs/usage.md.
+    docs/cli.md | docs/settings.md | docs/usage.md) exit 1 ;;
     docs/*.md | docs/plan/* | docs/images/*) ;;
     AGENTS.md | CHANGELOG.md | REVIEW.md | LICENSE | .changes/*) ;;
     site/* | .github/workflows/site.yml) ;;
