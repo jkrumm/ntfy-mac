@@ -101,7 +101,7 @@ struct SettingsServerSection: View {
     TextField(settingLabel(.serverURL), text: $model.publicURLText, prompt: Text("ntfy.sh"))
       .autocorrectionDisabled()
       .help(settingCommandHint(.anonymous))
-    TextField("Topic", text: $model.publicTopicText, prompt: Text("builds"))
+    TextField("Topic", text: $model.publicTopicText, prompt: Text("topic name"))
       .autocorrectionDisabled()
       .help(settingCommandHint(.topicSubscribe))
   }
