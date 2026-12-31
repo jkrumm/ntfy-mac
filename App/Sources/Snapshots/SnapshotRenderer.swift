@@ -160,16 +160,28 @@
 
     /// The sidebar's labels are black masks that vibrancy turns light on glass; without the glass
     /// they would stay black on a dark panel. Dark pixels become white, with their alpha.
+    ///
+    /// Both pixel passes are `while` loops without arrays or closures: this target is built without
+    /// optimisation, where those took about a quarter of a drawing run's time.
     private static func lightenVibrantText(_ rep: NSBitmapImageRep) {
       guard let data = rep.bitmapData, rep.samplesPerPixel == 4 else { return }
-      for row in 0..<rep.pixelsHigh {
-        for column in 0..<rep.pixelsWide {
-          let pixel = data + row * rep.bytesPerRow + column * 4
-          guard pixel[3] > 0, pixel[0] < 40, pixel[1] < 40, pixel[2] < 40 else { continue }
-          pixel[0] = pixel[3]
-          pixel[1] = pixel[3]
-          pixel[2] = pixel[3]
+      let width = rep.pixelsWide
+      let height = rep.pixelsHigh
+      let rowBytes = rep.bytesPerRow
+      var row = 0
+      while row < height {
+        var pixel = data + row * rowBytes
+        var column = 0
+        while column < width {
+          if pixel[3] > 0, pixel[0] < 40, pixel[1] < 40, pixel[2] < 40 {
+            pixel[0] = pixel[3]
+            pixel[1] = pixel[3]
+            pixel[2] = pixel[3]
+          }
+          pixel += 4
+          column += 1
         }
+        row += 1
       }
     }
 
@@ -180,31 +192,55 @@
       guard let data = rep.bitmapData, rep.samplesPerPixel == 4 else { return }
       let width = rep.pixelsWide
       let height = rep.pixelsHigh
-      var white: [(row: Int, column: Int)] = []
+      let rowBytes = rep.bytesPerRow
+      var white: [Int] = []
       var coloured = [Bool](repeating: false, count: width * height)
-      for row in 0..<height {
-        for column in 0..<width {
-          let pixel = data + row * rep.bytesPerRow + column * 4
+      var row = 0
+      while row < height {
+        var pixel = data + row * rowBytes
+        var column = 0
+        while column < width {
           let alpha = Int(pixel[3])
-          guard alpha > 0 else { continue }
-          let channels = (0..<3).map { Int(pixel[$0]) * 255 / alpha }
-          let low = channels.min() ?? 0
-          if low > 240 { white.append((row, column)) }
-          coloured[row * width + column] = (channels.max() ?? 0) - low > 40
+          if alpha > 0 {
+            let red = pixel[0]
+            let green = pixel[1]
+            let blue = pixel[2]
+            var low = red < green ? red : green
+            if blue < low { low = blue }
+            var high = red > green ? red : green
+            if blue > high { high = blue }
+            let darkest = Int(low) * 255 / alpha
+            if darkest > 240 { white.append(row * width + column) }
+            if Int(high) * 255 / alpha - darkest > 40 { coloured[row * width + column] = true }
+          }
+          pixel += 4
+          column += 1
         }
+        row += 1
       }
-      let reach = 16
-      for (row, column) in white {
-        let inRow = max(0, column - reach)...min(width - 1, column + reach)
-        let inColumn = max(0, row - reach)...min(height - 1, row + reach)
-        guard !inRow.contains(where: { coloured[row * width + $0] }),
-          !inColumn.contains(where: { coloured[$0 * width + column] })
-        else { continue }
-        let pixel = data + row * rep.bytesPerRow + column * 4
+      var next = 0
+      while next < white.count {
+        let index = white[next]
+        next += 1
+        if isNearColour(index, in: coloured, width: width) { continue }
+        let pixel = data + index / width * rowBytes + index % width * 4
         pixel[0] = 0
         pixel[1] = 0
         pixel[2] = 0
       }
+    }
+
+    /// Whether a coloured pixel lies within 16 pixels in the same row or column.
+    private static func isNearColour(_ index: Int, in coloured: [Bool], width: Int) -> Bool {
+      let column = index % width
+      var offset = -16
+      while offset <= 16 {
+        if column + offset >= 0, column + offset < width, coloured[index + offset] { return true }
+        let above = index + offset * width
+        if above >= 0, above < coloured.count, coloured[above] { return true }
+        offset += 1
+      }
+      return false
     }
 
     private func bitmap(of view: NSView) -> NSBitmapImageRep? {
