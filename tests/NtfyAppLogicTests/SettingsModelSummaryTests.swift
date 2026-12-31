@@ -51,6 +51,34 @@ import Testing
     #expect(await rig.current.summary.model == SummarySettings.defaultModel)
   }
 
+  @Test func pickingAProviderWritesItsPresetAndDropsTheTypedKey() async {
+    let rig = SettingsRig()
+    await rig.edit { $0.summary.endpoint = "https://gw.example.com" }
+    await rig.summaryKeys.setToken("door")
+    await rig.model.reload()
+    rig.model.summaryKeyText = "typed"
+    await rig.model.setSummaryProvider(.ollama)
+    #expect(await rig.current.summary.endpoint == "http://127.0.0.1:11434/v1")
+    #expect(rig.model.summaryEndpointText == "http://127.0.0.1:11434/v1")
+    #expect(rig.model.summaryModelText.isEmpty)
+    #expect(rig.model.summaryKeyText.isEmpty)
+    #expect(await rig.summaryKeys.token() == "door\nhttps://gw.example.com")
+    #expect(rig.model.summaryEngineNote == "Written by the model server on this Mac.")
+  }
+
+  @Test func aKeyForAnOwnServerWithoutAnAddressReachesNoPreset() async {
+    let rig = SettingsRig()
+    await rig.edit { $0.summary.select(.custom) }
+    await rig.summaryKeys.setToken("door")
+    await rig.model.reload()
+    await rig.model.setSummaryProvider(.openai)
+    await rig.model.testSummary()
+    #expect(
+      rig.model.summaryTest
+        == .failed("The saved key is for another endpoint. Enter the key for this one."))
+    #expect(await rig.summarizer.calls.isEmpty)
+  }
+
   @Test func theLimitsAreEnforced() async {
     let rig = SettingsRig()
     await rig.model.reload()
@@ -97,7 +125,7 @@ import Testing
     await rig.model.setSummaryEngine(engine)
     #expect(
       rig.model.summaryEngineNote
-        == "The titles and texts of routine messages are sent to your endpoint.")
+        == "Titles and the start of routine messages go to gw.example.com.")
   }
 
   @Test func theTestSendsOneTinyRequestAndShowsTheAnswer() async {
@@ -145,7 +173,7 @@ import Testing
     await rig.model.testSummary()
     #expect(
       rig.model.summaryTest
-        == .failed("A plain http endpoint would send the key unprotected. Use https."))
+        == .failed("A plain http endpoint would send messages and key unprotected. Use https."))
     #expect(await rig.summarizer.calls.isEmpty)
     #expect(await rig.current.summary.endpoint == "https://saved.example.com")
   }

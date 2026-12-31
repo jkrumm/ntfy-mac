@@ -1,0 +1,3 @@
+kind: Added
+body: "The away digest's extra line can now come from a provider you pick: OpenAI, Gemini, Anthropic (still the default), Ollama, LM Studio or any address that speaks the OpenAI chat completions API."
+time: 2026-12-31T22:44:48.653382+01:00

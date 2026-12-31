@@ -45,7 +45,7 @@ private struct NoQuitGuard: QuitGuarding {
     return SettingsModel(
       SettingsModel.Dependencies(
         config: rig.config, secrets: rig.secrets, summaryKeys: rig.summaryKeys,
-        summarizerMake: { [summarizer = rig.summarizer] _, _, _, _ in summarizer },
+        summarizerMake: { [summarizer = rig.summarizer] _, _, _, _, _ in summarizer },
         deviceModelAvailable: { false }, tester: tester,
         topicSource: rig.topics, source: source, loginItem: InMemoryLoginItem(),
         sounds: NoSounds(), preview: SilentPreview(), configChanges: { AsyncStream { $0.finish() } }
@@ -63,6 +63,7 @@ private struct NoQuitGuard: QuitGuarding {
     await model.setReAlertMinPriority(4)
     await model.setReAlertMaxRepeats(6)
     await model.setSummaryEnabled(true)
+    await model.setSummaryProvider(.custom)
     model.summaryEndpointText = "https://gw.example.com/anthropic"
     await model.commitSummaryEndpoint()
     model.summaryModelText = "haiku"
@@ -74,7 +75,7 @@ private struct NoQuitGuard: QuitGuarding {
       "reAlertIntervalSeconds": "600", "reAlertMinPriority": "4", "reAlertMaxRepeats": "6",
       "summary.enabled": "true", "summary.endpoint": "https://gw.example.com/anthropic",
       "summary.model": "haiku", "summary.minAwayMinutes": "30",
-      "summary.engine": "device",
+      "summary.engine": "device", "summary.provider": "custom",
     ]
     #expect(Set(expected.keys) == Set(ConfigKey.allCases.map(\.rawValue)))
     for (key, value) in expected {

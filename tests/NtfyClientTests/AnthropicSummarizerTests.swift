@@ -173,7 +173,7 @@ import Testing
 }
 
 extension URLRequest {
-  fileprivate func bodyStreamData() -> Data? {
+  func bodyStreamData() -> Data? {
     guard let stream = httpBodyStream else { return nil }
     stream.open()
     defer { stream.close() }

@@ -11,6 +11,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
   case reAlertMaxRepeats
   case summaryEnabled = "summary.enabled"
   case summaryEngine = "summary.engine"
+  case summaryProvider = "summary.provider"
   case summaryEndpoint = "summary.endpoint"
   case summaryModel = "summary.model"
   case summaryMinAwayMinutes = "summary.minAwayMinutes"
@@ -21,6 +22,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case .allowInsecure, .allowPrivateNetworkActions, .reAlert, .summaryEnabled:
       "true, false, on or off"
     case .summaryEngine: SummaryEngine.allCases.map(\.rawValue).joined(separator: ", ")
+    case .summaryProvider: SummaryProvider.allCases.map(\.rawValue).joined(separator: ", ")
     case .summaryEndpoint: "an http(s) URL, or an empty value to clear it"
     case .summaryModel: "a model name"
     case .summaryMinAwayMinutes: "a whole number of minutes, 0 or more"
@@ -36,9 +38,9 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     switch self {
     case .allowInsecure, .allowPrivateNetworkActions, .reAlert, .summaryEnabled:
       return .bool(try Self.flag(text, otherwise: invalid))
-    case .summaryEngine:
-      guard let engine = SummaryEngine(rawValue: text) else { throw invalid }
-      return .string(engine.rawValue)
+    case .summaryEngine, .summaryProvider:
+      guard isName(text) else { throw invalid }
+      return .string(text)
     case .summaryEndpoint:
       let trimmed = text.trimmingCharacters(in: .whitespaces)
       if trimmed.isEmpty { return .string("") }
@@ -52,6 +54,11 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
       guard let number = Int(text), numbers.contains(number) else { throw invalid }
       return .int(number)
     }
+  }
+
+  private func isName(_ text: String) -> Bool {
+    guard self == .summaryEngine else { return SummaryProvider(rawValue: text) != nil }
+    return SummaryEngine(rawValue: text) != nil
   }
 
   private static func flag(_ text: String, otherwise invalid: ValidationError) throws -> Bool {
@@ -79,7 +86,8 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case .reAlertIntervalSeconds: .int(config.reAlertIntervalSeconds)
     case .reAlertMinPriority: .int(config.reAlertMinPriority)
     case .reAlertMaxRepeats: .int(config.reAlertMaxRepeats)
-    case .summaryEnabled, .summaryEngine, .summaryEndpoint, .summaryModel, .summaryMinAwayMinutes:
+    case .summaryEnabled, .summaryEngine, .summaryProvider, .summaryEndpoint, .summaryModel,
+      .summaryMinAwayMinutes:
       summaryValue(config.summary)
     }
   }
@@ -88,13 +96,23 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     switch self {
     case .summaryEnabled: .bool(summary.enabled)
     case .summaryEngine: .string(summary.engine.rawValue)
+    case .summaryProvider: .string(summary.provider.rawValue)
     case .summaryEndpoint: .string(summary.endpoint ?? "")
     case .summaryModel: .string(summary.model)
     default: .int(summary.minAwayMinutes)
     }
   }
 
-  var defaultValue: ScalarValue { value(in: Config()) }
+  /// The default, which for the model depends on the provider of `config`.
+  func defaultValue(in config: Config) -> ScalarValue {
+    guard self == .summaryModel else { return value(in: Config()) }
+    return .string(config.summary.provider.presetModel)
+  }
+
+  func reset(_ config: inout Config) {
+    guard self != .summaryProvider else { return config.summary.resetProvider() }
+    apply(defaultValue(in: config), to: &config)
+  }
 
   func apply(_ value: ScalarValue, to config: inout Config) {
     switch (self, value) {
@@ -114,6 +132,8 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case (.summaryEnabled, .bool(let flag)): summary.enabled = flag
     case (.summaryEngine, .string(let text)):
       if let engine = SummaryEngine(rawValue: text) { summary.engine = engine }
+    case (.summaryProvider, .string(let text)):
+      if let provider = SummaryProvider(rawValue: text) { summary.select(provider) }
     case (.summaryEndpoint, .string(let text)): summary.endpoint = text.isEmpty ? nil : text
     case (.summaryModel, .string(let text)): summary.model = text
     case (.summaryMinAwayMinutes, .int(let number)): summary.minAwayMinutes = number
@@ -152,10 +172,10 @@ struct ScalarSetting: Encodable, Sendable {
   /// Whether the value is the default.
   let isDefault: Bool
 
-  init(_ key: ConfigKey, value: ScalarValue) {
+  init(_ key: ConfigKey, in config: Config) {
     self.key = key.rawValue
-    self.value = value
-    isDefault = value == key.defaultValue
+    value = key.value(in: config)
+    isDefault = value == key.defaultValue(in: config)
   }
 
   var text: String { "\(key) = \(value)" + (isDefault ? " (default)" : "") }
@@ -171,7 +191,7 @@ struct ConfigGet: CLICommand {
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let config = try await environment.config.loadChecked()
-    let setting = ScalarSetting(key, value: key.value(in: config))
+    let setting = ScalarSetting(key, in: config)
     out.result(setting, text: setting.text)
   }
 }
@@ -181,8 +201,9 @@ struct ConfigSet: CLICommand {
     commandName: "set", abstract: "Change a setting.",
     discussion: """
       Booleans take true, false, on or off. reAlertIntervalSeconds is above 0,
-      reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more. The running app picks the change up
-      through its config watcher.
+      reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more. summary.provider also sets
+      summary.endpoint and summary.model to that provider's preset (custom keeps the endpoint and
+      clears the model). The running app picks the change up through its config watcher.
 
         ntfy-mac config set reAlert off
         ntfy-mac config set reAlertIntervalSeconds 600
@@ -203,17 +224,22 @@ struct ConfigSet: CLICommand {
       guard SummaryEndpoint.isSecure(endpoint, allowInsecure: allowInsecure) else {
         throw CLIFailure.runtime(
           "insecure-server",
-          "Refusing a plain http endpoint: the key would travel unprotected. Use https, or "
-            + "turn on: ntfy-mac config set allowInsecure true")
+          "Refusing a plain http endpoint: messages and key would travel unprotected. Use https, "
+            + "or turn on: ntfy-mac config set allowInsecure true")
       }
     }
     let key = key
     if key == .summaryEndpoint, case .string(let endpoint) = parsed {
       try await environment.keepSummaryKey(movingTo: endpoint.isEmpty ? nil : endpoint, out)
     }
+    if key == .summaryProvider, case .string(let name) = parsed,
+      let provider = SummaryProvider(rawValue: name)
+    {
+      try await environment.keepSummaryKey(selecting: provider, out)
+    }
     try await environment.config.update { key.apply(parsed, to: &$0) }
     let config = try await environment.config.load()
-    let setting = ScalarSetting(key, value: key.value(in: config))
+    let setting = ScalarSetting(key, in: config)
     out.result(setting, text: setting.text)
   }
 }
@@ -229,8 +255,9 @@ struct ConfigReset: CLICommand {
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let key = key
     if key == .summaryEndpoint { try await environment.keepSummaryKey(movingTo: nil, out) }
-    try await environment.config.update { key.apply(key.defaultValue, to: &$0) }
-    let setting = ScalarSetting(key, value: key.defaultValue)
+    if key == .summaryProvider { try await environment.keepSummaryKey(selecting: nil, out) }
+    try await environment.config.update { key.reset(&$0) }
+    let setting = ScalarSetting(key, in: try await environment.config.load())
     out.result(setting, text: setting.text)
   }
 }

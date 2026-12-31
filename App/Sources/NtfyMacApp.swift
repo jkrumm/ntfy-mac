@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       SettingsModel.Dependencies(
         config: services.config, secrets: secrets,
         summaryKeys: KeychainSecretStore.summaryKey,
-        summarizerMake: AnthropicSummarizer.make,
+        summarizerMake: SummaryAdapter.make,
         deviceModelAvailable: { OnDeviceModel.isAvailable }, tester: tester,
         topicSource: ConfiguredTopicSource(config: services.config, secrets: secrets),
         source: controller, loginItem: loginItem, sounds: SystemSoundList(),

@@ -18,6 +18,45 @@ import Testing
     await rig.store.markNotified(topic: "ci", id: id, at: rig.clock.now())
   }
 
+  @Test(arguments: ["openai", "gemini", "ollama", "custom"])
+  func switchingTheProviderSendsTheOldKeyNowhere(provider: String) async {
+    let rig = CLIRig()
+    await configured(rig)
+    let set = await rig.run("config", "set", "summary.provider", provider)
+    #expect(set.exit == .success, "\(set.stderr)")
+    let config = await rig.config.load()
+    // The endpoint alone: `auto` would fall back to this Mac's model.
+    let asked = await rig.environment.summarizers.summarizer(
+      for: config.summary, allowInsecure: false)
+    // `custom` keeps the endpoint, so the key stays where it was saved for.
+    if provider == "openai" || provider == "gemini" { #expect(asked == nil) }
+    let saved = await rig.summaryKeys.token()
+    #expect(saved == "door\nhttps://gw.example.com/anthropic")
+  }
+
+  @Test func aKeyStoredForAnOwnServerWithoutAnAddressReachesNoPreset() async {
+    let rig = CLIRig()
+    _ = await rig.run("config", "set", "summary.provider", "custom")
+    await rig.summaryKeys.setToken("door")
+    _ = await rig.run("config", "set", "summary.provider", "openai")
+    let summary = await rig.config.load().summary
+    let asked = await rig.environment.summarizers.summarizer(for: summary, allowInsecure: false)
+    #expect(asked == nil)
+  }
+
+  @Test func pickingAProviderWritesEndpointAndModelAndResetClearsThem() async {
+    let rig = CLIRig()
+    _ = await rig.run("config", "set", "summary.provider", "openai")
+    #expect(
+      await rig.config.load().summary
+        == SummarySettings(provider: .openai, endpoint: "https://api.openai.com/v1"))
+    _ = await rig.run("config", "set", "summary.model", "other")
+    let reset = await rig.run("config", "reset", "summary.model")
+    #expect(reset.stdout == "summary.model = gpt-6-luna (default)\n")
+    _ = await rig.run("config", "reset", "summary.provider")
+    #expect(await rig.config.load().summary == SummarySettings())
+  }
+
   @Test func theJSONKeepsItsFieldsAndAddsTheFacts() async throws {
     let rig = CLIRig()
     await configured(rig)
@@ -133,7 +172,7 @@ import Testing
   @Test func theTestWithoutAnEndpointExplainsWhatToDo() async {
     let result = await CLIRig().run("summary", "--test")
     #expect(result.exit == .runtime)
-    #expect(result.stderr.contains("config set summary.endpoint"))
+    #expect(result.stderr.contains("config set summary.provider"))
   }
 
   @Test func theTestShowsTheEndpointsError() async {

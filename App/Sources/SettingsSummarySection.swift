@@ -41,44 +41,8 @@ struct SettingsSummarySection: View {
             + model.summaryEngineNote
         )
       }
-      Section("Endpoint") {
-        TextField(
-          settingLabel(.summaryEndpoint), text: $model.summaryEndpointText,
-          prompt: Text("https://api.anthropic.com")
-        )
-        .autocorrectionDisabled()
-        .onSubmit { Task { await model.commitSummaryEndpoint() } }
-        .help(settingCommandHint(.summaryEndpoint))
-        SecureField(
-          settingLabel(.summaryKey), text: $model.summaryKeyText,
-          prompt: Text(keyPrompt)
-        )
-        .onSubmit { Task { await model.saveSummaryKey() } }
-        .help(settingCommandHint(.summaryKey))
-        TextField(settingLabel(.summaryModel), text: $model.summaryModelText)
-          .autocorrectionDisabled()
-          .onSubmit { Task { await model.commitSummaryModel() } }
-          .help(settingCommandHint(.summaryModel))
-        HStack {
-          Button("Save") {
-            Task {
-              guard await model.commitSummaryEndpoint() else { return }
-              await model.commitSummaryModel()
-              await model.saveSummaryKey()
-            }
-          }
-          Button("Remove key") { Task { await model.clearSummaryKey() } }
-            .disabled(!model.hasSummaryKey)
-          Button("Test") { Task { await model.testSummary() } }
-            .disabled(model.summaryTest.isTesting)
-          SummaryTestView(state: model.summaryTest)
-        }
-        Text(
-          "The key is kept in the Keychain and never shown again. A gateway may take an alias "
-            + "such as haiku as the model."
-        )
-        .font(.callout)
-        .foregroundStyle(.secondary)
+      if asksEndpoint {
+        endpointSection
       }
       Section("When") {
         Stepper(
@@ -94,9 +58,77 @@ struct SettingsSummarySection: View {
     .formStyle(.grouped)
   }
 
+  private var asksEndpoint: Bool {
+    [.auto, .endpoint].contains(model.config.summary.engine)
+  }
+
+  private var provider: SummaryProvider { model.config.summary.provider }
+
+  private var endpointSection: some View {
+    Section("Endpoint") {
+      Picker(
+        settingLabel(.summaryProvider),
+        selection: Binding(
+          get: { provider },
+          set: { value in Task { await model.setSummaryProvider(value) } })
+      ) {
+        ForEach(SummaryProvider.allCases, id: \.self) { Text($0.title).tag($0) }
+      }
+      .help(settingCommandHint(.summaryProvider))
+      TextField(
+        settingLabel(.summaryEndpoint), text: $model.summaryEndpointText,
+        prompt: Text(provider.presetEndpoint ?? "https://example.com/v1")
+      )
+      .autocorrectionDisabled()
+      .onSubmit { Task { await model.commitSummaryEndpoint() } }
+      .help(settingCommandHint(.summaryEndpoint))
+      if provider.takesKey {
+        SecureField(
+          settingLabel(.summaryKey), text: $model.summaryKeyText,
+          prompt: Text(keyPrompt)
+        )
+        .onSubmit { Task { await model.saveSummaryKey() } }
+        .help(settingCommandHint(.summaryKey))
+      }
+      TextField(
+        settingLabel(.summaryModel), text: $model.summaryModelText,
+        prompt: Text("The server's first model")
+      )
+      .autocorrectionDisabled()
+      .onSubmit { Task { await model.commitSummaryModel() } }
+      .help(settingCommandHint(.summaryModel))
+      HStack {
+        Button("Save") {
+          Task {
+            guard await model.commitSummaryEndpoint() else { return }
+            await model.commitSummaryModel()
+            await model.saveSummaryKey()
+          }
+        }
+        if provider.takesKey {
+          Button("Remove key") { Task { await model.clearSummaryKey() } }
+            .disabled(!model.hasSummaryKey)
+        }
+        Button("Test") { Task { await model.testSummary() } }
+          .disabled(model.summaryTest.isTesting)
+        SummaryTestView(state: model.summaryTest)
+      }
+      if provider.takesKey {
+        Text("The key is kept in the Keychain and never shown again.")
+          .font(.callout)
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
+
   private var keyPrompt: String {
     if model.isSummaryKeyElsewhere { return "Enter the key for this endpoint" }
-    return model.hasSummaryKey ? "Saved in the Keychain" : "sk-ant-..."
+    if model.hasSummaryKey { return "Saved in the Keychain" }
+    return switch provider {
+    case .anthropic: "sk-ant-..."
+    case .custom: "Optional"
+    default: "API key"
+    }
   }
 }
 

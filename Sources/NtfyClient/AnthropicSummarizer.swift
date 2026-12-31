@@ -31,11 +31,6 @@ private struct MessagesReply: Decodable {
   let content: [Block]
 }
 
-private struct APIError: Decodable {
-  struct Detail: Decodable { let message: String? }
-  let error: Detail?
-}
-
 /// `MessageSummarizing` over the Anthropic Messages API: one non-streamed `POST <endpoint>/v1/messages`.
 ///
 /// The endpoint is a base URL, so it works against `https://api.anthropic.com` and against any
@@ -91,7 +86,7 @@ public struct AnthropicSummarizer: MessageSummarizing {
     let data: Data
     do {
       let (body, response) = try await session.data(for: request, delegate: RedirectRefuser())
-      try Self.validate(response, body: body, requested: url)
+      try SummaryResponse.validate(response, body: body, requested: url)
       data = body
     } catch {
       throw ServerResponse.error(from: error)
@@ -123,20 +118,5 @@ public struct AnthropicSummarizer: MessageSummarizing {
     } catch {
       throw .invalidResponse("unencodable request")
     }
-  }
-
-  /// The shared status rules, except that a 4xx names its reason: the user fixes the model name or
-  /// the request size from it.
-  private static func validate(
-    _ response: URLResponse, body: Data, requested: URL
-  ) throws(NtfyError) {
-    if let http = response as? HTTPURLResponse, (400..<500).contains(http.statusCode),
-      ![401, 403, 429].contains(http.statusCode)
-    {
-      let message = (try? JSONDecoder().decode(APIError.self, from: body))?.error?.message
-      let reason = message.map { String($0.prefix(200)) }
-      throw .invalidResponse("HTTP \(http.statusCode)" + (reason.map { ": \($0)" } ?? ""))
-    }
-    try ServerResponse.validate(response, requested: requested)
   }
 }

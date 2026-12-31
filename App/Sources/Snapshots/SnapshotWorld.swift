@@ -192,7 +192,7 @@
       settings = SettingsModel(
         SettingsModel.Dependencies(
           config: config, secrets: secrets, summaryKeys: SnapshotSecrets(token: nil),
-          summarizerMake: { _, _, _, _ in nil }, deviceModelAvailable: { true },
+          summarizerMake: { _, _, _, _, _ in nil }, deviceModelAvailable: { true },
           tester: SnapshotServerTester(),
           topicSource: SnapshotTopics(), source: source, loginItem: loginItem,
           sounds: SnapshotSounds(), preview: SnapshotPreview(),

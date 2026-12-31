@@ -141,20 +141,3 @@ import Testing
     }
   }
 }
-
-extension URLRequest {
-  /// URLProtocol delivers a request body as a stream; reads it whole.
-  fileprivate func bodyStreamData() -> Data? {
-    guard let stream = httpBodyStream else { return nil }
-    stream.open()
-    defer { stream.close() }
-    var data = Data()
-    var buffer = [UInt8](repeating: 0, count: 4096)
-    while stream.hasBytesAvailable {
-      let count = stream.read(&buffer, maxLength: buffer.count)
-      if count <= 0 { break }
-      data.append(buffer, count: count)
-    }
-    return data
-  }
-}

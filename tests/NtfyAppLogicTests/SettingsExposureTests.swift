@@ -100,6 +100,9 @@ private enum Exposure {
       apply: { await $0.setSummaryEnabled(true) }, verify: { $0.summary.enabled }),
     .summaryEngine: Change(
       apply: { await $0.setSummaryEngine(.device) }, verify: { $0.summary.engine == .device }),
+    .summaryProvider: Change(
+      apply: { await $0.setSummaryProvider(.openai) },
+      verify: { $0.summary.provider == .openai }),
     .summaryEndpoint: Change(
       apply: {
         $0.summaryEndpointText = "https://gateway.example.com/anthropic"

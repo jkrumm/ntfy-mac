@@ -170,7 +170,7 @@ private struct Rig {
       inbox: history, poster: rig.poster, record: FakeDigestRecord(), status: nil,
       clock: rig.clock,
       summarizers: SummarizerProvider(
-        keys: InMemorySecretStore(), make: { _, _, _, _ in nil }, device: { nil }),
+        keys: InMemorySecretStore(), make: { _, _, _, _, _ in nil }, device: { nil }),
       gap: rig.notice,
       calendar: rig.utc)
     await rig.earlierRun()

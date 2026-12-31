@@ -80,7 +80,8 @@ public struct ReturnPolicy: Sendable {
 public struct SummarizerProvider: Sendable {
   public typealias Make =
     @Sendable (
-      _ endpoint: String, _ key: String, _ model: String, _ allowInsecure: Bool
+      _ provider: SummaryProvider, _ endpoint: String, _ key: String?, _ model: String,
+      _ allowInsecure: Bool
     ) -> (any MessageSummarizing)?
   /// The model of this Mac, nil when it cannot be asked now.
   public typealias Device = @Sendable () -> (any MessageSummarizing)?
@@ -106,22 +107,29 @@ public struct SummarizerProvider: Sendable {
   }
 
   private func endpoint(of config: Config) async -> (any MessageSummarizing)? {
-    guard let endpoint = config.summary.endpoint else { return nil }
-    return await summarizer(
-      endpoint: endpoint, model: config.summary.model, allowInsecure: config.allowInsecure)
+    await summarizer(for: config.summary, allowInsecure: config.allowInsecure)
   }
 
-  /// Asks `make` with the given values and the stored key; nil without one, or when the key was
-  /// saved for another origin. A key that cannot be read counts as none.
+  /// Asks `make` with the settings' endpoint and the stored key; nil without an endpoint, or when
+  /// the provider needs a key and none is stored for that origin.
   public func summarizer(
-    endpoint: String, model: String, allowInsecure: Bool
+    for settings: SummarySettings, allowInsecure: Bool
   ) async -> (any MessageSummarizing)? {
+    guard let endpoint = settings.endpoint else { return nil }
+    let provider = settings.provider
+    let key = provider.takesKey ? await key(for: endpoint) : nil
+    guard key != nil || !provider.needsKey else { return nil }
+    return make(provider, endpoint, key, settings.model, allowInsecure)
+  }
+
+  /// The stored key, when it may go to `endpoint`. A key that cannot be read counts as none.
+  private func key(for endpoint: String) async -> String? {
     guard let saved = try? await keys.summaryKey(), saved.belongs(to: endpoint) else { return nil }
     // A key from before it named an endpoint stays with the first one it is used for.
     if saved.endpoint == nil, !keys.isRunOnly {
       try? await keys.setSummaryKey(saved.key, for: endpoint)
     }
-    return make(endpoint, saved.key, model, allowInsecure)
+    return saved.key
   }
 }
 

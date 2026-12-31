@@ -50,7 +50,7 @@ struct ConfigOverview: Encodable, Sendable {
   init(config: Config) {
     table = PriorityTable(config: config)
     priorities = table.priorities
-    settings = ConfigKey.allCases.map { ScalarSetting($0, value: $0.value(in: config)) }
+    settings = ConfigKey.allCases.map { ScalarSetting($0, in: config) }
     topics = TopicList(config).topics
     quietHours = QuietHoursReport(config.quietHours)
   }

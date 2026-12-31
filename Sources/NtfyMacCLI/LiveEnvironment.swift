@@ -18,10 +18,7 @@ extension CLIEnvironment {
       secrets: KeychainSecretStore(),
       summaryKeys: EnvironmentSecretStore(
         override: variables["NTFY_SUMMARY_KEY"], base: KeychainSecretStore.summaryKey),
-      summarizerMake: { endpoint, key, model, allowInsecure in
-        AnthropicSummarizer.make(
-          endpoint: endpoint, key: key, model: model, allowInsecure: allowInsecure)
-      },
+      summarizerMake: SummaryAdapter.make,
       deviceSummarizer: OnDeviceModel.summarizer,
       app: AppLink(socket: paths.socket),
       topicSource: { base, token, allowInsecure in

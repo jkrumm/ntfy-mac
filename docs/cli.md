@@ -280,6 +280,7 @@ ntfy-mac config meeting show
 ntfy-mac config meeting set --mode pause --no-urgent-bypass
 ntfy-mac config meeting reset
 ntfy-mac config set summary.enabled on
+ntfy-mac config set summary.provider ollama
 ntfy-mac config set summary.endpoint https://api.anthropic.com
 ntfy-mac config summary-key set
 ntfy-mac config summary-key clear
@@ -418,14 +419,14 @@ ntfy-mac config dismiss reset
 Print the value of a setting.
 
 ```
-ntfy-mac config get <allowInsecure|allowPrivateNetworkActions|reAlert|reAlertIntervalSeconds|reAlertMaxRepeats|reAlertMinPriority|summary.enabled|summary.endpoint|summary.engine|summary.minAwayMinutes|summary.model>
+ntfy-mac config get <allowInsecure|allowPrivateNetworkActions|reAlert|reAlertIntervalSeconds|reAlertMaxRepeats|reAlertMinPriority|summary.enabled|summary.endpoint|summary.engine|summary.minAwayMinutes|summary.model|summary.provider>
 ```
 
 Example: ntfy-mac config get reAlertIntervalSeconds
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
-| `key` | positional | `allowInsecure`, `allowPrivateNetworkActions`, `reAlert`, `reAlertIntervalSeconds`, `reAlertMaxRepeats`, `reAlertMinPriority`, `summary.enabled`, `summary.endpoint`, `summary.engine`, `summary.minAwayMinutes`, `summary.model` |  | yes | The setting. |
+| `key` | positional | `allowInsecure`, `allowPrivateNetworkActions`, `reAlert`, `reAlertIntervalSeconds`, `reAlertMaxRepeats`, `reAlertMinPriority`, `summary.enabled`, `summary.endpoint`, `summary.engine`, `summary.minAwayMinutes`, `summary.model`, `summary.provider` |  | yes | The setting. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 ### `ntfy-mac config set`
@@ -433,10 +434,10 @@ Example: ntfy-mac config get reAlertIntervalSeconds
 Change a setting.
 
 ```
-ntfy-mac config set <allowInsecure|allowPrivateNetworkActions|reAlert|reAlertIntervalSeconds|reAlertMaxRepeats|reAlertMinPriority|summary.enabled|summary.endpoint|summary.engine|summary.minAwayMinutes|summary.model> <value>
+ntfy-mac config set <allowInsecure|allowPrivateNetworkActions|reAlert|reAlertIntervalSeconds|reAlertMaxRepeats|reAlertMinPriority|summary.enabled|summary.endpoint|summary.engine|summary.minAwayMinutes|summary.model|summary.provider> <value>
 ```
 
-Booleans take true, false, on or off. reAlertIntervalSeconds is above 0, reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more. The running app picks the change up through its config watcher.
+Booleans take true, false, on or off. reAlertIntervalSeconds is above 0, reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more. summary.provider also sets summary.endpoint and summary.model to that provider's preset (custom keeps the endpoint and clears the model). The running app picks the change up through its config watcher.
 
 ```sh
 ntfy-mac config set reAlert off
@@ -445,7 +446,7 @@ ntfy-mac config set reAlertIntervalSeconds 600
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
-| `key` | positional | `allowInsecure`, `allowPrivateNetworkActions`, `reAlert`, `reAlertIntervalSeconds`, `reAlertMaxRepeats`, `reAlertMinPriority`, `summary.enabled`, `summary.endpoint`, `summary.engine`, `summary.minAwayMinutes`, `summary.model` |  | yes | The setting. |
+| `key` | positional | `allowInsecure`, `allowPrivateNetworkActions`, `reAlert`, `reAlertIntervalSeconds`, `reAlertMaxRepeats`, `reAlertMinPriority`, `summary.enabled`, `summary.endpoint`, `summary.engine`, `summary.minAwayMinutes`, `summary.model`, `summary.provider` |  | yes | The setting. |
 | `value` | positional | string |  | yes | The new value. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
@@ -454,14 +455,14 @@ ntfy-mac config set reAlertIntervalSeconds 600
 Restore a setting to its default.
 
 ```
-ntfy-mac config reset <allowInsecure|allowPrivateNetworkActions|reAlert|reAlertIntervalSeconds|reAlertMaxRepeats|reAlertMinPriority|summary.enabled|summary.endpoint|summary.engine|summary.minAwayMinutes|summary.model>
+ntfy-mac config reset <allowInsecure|allowPrivateNetworkActions|reAlert|reAlertIntervalSeconds|reAlertMaxRepeats|reAlertMinPriority|summary.enabled|summary.endpoint|summary.engine|summary.minAwayMinutes|summary.model|summary.provider>
 ```
 
 Example: ntfy-mac config reset reAlertIntervalSeconds
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
-| `key` | positional | `allowInsecure`, `allowPrivateNetworkActions`, `reAlert`, `reAlertIntervalSeconds`, `reAlertMaxRepeats`, `reAlertMinPriority`, `summary.enabled`, `summary.endpoint`, `summary.engine`, `summary.minAwayMinutes`, `summary.model` |  | yes | The setting. |
+| `key` | positional | `allowInsecure`, `allowPrivateNetworkActions`, `reAlert`, `reAlertIntervalSeconds`, `reAlertMaxRepeats`, `reAlertMinPriority`, `summary.enabled`, `summary.endpoint`, `summary.engine`, `summary.minAwayMinutes`, `summary.model`, `summary.provider` |  | yes | The setting. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 ### `ntfy-mac config topic`

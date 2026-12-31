@@ -42,6 +42,16 @@ extension SecretStore {
     try await setToken(SummaryKey(key: key, endpoint: endpoint).stored)
   }
 
+  /// Before the provider changes: a key that names no endpoint yet stays with the old provider.
+  /// `custom` without an address has none to name, so its key is set aside under a reserved
+  /// address that no provider reaches.
+  public func keepSummaryKey(from old: SummarySettings, to new: SummarySettings)
+    async throws(NtfyError)
+  {
+    let unnamed = old.provider == new.provider ? nil : "https://custom.invalid"
+    try await keepSummaryKey(at: old.keyHome ?? unnamed, movingTo: new.endpoint)
+  }
+
   /// Before the configured endpoint changes from `old` to `new`: a key that names no endpoint
   /// yet was meant for `old`, so it stays there. A failure must stop the change.
   public func keepSummaryKey(at old: String?, movingTo new: String?) async throws(NtfyError) {

@@ -110,7 +110,7 @@ final class AppPipeline: Sendable {
   /// Who may write the extra line of the away digest.
   private static func summarizers() -> SummarizerProvider {
     SummarizerProvider(
-      keys: KeychainSecretStore.summaryKey, make: AnthropicSummarizer.make,
+      keys: KeychainSecretStore.summaryKey, make: SummaryAdapter.make,
       device: OnDeviceModel.summarizer)
   }
 
