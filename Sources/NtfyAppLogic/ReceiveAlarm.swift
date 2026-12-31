@@ -132,7 +132,7 @@ public actor ReceiveAlarm {
     // Set before the post: a recovery while it runs must be able to reset it.
     announced = true
     do throws(NtfyError) {
-      try await poster.postDigest(title: Self.title, body: "\(reason).")
+      try await poster.postDigest(title: Self.title, body: "\(reason).", messages: [])
     } catch {
       announced = false
       log("\"stopped receiving\" not posted: \(error)")

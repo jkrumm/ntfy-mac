@@ -58,6 +58,8 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   case all
   /// Priority, date and unread filters are on.
   case filtered
+  /// A digest was clicked: only its messages, with the strip above the list.
+  case digest
   /// The Open view with the urgent message selected.
   case open
   /// The same view with nothing left open.
@@ -198,7 +200,7 @@ public enum SnapshotPlan {
       .selected, .acknowledged, .all, .filtered, .open, .busy,
     ]
     let defaultOnly: [HistoryScenario] = [
-      .nothingOpen, .senderActions, .long, .noMatch, .empty, .unavailable, .newMessage,
+      .digest, .nothingOpen, .senderActions, .long, .noMatch, .empty, .unavailable, .newMessage,
       .sending, .failed,
       .actionFailed,
     ]

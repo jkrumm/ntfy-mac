@@ -3,6 +3,32 @@ import NtfyCore
 
 /// What the sidebar picks and the filter button and the line above the list show and do.
 extension HistoryModel {
+  /// What the user narrowed the list to. A change starts again at the first page.
+  struct Filters: Equatable {
+    var topic: String?
+    var text: String
+    var minPriority: Priority?
+    var date: HistoryDateFilter
+    var unreadOnly: Bool
+    var openOnly: Bool
+    var digest: [MessageRef]?
+  }
+
+  var filters: Filters {
+    Filters(
+      topic: selectedTopic, text: trimmedSearch, minPriority: minPriority, date: dateFilter,
+      unreadOnly: unreadOnly, openOnly: openOnly, digest: digest)
+  }
+
+  /// The window was asked to show a digest's messages: All messages without search or filters,
+  /// only those, and nothing selected.
+  public func apply(digest messages: [MessageRef]) async {
+    resetFilters()
+    digest = messages
+    await select(nil)
+    await refresh()
+  }
+
   /// The views the sidebar offers: what is still open, everything, or one topic.
   public enum Scope: Sendable, Hashable {
     case all
@@ -17,6 +43,7 @@ extension HistoryModel {
 
   /// Moves to a view of the sidebar; the search and the filters stay.
   public func show(_ scope: Scope) {
+    digest = nil
     switch scope {
     case .all:
       openOnly = false

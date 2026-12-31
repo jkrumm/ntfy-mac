@@ -85,11 +85,14 @@ public struct HistoryQuery: Sendable, Hashable {
   public var offset: Int
   /// Messages of these topics are left out ("All messages" without the topics that opted out).
   public var excludingTopics: Set<String>
+  /// Only these messages, such as a digest's; an empty list matches nothing.
+  public var only: [MessageRef]?
 
   public init(
     topic: String? = nil, unreadOnly: Bool = false, text: String? = nil,
     minPriority: Priority? = nil, since: Date? = nil, until: Date? = nil, limit: Int = 100,
-    offset: Int = 0, unacknowledgedFrom: Priority? = nil, excludingTopics: Set<String> = []
+    offset: Int = 0, unacknowledgedFrom: Priority? = nil, excludingTopics: Set<String> = [],
+    only: [MessageRef]? = nil
   ) {
     self.topic = topic
     self.unreadOnly = unreadOnly
@@ -101,6 +104,7 @@ public struct HistoryQuery: Sendable, Hashable {
     self.limit = limit
     self.offset = offset
     self.excludingTopics = excludingTopics
+    self.only = only
   }
 }
 

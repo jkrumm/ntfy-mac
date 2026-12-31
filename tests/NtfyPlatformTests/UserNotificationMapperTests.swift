@@ -104,7 +104,7 @@ import UserNotifications
 
   @Test func theDigestCarriesItsTextAndOpensHistoryOnClick() {
     let digest = UserNotificationMapper.digestSpec(
-      title: "While you were away · 7 messages", body: "Two alerts.",
+      title: "While you were away · 7 messages", body: "Two alerts.", messages: [],
       identifier: UserNotificationMapper.summaryPrefix + "x")
     #expect(digest.title == "While you were away · 7 messages")
     #expect(digest.body == "Two alerts.")
@@ -113,6 +113,15 @@ import UserNotifications
       NotificationResponder.isSummaryClick(
         actionIdentifier: UNNotificationDefaultActionIdentifier,
         requestIdentifier: digest.identifier))
+  }
+
+  @Test func theDigestCarriesItsMessagesWithoutReadingAsOne() {
+    let messages = [MessageRef(topic: "a/b", id: "1"), MessageRef(topic: "c", id: "\"2\"")]
+    let digest = UserNotificationMapper.digestSpec(
+      title: "t", body: "b", messages: messages, identifier: "summary/x")
+    #expect(UserNotificationMapper.digestMessages(from: digest.userInfo) == messages)
+    #expect(UserNotificationMapper.messageRef(from: digest.userInfo) == nil)
+    #expect(UserNotificationMapper.digestMessages(from: ["digest": "[[\"a\"]]"]) == nil)
   }
 
   @Test func summaryCopiesTheOldTextAndStaysQuiet() {

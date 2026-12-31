@@ -131,6 +131,11 @@
         model.dateFilter = .week
         model.unreadOnly = true
         await model.refresh()
+      case .digest:
+        await model.apply(digest: [
+          MessageRef(topic: "alerts", id: "al-1"), MessageRef(topic: "alerts", id: "al-2"),
+          MessageRef(topic: "ci", id: "ci-1"), MessageRef(topic: "home", id: "ho-1"),
+        ])
       // `busy` picks an older member of the burst: its row stays highlighted, the pane lists times.
       case .long, .busy:
         let long = scenario == .long

@@ -1,4 +1,5 @@
 import NtfyAppLogic
+import NtfyCore
 import Testing
 
 @MainActor @Suite struct WindowRouterTests {
@@ -46,6 +47,17 @@ import Testing
     #expect(router.pendingSelection == key)
     #expect(router.takeSelection() == key)
     #expect(router.takeSelection() == nil)
+  }
+
+  @Test func aDigestClickWaitsForTheWindowAndTheNewestClickWins() {
+    let router = WindowRouter()
+    let messages = [MessageRef(topic: "alerts", id: "1")]
+    router.showHistory(selecting: MessageKey(topic: "alerts", id: "2"))
+    router.showHistory(digest: messages)
+    #expect(router.pendingSelection == nil)
+    router.showHistory()
+    #expect(router.takeDigest() == messages)
+    #expect(router.takeDigest() == nil)
   }
 
   @Test func reopenWithAVisibleWindowOpensNothingNew() {

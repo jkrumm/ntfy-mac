@@ -101,6 +101,7 @@ struct DigestRig {
     await rig.absence(messages: 1, priority: 5)
     #expect(await rig.poster.digests.map(\.title) == ["While you were away"])
     #expect(await rig.counts == [1])
+    #expect(await rig.poster.digests.last?.messages.count == 1)
     #expect(await rig.record.lastDigest == rig.clock.now())
     #expect(await rig.runner.takeCalm() == nil)
   }

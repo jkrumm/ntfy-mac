@@ -8,6 +8,35 @@ import UserNotifications
   private let info: [AnyHashable: Any] = ["topic": "alerts", "id": "abc"]
   private let ref = MessageRef(topic: "alerts", id: "abc")
 
+  private actor Clicks {
+    var digests: [[MessageRef]] = []
+    var summaries = 0
+    func digest(_ messages: [MessageRef]) { digests.append(messages) }
+    func summary() { summaries += 1 }
+  }
+
+  @Test func aDigestClickCarriesItsMessagesAndOtherSummariesDoNot() async {
+    let clicks = Clicks()
+    let responder = NotificationResponder(
+      handler: { _ in }, onSummary: { await clicks.summary() },
+      onDigest: { await clicks.digest($0) })
+    let identifier = UserNotificationMapper.summaryPrefix + "x"
+    let digest = UserNotificationMapper.userInfo(forDigest: [ref])
+    await responder.receive(
+      actionIdentifier: UNNotificationDefaultActionIdentifier, requestIdentifier: identifier,
+      userInfo: digest)
+    #expect(await clicks.digests == [[ref]])
+    #expect(await clicks.summaries == 0)
+    await responder.receive(
+      actionIdentifier: UNNotificationDismissActionIdentifier, requestIdentifier: identifier,
+      userInfo: digest)
+    await responder.receive(
+      actionIdentifier: UNNotificationDefaultActionIdentifier, requestIdentifier: identifier,
+      userInfo: [:])
+    #expect(await clicks.digests.count == 1)
+    #expect(await clicks.summaries == 1)
+  }
+
   @Test func defaultActionIsTheBody() {
     let response = NotificationResponder.response(
       actionIdentifier: UNNotificationDefaultActionIdentifier, userInfo: info)

@@ -63,6 +63,7 @@ struct HistoryWindow: View {
     }
     .onDisappear { model.stop() }
     .onChange(of: windows.pendingSelection) { applyPendingSelection() }
+    .onChange(of: windows.pendingDigest) { applyPendingSelection() }
     .onChange(of: model.isAvailable) { applyPendingSelection() }
     .onChange(of: model.topicFailure, initial: true) {
       guard let failure = model.topicFailure else { return }
@@ -98,10 +99,14 @@ struct HistoryWindow: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  /// Applies the router's selection once the history is readable, and clears it.
+  /// Applies the router's selection or digest once the history is readable, and clears it.
   private func applyPendingSelection() {
-    guard model.isAvailable, let key = windows.takeSelection() else { return }
-    Task { await model.apply(selection: key) }
+    guard model.isAvailable else { return }
+    if let messages = windows.takeDigest() {
+      Task { await model.apply(digest: messages) }
+    } else if let key = windows.takeSelection() {
+      Task { await model.apply(selection: key) }
+    }
   }
 
   private func export(_ format: ExportFormat) {

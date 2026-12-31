@@ -40,6 +40,29 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func aDigestListsItsMessagesAloneUntilShowAll() async {
+    let rig = HistoryModelRig()
+    await rig.add("a1", topic: "alerts", age: 30)
+    await rig.add("b1", topic: "builds", age: 20)
+    await rig.add("b2", topic: "builds", age: 10, title: "other", body: "other")
+    await rig.start()
+    rig.model.selectedTopic = "alerts"
+    await rig.model.apply(digest: [MessageRef(topic: "builds", id: "b1")])
+    #expect(rig.model.scope == .all)
+    #expect(rig.ids() == ["b1"])
+    #expect(rig.model.resultCount == 1)
+    rig.model.show(.all)
+    await rig.model.refresh()
+    #expect(rig.model.digest == nil)
+    #expect(rig.ids() == ["b2", "b1", "a1"])
+    await rig.model.apply(digest: [])
+    #expect(rig.ids().isEmpty)
+    rig.model.selectedTopic = "builds"
+    await rig.model.refresh()
+    #expect(rig.ids() == ["b2", "b1"])
+    rig.model.stop()
+  }
+
   @Test func narrowingExcludesTheTopicAndClearingKeepsIt() async {
     let rig = HistoryModelRig()
     await rig.add("a1", topic: "alerts")

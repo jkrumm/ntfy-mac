@@ -31,6 +31,22 @@ struct HistorySelect: Sendable {
     arguments.append(contentsOf: values)
   }
 
+  mutating func excluding(_ topics: Set<String>) {
+    guard !topics.isEmpty else { return }
+    let names = topics.sorted()
+    let marks = names.map { _ in "?" }.joined(separator: ", ")
+    and("m.topic NOT IN (\(marks))", values: names)
+  }
+
+  /// One JSON parameter for the whole list: a chain of ORs would pass SQLite's depth limit at
+  /// 1,000 messages, and a parameter per value its variable limit at 16,000.
+  mutating func among(_ messages: [MessageRef]) {
+    let pairs = messages.map { [$0.topic, $0.id] }
+    let json = (try? JSONEncoder().encode(pairs)).flatMap { String(bytes: $0, encoding: .utf8) }
+    and(
+      "(m.topic, m.id) IN (SELECT value ->> 0, value ->> 1 FROM json_each(?))", json ?? "[]")
+  }
+
   mutating func matching(_ pattern: FTS5Pattern) {
     join = "JOIN message_ft ON message_ft.rowid = m.pk"
     and("message_ft MATCH ?", pattern)
@@ -113,11 +129,8 @@ extension HistoryQuery {
   func select(server: String, paged: Bool = true) -> HistorySelect? {
     var select = HistorySelect(server: server)
     if let topic { select.and("m.topic = ?", topic) }
-    if !excludingTopics.isEmpty {
-      let names = excludingTopics.sorted()
-      let marks = names.map { _ in "?" }.joined(separator: ", ")
-      select.and("m.topic NOT IN (\(marks))", values: names)
-    }
+    select.excluding(excludingTopics)
+    if let only { select.among(only) }
     if unreadOnly { select.and("m.read_at IS NULL") }
     if let unacknowledgedFrom {
       select.and("m.acked_at IS NULL")

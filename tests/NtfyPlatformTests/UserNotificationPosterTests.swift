@@ -175,7 +175,8 @@ import Testing
     let center = FakeNotificationCenter()
     let poster = poster(center)
     try await poster.postMissedSummary(count: 4, oldestTopic: "alerts", cause: .away)
-    try await poster.postDigest(title: "While you were away", body: "Two builds failed.")
+    try await poster.postDigest(
+      title: "While you were away", body: "Two builds failed.", messages: [])
     await center.setShown(
       await center.delivered() + [
         DeliveredNotification(
