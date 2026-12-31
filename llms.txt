@@ -30,7 +30,7 @@ ntfy-mac is a background app (`NtfyMac.app`) that holds the ntfy stream and stor
   - `0` success: The command did what it was asked.
   - `1` runtime: A runtime failure; the error code says which (see errorCodes).
   - `2` usage: Invalid flags, arguments or values; nothing was done.
-  - `3` auth: The server rejected the token.
+  - `3` auth: The server rejected the token, or a topic needs a sign-in.
   - `4` appUnavailable: The app is not running, or a system permission it needs is missing.
   - `7` serverUnreachable: The ntfy server could not be reached.
 

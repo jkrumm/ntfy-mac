@@ -66,6 +66,9 @@ struct DoctorChecks {
     if environment.variables["NTFY_TOKEN"]?.isEmpty == false {
       return DoctorCheck("token", .warn, "Token from NTFY_TOKEN")
     }
+    if case .success(let config) = loaded, config.anonymous {
+      return DoctorCheck("token", .passed, "No token, public topics only")
+    }
     return DoctorCheck("token", .fail, "No token", detail: "Run: ntfy-mac setup")
   }
 
@@ -73,14 +76,13 @@ struct DoctorChecks {
 
   private func serverChecks() async -> [DoctorCheck] {
     let settings: Settings
-    let token: String
     do {
       settings = try await environment.settings()
-      token = try settings.requiredToken()
     } catch {
       let skipped = "Skipped (not configured)"
       return ["server", "auth", "topics"].map { DoctorCheck($0, .skipped, skipped) }
     }
+    guard let token = settings.token else { return await publicServerChecks(settings) }
     let source = environment.topicSource(settings.url, token, settings.allowInsecure)
     do throws(NtfyError) {
       let discovered = try await source.subscribedTopics()
@@ -94,7 +96,7 @@ struct DoctorChecks {
     }
   }
 
-  private func serverFailure(_ error: NtfyError) -> [DoctorCheck] {
+  func serverFailure(_ error: NtfyError) -> [DoctorCheck] {
     switch error {
     case .unauthorized:
       return [
@@ -112,7 +114,7 @@ struct DoctorChecks {
     }
   }
 
-  private func topicsCheck(_ settings: Settings, discovered: [String]) -> DoctorCheck {
+  func topicsCheck(_ settings: Settings, discovered: [String]) -> DoctorCheck {
     let resolved = TopicResolver.resolve(
       selection: TopicSelection(override: settings.topics, extra: settings.extraTopics),
       discovered: discovered)

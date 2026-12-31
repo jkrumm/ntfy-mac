@@ -15,6 +15,8 @@
 
 **Authentication failed** — Re-run `ntfy-mac setup`.
 
-**No topics found** — Subscribe to at least one topic in the ntfy web UI or app first.
+**This topic needs a sign-in** — You are set up without an account and the server does not let anyone use that topic. Run `ntfy-mac setup` and enter a token, or drop the topic with `ntfy-mac unsubscribe <topic>`.
+
+**No topics found** — Subscribe to at least one topic in the ntfy web UI or app first. Without an account, add it with `ntfy-mac subscribe <topic>`.
 
 **Full health check** — Run `ntfy-mac doctor` to validate everything at once. It checks notification permissions, server connectivity, whether the app runs, and more.

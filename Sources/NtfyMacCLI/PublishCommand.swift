@@ -7,7 +7,8 @@ struct PublishCommand: CLICommand {
     commandName: "publish", abstract: "Publish a message to a topic on the ntfy server.",
     discussion: """
       Sends the message with the configured token (never over plain http unless allowInsecure is
-      set). -m - reads the message from stdin. Prints the id and time the server assigned.
+      set), or without one for an anonymous setup.
+      -m - reads the message from stdin. Prints the id and time the server assigned.
         echo "build done" | ntfy-mac publish builds -m - -t CI -p 4 --tag white_check_mark
       --id <key> names the notification: a later publish with the same id replaces it, and
       publish <topic> --clear <key> marks it read and dismisses it on every device. A key is
@@ -58,12 +59,13 @@ struct PublishCommand: CLICommand {
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     if let clear { return try await execute(clear: clear, environment, out) }
     let text = try body(environment)
-    let publisher = try await publisher(environment)
-    let sent = try await publisher.publish(
-      PublishRequest(
-        topic: topic, message: text, title: title,
-        priority: priority.flatMap(Priority.init(rawValue:)),
-        tags: tags, click: try click.map(NotifyInput.clickURL), sequenceID: key))
+    let request = PublishRequest(
+      topic: topic, message: text, title: title,
+      priority: priority.flatMap(Priority.init(rawValue:)),
+      tags: tags, click: try click.map(NotifyInput.clickURL), sequenceID: key)
+    let sent = try await send(environment) { publisher throws(NtfyError) in
+      try await publisher.publish(request)
+    }
     out.result(
       Report(id: sent.id, topic: sent.topic, time: sent.time),
       text: "Published \(sent.topic)/\(sent.id).")
@@ -72,15 +74,28 @@ struct PublishCommand: CLICommand {
   private func execute(
     clear key: String, _ environment: CLIEnvironment, _ out: Output
   ) async throws {
-    let publisher = try await publisher(environment)
-    try await publisher.clear(topic: topic, key: key)
+    let topic = topic
+    try await send(environment) { publisher throws(NtfyError) in
+      try await publisher.clear(topic: topic, key: key)
+    }
     out.result(ClearReport(id: key, topic: topic), text: key)
   }
 
-  private func publisher(_ environment: CLIEnvironment) async throws -> any NtfyPublishing {
+  /// Runs `body` on the configured server's publisher. A refusal of an anonymous request is not
+  /// a rejected token, so it says what to do instead.
+  private func send<Value: Sendable>(
+    _ environment: CLIEnvironment,
+    _ body: (any NtfyPublishing) async throws(NtfyError) -> Value
+  ) async throws -> Value {
     let settings = try await environment.settings()
-    return environment.publisher(
-      settings.url, try settings.requiredToken(), settings.allowInsecure)
+    let publisher = environment.publisher(settings.url, settings.token, settings.allowInsecure)
+    do throws(NtfyError) {
+      return try await body(publisher)
+    } catch .unauthorized where settings.token == nil {
+      throw CLIFailure(
+        code: "unauthorized", message: "This topic needs a sign-in. Run ntfy-mac setup.",
+        exit: .auth)
+    }
   }
 
   private func body(_ environment: CLIEnvironment) throws -> String {

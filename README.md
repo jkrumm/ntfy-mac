@@ -59,6 +59,8 @@ Public topics, on ntfy.sh for example, need no account:
 ntfy-mac setup --anonymous --url https://ntfy.sh --topic <topic>
 ```
 
+Or run `ntfy-mac setup`, leave the token empty and name the topics.
+
 The Settings window and the CLI edit the same `config.json`. [Settings](docs/settings.md) lists every setting and its command.
 
 ## Use from agents and scripts
