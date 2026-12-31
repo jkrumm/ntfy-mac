@@ -7,7 +7,8 @@ import Testing
   private func resolve(
     _ config: Config = Config(), keychain: String? = nil, env: ConfigEnvironment = .init()
   ) throws(ConfigError) -> SettingsResolution {
-    try ConfigResolver.resolve(config: config, keychainToken: keychain, environment: env)
+    try ConfigResolver.resolve(
+      config: config, keychainToken: keychain.map { ServerToken(token: $0) }, environment: env)
   }
 
   private func settings(

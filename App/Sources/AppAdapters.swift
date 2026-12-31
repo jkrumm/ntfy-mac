@@ -106,10 +106,10 @@ struct ConfiguredTopicSource: TopicSource {
   func subscribedTopics() async throws(NtfyError) -> [String] {
     let stored = try await config.load()
     guard let address = stored.url, let base = try? ServerAddress.parse(address),
-      let token = try await secrets.token(), !token.isEmpty
+      let token = try await secrets.serverToken(adopting: address), token.belongs(to: address)
     else { return [] }
     return try await NtfyAccountClient(
-      base: base, token: token, allowInsecure: stored.allowInsecure
+      base: base, token: token.token, allowInsecure: stored.allowInsecure
     ).subscribedTopics()
   }
 }

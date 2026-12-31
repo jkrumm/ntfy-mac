@@ -49,9 +49,9 @@ public struct PublicServerSetup: Sendable {
     }
     let wanted = Self.adding(added, to: stored.extraTopics)
     guard !wanted.isEmpty else { throw .noTopic }
-    let held = ConfigResolver.token(
-      config: stored, keychainToken: previous, environment: ConfigEnvironment())
-    guard held == nil || removeToken else { throw .tokenStored }
+    // Any stored token counts, whichever server it was saved for.
+    let held = [previous, stored.token].contains { $0?.isEmpty == false }
+    guard !held || removeToken else { throw .tokenStored }
     willTest()
     let result = await tester.testPublic(url: url.absoluteString, topics: wanted)
     guard case .ok(let readable) = result else { throw .testFailed(result) }

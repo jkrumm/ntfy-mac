@@ -26,15 +26,17 @@ public struct ConfigTokenMigration: Sendable {
   public func run() async throws(NtfyError) -> TokenMigrationOutcome {
     let existing = try await secrets.token()
     let hasExisting = existing.map { !$0.isEmpty } ?? false
+    let stored = try await config.load()
     guard
-      let plaintext = try await config.load().token?.trimmingCharacters(
+      let plaintext = stored.token?.trimmingCharacters(
         in: .whitespacesAndNewlines),
       !plaintext.isEmpty
     else { return hasExisting ? .alreadyMigrated : .nothingToMigrate }
 
     if !hasExisting {
-      try await secrets.setToken(plaintext)
-      guard try await secrets.token() == plaintext else {
+      // The file's token was for the file's address.
+      try await secrets.setToken(plaintext, for: stored.url)
+      guard try await secrets.serverToken()?.token == plaintext else {
         throw .storage("secret store did not return the migrated token; config left untouched")
       }
     }

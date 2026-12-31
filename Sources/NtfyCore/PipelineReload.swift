@@ -20,6 +20,8 @@ public enum PipelineReload: Sendable, Hashable {
     case (nil, .unconfigured): .keep
     case (nil, .resolved): .rebuild
     case (.some, .unconfigured): .idle
+    case (nil, .tokenNeeded): .keep
+    case (.some, .tokenNeeded): .idle
     case (let old?, .resolved(let new)): old.connection == new.connection ? .keep : .rebuild
     }
   }
@@ -30,8 +32,45 @@ public enum SettingsOutcome: Sendable, Hashable {
   case resolved(Settings)
   /// Positively nothing configured: no URL, or neither a token nor `Config.anonymous`.
   case unconfigured
+  /// The saved token is for another server than the configured one (its origin here), so there is
+  /// nothing to connect with.
+  case tokenNeeded(server: String)
   /// Something could not be read or is invalid; the reason is for the log.
   case failed(String)
+}
+
+extension SettingsOutcome {
+  /// Reads the settings the app connects with. Anything that cannot be read or validated is
+  /// `.failed`, never `.unconfigured`: a half-written file or a Keychain hiccup must not stop a
+  /// healthy stream.
+  public static func read(
+    config store: any ConfigStore, secrets: any SecretStore, environment: ConfigEnvironment
+  ) async -> SettingsOutcome {
+    let config: Config
+    do throws(NtfyError) {
+      config = try await store.loadChecked()
+    } catch {
+      return .failed("config file: \(error)")
+    }
+    let token: ServerToken?
+    do throws(NtfyError) {
+      token = try await secrets.serverToken(
+        adopting: ConfigResolver.address(config: config, environment: environment))
+    } catch {
+      return .failed("keychain: \(error)")
+    }
+    do {
+      switch try ConfigResolver.resolve(
+        config: config, keychainToken: token, environment: environment)
+      {
+      case .configured(let settings): return .resolved(settings)
+      case .notConfigured: return .unconfigured
+      case .tokenNeeded(let url): return .tokenNeeded(server: ServerOrigin.key(for: url))
+      }
+    } catch {
+      return .failed(error.description)
+    }
+  }
 }
 
 /// The part of `Settings` a running pipeline is built from.
@@ -69,6 +108,17 @@ public enum ServerOrigin {
     public let scheme: String?
     public let host: String?
     public let port: Int
+  }
+
+  /// Whether a token saved for `saved` may go to `target`: the same parts, or a move from http to
+  /// https on the same host with default ports. https to http never counts.
+  public static func covers(_ saved: URL, _ target: URL) -> Bool {
+    let from = parts(of: saved)
+    let wanted = parts(of: target)
+    guard from.host != nil, from.host == wanted.host else { return false }
+    if from.scheme == wanted.scheme { return from.port == wanted.port }
+    return from.scheme == "http" && from.port == 80 && wanted.scheme == "https"
+      && wanted.port == 443
   }
 
   public static func parts(of url: URL) -> Parts {

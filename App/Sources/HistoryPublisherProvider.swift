@@ -16,11 +16,13 @@ struct ConfiguredPublisherProvider: PublisherProviding {
 
   func resolve() async throws(NtfyError) -> PublisherResolution {
     let stored = try await config.loadChecked()
-    let token = try await secrets.token()
+    let environment = ConfigEnvironment(ProcessInfo.processInfo.environment)
+    let token = try await secrets.serverToken(
+      adopting: ConfigResolver.address(config: stored, environment: environment))
     do {
       switch try ConfigResolver.resolve(
         config: stored, keychainToken: token,
-        environment: ConfigEnvironment(ProcessInfo.processInfo.environment))
+        environment: environment)
       {
       case .configured(let settings):
         return .ready(
@@ -28,6 +30,10 @@ struct ConfiguredPublisherProvider: PublisherProviding {
             base: settings.url, token: settings.token, allowInsecure: settings.allowInsecure))
       case .notConfigured:
         return .notConfigured
+      case .tokenNeeded(let url):
+        return .invalid(
+          "The saved token is for another server. Enter the token for "
+            + "\(ServerOrigin.key(for: url)) in Settings.")
       }
     } catch {
       return .invalid(error.description)

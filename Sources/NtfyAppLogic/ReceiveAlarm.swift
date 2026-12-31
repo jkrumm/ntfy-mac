@@ -2,9 +2,9 @@ import Foundation
 import NtfyCore
 
 /// Says once that the app receives nothing. It follows the running pipeline through
-/// `PipelineSource`: when the stream is halted (retrying cannot fix it) or the history cannot be
-/// opened for `delay`, it posts one notification with the reason, and no other until messages could
-/// arrive again.
+/// `PipelineSource`: when the stream is halted (retrying cannot fix it), the history cannot be
+/// opened or the saved token is for another server for `delay`, it posts one notification with
+/// the reason, and no other until messages could arrive again.
 ///
 /// It has its own poster, because without a history there is no pipeline to take one from. Like the
 /// away digest it keeps to a pause, quiet hours and meetings (`DigestHold`): it asks again every
@@ -74,13 +74,18 @@ public actor ReceiveAlarm {
     statusTask = nil
     let handles = await source.current()
     let failure = await source.historyFailure()
+    let server = await source.tokenNeeded()
     guard !Task.isCancelled else { return }
     guard let handles else {
       note(failure.map { .broken(reason: ConnectionSummary.reason(forHistory: $0)) } ?? .undecided)
       return
     }
-    // The local pipeline has no stream: nothing is expected from a server.
-    guard let supervisor = handles.supervisor else { return note(.receiving) }
+    // The local pipeline has no stream: nothing is expected from a server, unless one is
+    // configured and only its token is missing.
+    guard let supervisor = handles.supervisor else {
+      return note(
+        server.map { .broken(reason: ConnectionSummary.reason(tokenFor: $0)) } ?? .receiving)
+    }
     statusTask = Task {
       for await status in supervisor.status {
         guard !Task.isCancelled else { return }

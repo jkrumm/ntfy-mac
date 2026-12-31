@@ -149,6 +149,8 @@ actor AppController: PipelineSource {
 
   func historyFailure() async -> NtfyError? { await runner.historyFailure() }
 
+  func tokenNeeded() async -> String? { await runner.tokenNeeded() }
+
   nonisolated func rebuilds() -> AsyncStream<Void> { runner.rebuilds() }
 
   // MARK: Socket
@@ -209,30 +211,10 @@ actor AppController: PipelineSource {
     await runner.current()?.delivery.recheckHold()
   }
 
-  /// Anything that cannot be read or validated is `.failed`, never `.unconfigured`: a
-  /// half-written file or a Keychain hiccup must not stop a healthy stream.
   private func resolve() async -> SettingsOutcome {
-    let config: Config
-    do throws(NtfyError) {
-      config = try await services.config.loadChecked()
-    } catch {
-      return .failed("config file: \(error)")
-    }
-    let token: String?
-    do throws(NtfyError) {
-      token = try await secrets.token()
-    } catch {
-      return .failed("keychain: \(error)")
-    }
-    do {
-      let resolution = try ConfigResolver.resolve(
-        config: config, keychainToken: token,
-        environment: ConfigEnvironment(ProcessInfo.processInfo.environment))
-      guard case .configured(let settings) = resolution else { return .unconfigured }
-      return .resolved(settings)
-    } catch {
-      return .failed(error.description)
-    }
+    await SettingsOutcome.read(
+      config: services.config, secrets: secrets,
+      environment: ConfigEnvironment(ProcessInfo.processInfo.environment))
   }
 
   // MARK: Launch tasks

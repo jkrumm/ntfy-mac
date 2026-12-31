@@ -25,8 +25,8 @@ struct ServerSetup {
     let source = environment.topicSource(url, token, stored.allowInsecure)
     let topics = try await source.subscribedTopics()
     // Keychain first: the running app reloads on the file and reads the token then.
-    try await environment.secrets.setToken(token)
     let address = url.absoluteString
+    try await environment.secrets.setToken(token, for: address)
     do {
       try await environment.config.update { config in
         config.url = address
@@ -80,9 +80,8 @@ struct ServerSetup {
   func hasToken() async throws(NtfyError) -> Bool {
     let stored = try await environment.config.loadChecked()
     let keychain = try await environment.secrets.token()
-    return ConfigResolver.token(
-      config: stored, keychainToken: keychain,
-      environment: ConfigEnvironment(environment.variables)) != nil
+    return [keychain, stored.token, environment.variables["NTFY_TOKEN"]]
+      .contains { $0?.isEmpty == false }
   }
 
   private func restore(_ previous: String?) async {

@@ -103,7 +103,7 @@ import Testing
     rig.adjust = { $0.config = store }
     let result = await rig.run("setup", "--url", "https://new.test", "--token", "tk_new")
     #expect(result.exit == .runtime)
-    #expect(await store.tokenAtWrite == "tk_new")
+    #expect(await store.tokenAtWrite == "tk_new\nhttps://new.test")
     #expect(await rig.secrets.token() == old)
   }
 
@@ -121,7 +121,7 @@ import Testing
     let result = await rig.run("setup", "--url", "http://ntfy.test", "--token", "tk_x", "--json")
     #expect(result.exit == (allowed ? .success : .runtime))
     #expect(result.stdout.contains("insecure-server") == !allowed)
-    #expect(await rig.secrets.token() == (allowed ? "tk_x" : nil))
+    #expect(await rig.secrets.token() == (allowed ? "tk_x\nhttp://ntfy.test" : nil))
   }
 }
 

@@ -56,7 +56,7 @@ private struct RunnerRig {
     runner = PipelineRunner(
       factory: factory, retry: ReloadRetry(clock: fixture.clock) { request.yield() })
     let resolution = try ConfigResolver.resolve(
-      config: Config(url: "https://ntfy.example.com"), keychainToken: "tk_test",
+      config: Config(url: "https://ntfy.example.com"), keychainToken: ServerToken(token: "tk_test"),
       environment: ConfigEnvironment([:]))
     guard case .configured(let settings) = resolution else { throw NtfyError.appUnavailable }
     self.settings = settings

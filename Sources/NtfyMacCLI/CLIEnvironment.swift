@@ -67,15 +67,21 @@ extension CLIEnvironment {
   /// - Throws: `CLIFailure.notConfigured` when there is no URL, or neither a token nor
   ///   the choice to go without one, a `config-invalid`
   ///   failure when one is unusable, or the store's `NtfyError`.
-  func settings() async throws -> Settings {
+  ///
+  /// - Parameter adopting: False for a command that only reads: a stored token that names no
+  ///   server yet is then not bound to this one.
+  func settings(adopting: Bool = true) async throws -> Settings {
     let stored = try await config.loadChecked()
-    let token = try await secrets.token()
+    let variables = ConfigEnvironment(variables)
+    let token = try await secrets.serverToken(
+      adopting: adopting ? ConfigResolver.address(config: stored, environment: variables) : nil)
     do {
       switch try ConfigResolver.resolve(
-        config: stored, keychainToken: token, environment: ConfigEnvironment(variables))
+        config: stored, keychainToken: token, environment: variables)
       {
       case .configured(let settings): return settings
       case .notConfigured: throw CLIFailure.notConfigured
+      case .tokenNeeded(let url): throw CLIFailure.tokenNeeded(for: url)
       }
     } catch let error as ConfigError {
       throw CLIFailure.runtime("config-invalid", error.description)

@@ -69,6 +69,9 @@ public enum SettingsResolution: Sendable, Hashable {
   case configured(Settings)
   /// No URL, or neither a token nor `Config.anonymous`. A normal first-run state, not an error.
   case notConfigured
+  /// The Keychain token was saved for another server than this one, and nothing else gives a
+  /// token or allows going without.
+  case tokenNeeded(URL)
 }
 
 /// Pure merge of file, Keychain and environment into `Settings`.
@@ -76,14 +79,19 @@ public enum ConfigResolver {
   /// - The file wins over `NTFY_URL` and `NTFY_TOKEN`, which only fill what it lacks. That is
   ///   the 1.x behaviour and part of the compatibility contract, so it stays.
   /// - Token: Keychain, then the legacy plaintext token in the file, then `NTFY_TOKEN`.
+  ///   The Keychain token only counts for the server it was saved for (`ServerToken`), wherever
+  ///   the address comes from.
   /// - Without a token, only `Config.anonymous` in the file makes a connection; no variable does.
   /// - An empty string counts as missing, as in 1.x. A blank token or a bad URL throws.
   public static func resolve(
-    config: Config, keychainToken: String?, environment: ConfigEnvironment
+    config: Config, keychainToken: ServerToken?, environment: ConfigEnvironment
   ) throws(ConfigError) -> SettingsResolution {
-    let url = firstNonEmpty(config.url, environment.url)
+    let url = address(config: config, environment: environment)
     let token = Self.token(config: config, keychainToken: keychainToken, environment: environment)
-    guard let url, token != nil || config.anonymous else { return .notConfigured }
+    guard let url else { return .notConfigured }
+    guard token != nil || config.anonymous else {
+      return keychainToken == nil ? .notConfigured : .tokenNeeded(try validated(url: url))
+    }
     return .configured(
       Settings(
         url: try validated(url: url),
@@ -95,11 +103,18 @@ public enum ConfigResolver {
         allowInsecure: config.allowInsecure))
   }
 
+  /// The configured server address, unchecked.
+  public static func address(config: Config, environment: ConfigEnvironment) -> String? {
+    firstNonEmpty(config.url, environment.url)
+  }
+
   /// The token a connection would send, from whichever source holds one.
   public static func token(
-    config: Config, keychainToken: String?, environment: ConfigEnvironment
+    config: Config, keychainToken: ServerToken?, environment: ConfigEnvironment
   ) -> String? {
-    firstNonEmpty(keychainToken, config.token, environment.token)
+    let url = address(config: config, environment: environment)
+    let saved = keychainToken.flatMap { $0.belongs(to: url) ? $0.token : nil }
+    return firstNonEmpty(saved, config.token, environment.token)
   }
 
   /// Comma-separated, trimmed, empties dropped. Nil when unset or empty, so discovery stays on.

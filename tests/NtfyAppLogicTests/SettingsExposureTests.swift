@@ -224,7 +224,7 @@ private enum Exposure {
     await rig.model.reload()
     rig.model.tokenText = "tk_new"
     await rig.model.testAndSave()
-    #expect(await rig.secrets.token() == "tk_new")
+    #expect(await rig.secrets.token() == "tk_new\nhttps://old.example.com")
     await rig.model.setLaunchAtLogin(true)
     #expect(rig.loginItem.state() == .enabled)
     #expect(try scratch.object()["token"] == nil)

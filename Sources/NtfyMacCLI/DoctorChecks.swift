@@ -51,13 +51,18 @@ struct DoctorChecks {
   }
 
   private func tokenCheck(_ loaded: Result<Config, NtfyError>) async -> DoctorCheck {
-    let keychain: String?
+    let keychain: ServerToken?
     do throws(NtfyError) {
-      keychain = try await environment.secrets.token()
+      keychain = try await environment.secrets.serverToken()
     } catch {
       return .failure("token", error, "Cannot read the Keychain")
     }
-    if keychain?.isEmpty == false { return DoctorCheck("token", .passed, "Token in the Keychain") }
+    let config = (try? loaded.get()) ?? Config()
+    let address = ConfigResolver.address(
+      config: config, environment: ConfigEnvironment(environment.variables))
+    if keychain?.belongs(to: address) == true {
+      return DoctorCheck("token", .passed, "Token in the Keychain")
+    }
     if case .success(let config) = loaded, config.token?.isEmpty == false {
       return DoctorCheck(
         "token", .warn, "Token still in config.json",
@@ -69,7 +74,8 @@ struct DoctorChecks {
     if case .success(let config) = loaded, config.anonymous {
       return DoctorCheck("token", .passed, "No token, public topics only")
     }
-    return DoctorCheck("token", .fail, "No token", detail: "Run: ntfy-mac setup")
+    let missing = keychain == nil ? "No token" : "The saved token is for another server"
+    return DoctorCheck("token", .fail, missing, detail: "Run: ntfy-mac setup")
   }
 
   // MARK: Server
@@ -77,7 +83,7 @@ struct DoctorChecks {
   private func serverChecks() async -> [DoctorCheck] {
     let settings: Settings
     do {
-      settings = try await environment.settings()
+      settings = try await environment.settings(adopting: false)
     } catch {
       let skipped = "Skipped (not configured)"
       return ["server", "auth", "topics"].map { DoctorCheck($0, .skipped, skipped) }

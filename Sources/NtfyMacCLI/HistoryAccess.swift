@@ -68,9 +68,13 @@ extension CLIEnvironment {
   private func isNotConfigured(_ config: Config) async -> Bool {
     do {
       let resolution = try ConfigResolver.resolve(
-        config: config, keychainToken: try await secrets.token(),
+        config: config, keychainToken: try await secrets.serverToken(),
         environment: ConfigEnvironment(variables))
-      return resolution == .notConfigured
+      // Without a token for the address the app runs its local pipeline too.
+      switch resolution {
+      case .notConfigured, .tokenNeeded: return true
+      case .configured: return false
+      }
     } catch {
       return false
     }

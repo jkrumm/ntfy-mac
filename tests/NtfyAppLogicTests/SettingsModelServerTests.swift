@@ -23,7 +23,7 @@ import Testing
     rig.model.tokenText = "tk_new"
     await rig.model.testAndSave()
     #expect(rig.model.serverTest == .finished(.ok(topics: ["alerts", "ops"])))
-    #expect(await rig.secrets.token() == "tk_new")
+    #expect(await rig.secrets.token() == "tk_new\nhttps://ntfy.example.com")
     let config = await rig.current
     #expect(config.url == "https://ntfy.example.com")
     #expect(config.token == nil)

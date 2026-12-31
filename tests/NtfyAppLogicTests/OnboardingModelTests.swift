@@ -52,7 +52,7 @@ private struct OnboardingRig {
     #expect(rig.model.topics == ["alerts", "ops"])
     #expect(await rig.config.load().url == "https://ntfy.example.com")
     #expect(await rig.config.load().token == nil)
-    #expect(await rig.secrets.token() == "tk_x")
+    #expect(await rig.secrets.token() == "tk_x\nhttps://ntfy.example.com")
     #expect(rig.model.tokenText.isEmpty)
   }
 

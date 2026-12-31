@@ -17,6 +17,8 @@ public final class SettingsModel {
   /// The config as last read or edited.
   public private(set) var config = Config()
   public private(set) var hasStoredToken = false
+  /// The server the stored token was saved for.
+  private var tokenAddress: String?
   public internal(set) var hasSummaryKey = false
   /// The saved key was saved for another origin than the configured endpoint: it is not sent.
   public internal(set) var isSummaryKeyElsewhere = false
@@ -162,6 +164,7 @@ public final class SettingsModel {
       hasStoredToken
       && (try? ServerAddress.parse(urlText)).map {
         ServerConnection.isSameServer($0, saved: config.url)
+          && ServerToken(token: "", address: tokenAddress).belongs(to: $0.absoluteString)
       } == true
     return keeps ? "Saved in the Keychain" : "tk_..."
   }
@@ -249,7 +252,9 @@ public final class SettingsModel {
     } catch {
       log("config not read: \(error)")
     }
-    hasStoredToken = ((try? await secrets.token()) ?? nil).map { !$0.isEmpty } ?? false
+    let token = (try? await secrets.serverToken()) ?? nil
+    hasStoredToken = token != nil
+    tokenAddress = token?.address
     let summaryKey = (try? await summaryKeys.summaryKey()) ?? nil
     hasSummaryKey = summaryKey != nil
     isSummaryKeyElsewhere = summaryKey.map { !$0.belongs(to: config.summary.endpoint) } ?? false
