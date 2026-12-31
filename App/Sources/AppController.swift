@@ -25,7 +25,6 @@ actor AppController: PipelineSource {
   private let requestReload: AsyncStream<Void>.Continuation
   private let retry: ReloadRetry
   private var reloadSources: [Task<Void, Never>] = []
-  private var permissionTask: Task<Void, Never>?
   private var ipc: IPCServer?
 
   private let updates: any UpdateControlling
@@ -85,7 +84,7 @@ actor AppController: PipelineSource {
   private var isActive: Bool { lifecycle == .starting || lifecycle == .running }
 
   /// Migrates the token, builds the first pipeline and starts following the config file. The
-  /// authorization prompt runs on its own task: startup never waits for the user. A `stop()` that
+  /// authorization prompt is not asked here (`WelcomeLaunch`). A `stop()` that
   /// arrives while this is suspended wins: nothing is built after it, and a pipeline that was
   /// being built is shut down again.
   func start() async {
@@ -102,7 +101,6 @@ actor AppController: PipelineSource {
     guard isActive else { return }
     await cleanLegacyInstall()
     guard isActive else { return }
-    permissionTask = Task { await self.requestPermissionOnce() }
     await reload()
     guard lifecycle == .starting else { return }
     lifecycle = .running
@@ -134,8 +132,6 @@ actor AppController: PipelineSource {
     await ipc?.stop()
     ipc = nil
     await services.meeting.stop()
-    permissionTask?.cancel()
-    permissionTask = nil
     await alarm.stop()
     await services.gapNotice.stop()
     await retry.stop()
@@ -265,21 +261,5 @@ actor AppController: PipelineSource {
     if !report.failed.isEmpty {
       log.error("1.x cleanup: \(report.failed.count) step(s) failed; run: ntfy-mac migrate")
     }
-  }
-
-  /// Asks for notification permission when the system has not been asked yet. The process is kept
-  /// from exiting while the prompt is open.
-  private func requestPermissionOnce() async {
-    let provider = UserNotificationPermissionProvider(center: services.center)
-    var permission = await provider.current()
-    if permission.authorization == .notDetermined {
-      let guardrail = ProcessActivity(
-        options: [.automaticTerminationDisabled, .suddenTerminationDisabled],
-        reason: "notification authorization prompt")
-      permission = await provider.requestAuthorization()
-      guardrail.end()
-    }
-    let problems = permission.problems.map(\.code).joined(separator: ",")
-    log.info("notification permission problems: [\(problems, privacy: .public)]")
   }
 }

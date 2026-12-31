@@ -2,7 +2,7 @@ import AppKit
 import NtfyAppLogic
 import SwiftUI
 
-/// The welcome window: three steps in one window. Closing it, by Finish or the close button,
+/// The welcome window: two steps in one window. Closing it, by Later, Done or the close button,
 /// dismisses the welcome for good (`WindowCoordinator` tells `OnboardingState`).
 struct OnboardingWindow: View {
   @Bindable var model: OnboardingModel
@@ -16,9 +16,8 @@ struct OnboardingWindow: View {
       Text(model.step.title).font(.title2.bold())
       Group {
         switch model.step {
-        case .server: OnboardingServerStep(model: model)
-        case .notifications: OnboardingNotificationsStep(model: model)
-        case .login: OnboardingLoginStep(model: model)
+        case .connect: OnboardingConnectStep(model: model)
+        case .see: OnboardingSeeStep(model: model)
         }
       }
       .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -26,8 +25,12 @@ struct OnboardingWindow: View {
       footer
     }
     .padding(24)
-    .frame(width: 520, height: 420)
-    .onAppear { model.reset() }
+    .frame(width: 520, height: 540)
+    .onAppear {
+      model.reset()
+      model.follow()
+    }
+    .onDisappear { model.stop() }
     .onReceive(Self.activation) { _ in Task { await model.refreshPermission() } }
   }
 
@@ -36,21 +39,18 @@ struct OnboardingWindow: View {
       Text("Step \(model.step.rawValue + 1) of \(OnboardingModel.Step.allCases.count)")
         .font(.callout).foregroundStyle(.secondary)
       Spacer()
-      if !model.isFirstStep {
-        Button("Back") { model.back() }
-      }
-      if model.isLastStep {
-        Button("Finish") {
+      switch model.step {
+      case .connect:
+        Button("Later") { dismiss() }
+        Button("Connect") { Task { await model.connect() } }
+          .keyboardShortcut(.defaultAction)
+          .disabled(!model.canConnect)
+      case .see:
+        // Without a topic, Return belongs to Subscribe.
+        Button("Done") {
           Task { if await model.finish() { dismiss() } }
         }
-        .keyboardShortcut(.defaultAction)
-      } else {
-        if model.step == .server && !model.canContinue {
-          Button("Skip for now") { model.next() }
-        }
-        Button("Continue") { model.next() }
-          .keyboardShortcut(.defaultAction)
-          .disabled(!model.canContinue)
+        .keyboardShortcut(model.topics.isEmpty ? nil : .defaultAction)
       }
     }
   }

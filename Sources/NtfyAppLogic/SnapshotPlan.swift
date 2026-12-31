@@ -35,6 +35,21 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
   case busy
 }
 
+/// The states of the welcome window that are reviewed.
+public enum OnboardingScenario: String, Sendable, CaseIterable {
+  /// The connect step with a token, and for a public topic.
+  case connect, publicTopics
+  /// The second step: before the click, arrived, refused, and without any topic.
+  case see, arrived, refused, noTopics
+
+  public var step: OnboardingModel.Step {
+    switch self {
+    case .connect, .publicTopics: .connect
+    case .see, .arrived, .refused, .noTopics: .see
+    }
+  }
+}
+
 /// The states of the History window that are reviewed.
 public enum HistoryScenario: String, Sendable, CaseIterable {
   /// The urgent message with an attachment and actions is selected; its pane sits below the list.
@@ -74,7 +89,7 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
     case popover(PopoverScenario)
     case history(HistoryScenario)
     case settings(SettingsSection)
-    case onboarding(OnboardingModel.Step)
+    case onboarding(OnboardingScenario)
     /// The Topics section with ten topics.
     case settingsTenTopics
     /// The Server section for public topics, without an account.
@@ -106,7 +121,7 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
       case .popover(let scenario): scenario.rawValue
       case .history(let scenario): scenario.rawValue
       case .settings(let section): section.rawValue
-      case .onboarding(let step): String(describing: step)
+      case .onboarding(let scenario): scenario.rawValue
       case .settingsTenTopics: "tenTopics"
       case .settingsPublicTopics: "publicTopics"
       }
@@ -182,7 +197,7 @@ public enum SnapshotPlan {
       }
     }
 
-  private static let onboarding = OnboardingModel.Step.allCases.map {
+  private static let onboarding = OnboardingScenario.allCases.map {
     SnapshotSpec(.onboarding($0), size: AppWindow.onboarding.defaultSize)
   }
 }

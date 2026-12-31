@@ -33,9 +33,10 @@ import Testing
   }
 
   @Test func everyOnboardingStepAndPopoverStateIsDrawn() {
-    for step in OnboardingModel.Step.allCases {
-      #expect(specs.contains { $0.target == .onboarding(step) }, "\(step)")
+    for scenario in OnboardingScenario.allCases {
+      #expect(specs.contains { $0.target == .onboarding(scenario) }, "\(scenario)")
     }
+    #expect(Set(OnboardingScenario.allCases.map(\.step)) == Set(OnboardingModel.Step.allCases))
     for scenario in PopoverScenario.allCases {
       #expect(specs.contains { $0.target == .popover(scenario) }, "\(scenario)")
     }

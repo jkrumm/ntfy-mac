@@ -20,7 +20,7 @@ extension AppWindow {
     switch self {
     case .history: WindowSize(1000, 680)
     case .settings: WindowSize(780, 580)
-    case .onboarding: WindowSize(520, 420)
+    case .onboarding: WindowSize(520, 540)
     }
   }
 
@@ -29,7 +29,7 @@ extension AppWindow {
     switch self {
     case .history: WindowSize(760, 480)
     case .settings: WindowSize(680, 480)
-    case .onboarding: WindowSize(520, 420)
+    case .onboarding: WindowSize(520, 540)
     }
   }
 }

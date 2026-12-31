@@ -60,11 +60,30 @@
         await prepareHistory(failed ? .selected : scenario, world: world)
         if scenario == .senderActions { await runSenderActions(world.history) }
         if failed { world.history.noteFailure("Not deleted", .storage("disk full")) }
-      case .onboarding(let step):
-        world.onboarding.urlText = "ntfy.example.com"
-        if step == .notifications || step == .login { world.onboarding.next() }
-        if step == .login { world.onboarding.next() }
+      case .onboarding(let scenario):
+        await prepareOnboarding(scenario, model: world.onboarding)
       }
+    }
+
+    private static func prepareOnboarding(
+      _ scenario: OnboardingScenario, model: OnboardingModel
+    ) async {
+      if scenario == .publicTopics {
+        model.signIn = .publicTopics
+        model.publicTopicText = "builds"
+        return
+      }
+      model.urlText = "ntfy.example.com"
+      model.tokenText = "tk_snapshot"
+      guard scenario.step == .see else { return }
+      await model.connect()
+      guard scenario == .arrived || scenario == .refused else { return }
+      // The snapshot publisher answers with the id of this topic's seeded message.
+      model.selectedTopic = "alerts"
+      for _ in 0..<50 where !model.canSend {
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+      await model.send()
     }
 
     /// A popover is a window of its own, which the offscreen drawing cannot see: the real form is

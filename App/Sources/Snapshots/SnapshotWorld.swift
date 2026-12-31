@@ -27,6 +27,8 @@
     var historyFailure: NtfyError?
     var permission = NotificationPermission.allowed
     var composer = SnapshotPublisher.Mode.fail
+    var welcomePublisher = SnapshotPublisher.Mode.deliver
+    var accountTopics = ["home", "ci", "alerts"]
     var config: @Sendable (inout Config, Date) -> Void = { _, _ in }
 
     private static let damagedHistory = NtfyError.storage(
@@ -46,8 +48,18 @@
         useTenTopics()
       case .settingsPublicTopics:
         usePublicTopics()
-      case .settings, .onboarding:
+      case .onboarding(let scenario):
+        prepare(onboarding: scenario)
+      case .settings:
         break
+      }
+    }
+
+    private mutating func prepare(onboarding scenario: OnboardingScenario) {
+      if scenario == .refused { welcomePublisher = .refuse }
+      if scenario == .noTopics {
+        accountTopics = []
+        config = { config, _ in config.extraTopics = [] }
       }
     }
 
@@ -183,7 +195,8 @@
           configChanges: { AsyncStream { _ in } }),
         app: app, permission: flow(), windows: windows)
       onboarding = OnboardingModel(
-        config: config, secrets: secrets, tester: SnapshotServerTester(), loginItem: loginItem,
+        Self.welcome(
+          options, config: config, secrets: secrets, source: source, clock: clock),
         permission: flow())
 
       await supervisor.start()
@@ -243,6 +256,17 @@
       let config = FileConfigStore(url: directory.appending(path: "config.json"))
       try? await config.save(stored)
       return config
+    }
+
+    private static func welcome(
+      _ options: SnapshotWorldOptions, config: FileConfigStore, secrets: SnapshotSecrets,
+      source: SnapshotSource, clock: SnapshotClock
+    ) -> OnboardingModel.Dependencies {
+      OnboardingModel.Dependencies(
+        config: config, secrets: secrets,
+        tester: SnapshotServerTester(topics: options.accountTopics),
+        loginItem: SnapshotLoginItem(current: .enabled), source: source,
+        publisher: SnapshotPublisherProvider(mode: options.welcomePublisher), clock: clock)
     }
 
     private static func flow(

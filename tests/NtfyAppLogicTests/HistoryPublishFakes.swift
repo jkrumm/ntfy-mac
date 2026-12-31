@@ -20,6 +20,11 @@ actor RecordingPublisher: NtfyPublishing {
 
   func fail(with error: NtfyError?) { failure = error }
 
+  private var echoes = true
+
+  /// The server takes the message, but it does not come back over the stream.
+  func withholdEcho() { echoes = false }
+
   /// The next publish waits until `release()`.
   func hold() { held = true }
 
@@ -38,10 +43,12 @@ actor RecordingPublisher: NtfyPublishing {
     counter += 1
     let id = "sent-\(counter)"
     let now = clock.now()
-    _ = try? await history.append(
-      NtfyMessage(
-        id: id, topic: request.topic, time: now, title: request.title, body: request.message,
-        priority: request.priority ?? .default))
+    if echoes {
+      _ = try? await history.append(
+        NtfyMessage(
+          id: id, topic: request.topic, time: now, title: request.title, body: request.message,
+          priority: request.priority ?? .default))
+    }
     return PublishedMessage(id: id, topic: request.topic, time: now)
   }
 }
