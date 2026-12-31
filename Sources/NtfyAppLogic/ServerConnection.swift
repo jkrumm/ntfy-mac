@@ -77,12 +77,7 @@ struct ServerConnection {
   /// counts; https to http never does. No saved address counts as another server.
   static func isSameServer(_ typed: URL, saved: String?) -> Bool {
     guard let saved, let old = try? ServerAddress.parse(saved) else { return false }
-    let from = ServerOrigin.parts(of: old)
-    let target = ServerOrigin.parts(of: typed)
-    guard from.host != nil, from.host == target.host else { return false }
-    if from.scheme == target.scheme { return from.port == target.port }
-    return from.scheme == "http" && from.port == 80
-      && target.scheme == "https" && target.port == 443
+    return ServerOrigin.covers(old, typed)
   }
 
   /// - Parameter tokenText: Empty keeps the token already in the Keychain, for the saved server
@@ -95,19 +90,38 @@ struct ServerConnection {
       return .invalid(reason: error.description)
     }
     let typed = tokenText.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let token = await effectiveToken(typed) else {
-      return .invalid(reason: "Enter the access token.")
-    }
-    // Before any request: the saved token belongs to the saved server.
-    if typed.isEmpty, !Self.isSameServer(url, saved: (try? await config.load())?.url) {
-      return .invalid(reason: "This is another server. Enter its access token.")
+    let saved = typed.isEmpty ? await savedToken() : nil
+    let token = typed.isEmpty ? (saved?.token ?? "") : typed
+    guard !token.isEmpty else { return .invalid(reason: "Enter the access token.") }
+    // Before any request: the saved token belongs to the server it was saved for.
+    if typed.isEmpty {
+      let savedURL = (try? await config.load())?.url
+      guard Self.isSameServer(url, saved: savedURL), saved?.belongs(to: url.absoluteString) == true
+      else { return .invalid(reason: "This is another server. Enter its access token.") }
     }
     let allowInsecure = (try? await config.load().allowInsecure) ?? false
     let result = await tester.test(
       url: url.absoluteString, token: token, allowInsecure: allowInsecure)
     guard case .ok = result else { return result }
-    let address = url.absoluteString
-    let previous = try? await config.load()
+    if let reason = await save(url.absoluteString, token: typed.isEmpty ? nil : typed) {
+      return .invalid(reason: "The connection works, but saving failed: \(reason)")
+    }
+    return result
+  }
+
+  /// Saves a tested server; nil when done, else why not. A new token goes to the Keychain first:
+  /// the running app reloads on the file and reads the token then. When the file cannot be
+  /// written, the Keychain gets its previous token back.
+  private func save(_ address: String, token: String?) async -> String? {
+    var previous: String?
+    if let token {
+      do throws(NtfyError) {
+        previous = try await secrets.token()
+        try await secrets.setToken(token, for: address)
+      } catch {
+        return "\(error)."
+      }
+    }
     do throws(NtfyError) {
       try await config.update { stored in
         stored.url = address
@@ -115,31 +129,20 @@ struct ServerConnection {
         stored.anonymous = false
       }
     } catch {
-      return .invalid(reason: "The connection works, but saving failed: \(error).")
-    }
-    guard !typed.isEmpty else { return result }
-    do throws(NtfyError) {
-      try await secrets.setToken(typed)
-    } catch {
-      // The URL is already stored; put the old address back so it keeps matching the old token.
-      // Without a readable previous config there is nothing safe to put back.
-      var reason = "The connection works, but saving failed: \(error)."
-      if let previous {
-        let (oldURL, oldToken) = (previous.url, previous.token)
-        let wasAnonymous = previous.anonymous
-        do throws(NtfyError) {
-          try await config.update { stored in
-            stored.url = oldURL
-            stored.token = oldToken
-            stored.anonymous = wasAnonymous
-          }
-        } catch {
-          reason += " The previous settings could not be restored."
+      var reason = "\(error)."
+      guard token != nil else { return reason }
+      do throws(NtfyError) {
+        if let previous {
+          try await secrets.setToken(previous)
+        } else {
+          try await secrets.deleteToken()
         }
+      } catch {
+        reason += " The previous token could not be restored."
       }
-      return .invalid(reason: reason)
+      return reason
     }
-    return result
+    return nil
   }
 
   /// Saves a server that is read without an account (`PublicServerSetup`), in the window's words.
@@ -184,9 +187,10 @@ struct ServerConnection {
     }
   }
 
-  private func effectiveToken(_ typed: String) async -> String? {
-    if !typed.isEmpty { return typed }
-    guard let stored = try? await secrets.token(), !stored.isEmpty else { return nil }
-    return stored
+  /// The stored token, bound to the saved address if it named none yet. Nil when there is none or
+  /// the Keychain cannot be read or written.
+  private func savedToken() async -> ServerToken? {
+    let address = (try? await config.load())?.url
+    return try? await secrets.serverToken(adopting: address)
   }
 }

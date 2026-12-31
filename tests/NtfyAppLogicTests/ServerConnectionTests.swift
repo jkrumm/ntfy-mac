@@ -41,6 +41,19 @@ private struct FailingSecretStore: SecretStore {
   func deleteToken() async -> Bool { false }
 }
 
+/// Takes one token and then no other.
+private actor OnceSecretStore: SecretStore {
+  private var stored = "tk_old"
+  private var writes = 0
+  func token() async -> String? { stored }
+  func setToken(_ token: String) async throws(NtfyError) {
+    guard writes == 0 else { throw .permissionDenied }
+    writes += 1
+    stored = token
+  }
+  func deleteToken() async -> Bool { false }
+}
+
 /// Gives the token up and takes none back.
 private actor OneWaySecretStore: SecretStore {
   private var stored: String? = "tk_old"
@@ -95,7 +108,7 @@ private actor OneWaySecretStore: SecretStore {
     #expect(await config.load() == anonymous)
   }
 
-  @Test func anUnreadablePreviousConfigIsNotOverwrittenByTheRollback() async {
+  @Test func aFailingKeychainWriteWritesNoConfig() async {
     let config = UnreadableConfigStore()
     let result = await connection(config: config, secrets: FailingSecretStore())
       .testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
@@ -103,18 +116,18 @@ private actor OneWaySecretStore: SecretStore {
       Issue.record("expected invalid, got \(result)")
       return
     }
-    #expect(await config.updates == 1, "only the save, no rollback over a config we could not read")
+    #expect(await config.updates == 0)
   }
 
-  @Test func aFailingRollbackIsReported() async {
-    let config = FlakyConfigStore(old, updatesBeforeFailure: 1)
-    let result = await connection(config: config, secrets: FailingSecretStore())
+  @Test func aFailingTokenRestoreIsReported() async {
+    let config = FlakyConfigStore(old, updatesBeforeFailure: 0)
+    let result = await connection(config: config, secrets: OnceSecretStore())
       .testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
     guard case .invalid(let reason) = result else {
       Issue.record("expected invalid, got \(result)")
       return
     }
-    #expect(reason.contains("previous settings could not be restored"))
+    #expect(reason.contains("previous token could not be restored"))
   }
 
   @Test func aPublicTopicNeedsNoToken() async {
@@ -218,7 +231,7 @@ private actor OneWaySecretStore: SecretStore {
       .testAndSave(urlText: "https://old.example.com", tokenText: "  ")
     #expect(result == .ok(topics: []))
     #expect(await tester.calls.map(\.token) == ["tk_old"])
-    #expect(await secrets.token() == "tk_old")
+    #expect(await secrets.token() == "tk_old\nhttps://old.example.com")
     #expect(await config.load().url == "https://old.example.com")
   }
 

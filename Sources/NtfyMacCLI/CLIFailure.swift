@@ -18,6 +18,14 @@ struct CLIFailure: Error, Sendable, Hashable {
   static let notConfigured = CLIFailure.runtime(
     "not-configured", "Not configured. Run: ntfy-mac setup")
 
+  /// The saved token is for another server than the configured one.
+  static func tokenNeeded(for url: URL) -> CLIFailure {
+    .runtime(
+      "not-configured",
+      "The saved token is for another server. Run: "
+        + "ntfy-mac setup --url \(url.absoluteString) --token <token>")
+  }
+
   /// `setup --anonymous` while a token would still win over it.
   static func tokenPresent(_ message: String) -> CLIFailure { .runtime("token-present", message) }
 }

@@ -80,6 +80,11 @@ public enum ConnectionSummary: Sendable, Hashable {
     }
   }
 
+  /// Why nothing arrives while the saved token is for another server than `server`.
+  static func reason(tokenFor server: String) -> String {
+    "Enter the access token for \(server)"
+  }
+
   /// The storage error in its own words, which name the cause (disk full, no access, damaged).
   static func reason(forHistory error: NtfyError) -> String {
     guard case .storage(let detail) = error else { return "The history cannot be opened" }

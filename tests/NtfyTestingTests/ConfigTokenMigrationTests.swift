@@ -57,7 +57,7 @@ private struct UpdateFailingConfigStore: ConfigStore {
     let secrets = InMemorySecretStore()
     let outcome = try await ConfigTokenMigration(config: config, secrets: secrets).run()
     #expect(outcome == .migrated)
-    #expect(await secrets.token() == "tok")
+    #expect(await secrets.token() == "tok\nhttps://n.example.com")
     #expect(
       await config.load()
         == Config(url: "https://n.example.com", extraTopics: ["a"], extras: extras))

@@ -197,6 +197,8 @@ public final class AppModel {
         Task {
           for await status in supervisor.status { connection = ConnectionSummary(status) }
         })
+    } else if let server = await source.tokenNeeded() {
+      connection = .needsAttention(reason: ConnectionSummary.reason(tokenFor: server))
     } else {
       connection = .notConfigured
     }

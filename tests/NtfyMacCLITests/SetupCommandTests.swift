@@ -13,7 +13,7 @@ import Testing
     let report = try result.json()
     #expect(report["url"] as? String == "https://ntfy.example.com")
     #expect(report["topics"] as? [String] == ["alerts", "ops"])
-    #expect(await rig.secrets.token() == "tk_secret_value")
+    #expect(await rig.secrets.token() == "tk_secret_value\nhttps://ntfy.example.com")
     let config = await rig.config.load()
     #expect(config.url == "https://ntfy.example.com")
     #expect(config.token == nil)
@@ -67,7 +67,7 @@ import Testing
     rig.prompter = ScriptedPrompter(answers: ["ntfy.example.com"], secrets: ["tk_wizard"])
     let result = await rig.run("setup")
     #expect(result.exit == .success)
-    #expect(await rig.secrets.token() == "tk_wizard")
+    #expect(await rig.secrets.token() == "tk_wizard\nhttps://ntfy.example.com")
     #expect(await rig.config.load().url == "https://ntfy.example.com")
     #expect(result.stdout.contains("Configured: https://ntfy.example.com"))
   }

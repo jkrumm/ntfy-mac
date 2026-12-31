@@ -31,7 +31,7 @@ private struct RefusingSecrets: SecretStore {
     let store = FileConfigStore(url: dir.file("config.json"))
     let secrets = MemorySecrets()
     #expect(try await ConfigTokenMigration(config: store, secrets: secrets).run() == .migrated)
-    #expect(await secrets.token() == "tk")
+    #expect(await secrets.token() == "tk\nhttps://n.example.com")
     let object = try #require(ConfigValue.parseObject(Data(dir.read("config.json").utf8)))
     #expect(object["token"] == nil)
     #expect(object["unknown"] == .array([.int(1)]))

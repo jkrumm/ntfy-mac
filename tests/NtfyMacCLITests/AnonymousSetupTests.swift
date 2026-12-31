@@ -146,7 +146,7 @@ private actor ReadOnlyConfigStore: ConfigStore {
     let config = await rig.config.load()
     #expect(!config.anonymous)
     #expect(config.extraTopics == ["builds"])
-    #expect(await rig.secrets.token() == "tk_new")
+    #expect(await rig.secrets.token() == "tk_new\nhttps://new.test")
   }
 
   @Test func resettingTheTopicsSaysThatNothingIsLeft() async {

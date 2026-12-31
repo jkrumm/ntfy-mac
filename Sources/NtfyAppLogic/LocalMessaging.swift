@@ -104,6 +104,9 @@ public protocol PipelineSource: Sendable {
   /// Why no pipeline runs, when that is because the history cannot be opened; it is tried again on
   /// its own. Nil while a pipeline runs, starts or is rebuilt.
   func historyFailure() async -> NtfyError?
+  /// The configured server's origin while the saved token is for another one, so nothing is
+  /// streamed; nil otherwise.
+  func tokenNeeded() async -> String?
   /// One element after each time a pipeline was built or torn down, or could not be built; no
   /// replay, bursts coalesce.
   func rebuilds() -> AsyncStream<Void>
@@ -112,4 +115,6 @@ public protocol PipelineSource: Sendable {
 extension PipelineSource {
   /// For sources whose history always opens.
   public func historyFailure() async -> NtfyError? { nil }
+  /// For sources that hold no token.
+  public func tokenNeeded() async -> String? { nil }
 }

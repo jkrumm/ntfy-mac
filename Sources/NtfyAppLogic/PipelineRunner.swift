@@ -32,6 +32,7 @@ public actor PipelineRunner: PipelineSource {
   private var pipeline: (any RunningPipeline)?
   private var settings: Settings?
   private var failure: NtfyError?
+  private var serverWithoutToken: String?
   private var stopped = false
 
   /// - Parameters:
@@ -54,6 +55,8 @@ public actor PipelineRunner: PipelineSource {
 
   public func historyFailure() async -> NtfyError? { failure }
 
+  public func tokenNeeded() async -> String? { serverWithoutToken }
+
   public nonisolated func rebuilds() -> AsyncStream<Void> { rebuildSignal.stream() }
 
   // MARK: Driving
@@ -66,18 +69,24 @@ public actor PipelineRunner: PipelineSource {
     }
     var wanted: Settings?
     if case .resolved(let resolved) = outcome { wanted = resolved }
+    let changed = noteTokenNeeded(outcome)
     switch PipelineReload.decide(current: settings, outcome: outcome) {
     case .keep:
       if let wanted { settings = wanted }
     case .idle:
       await teardown()
-      log("not configured; local pipeline only")
+      log("nothing to connect with; local pipeline only")
     case .rebuild:
       await teardown()
     }
     // Without settings (nothing configured, or not read yet) this is the local pipeline: it keeps
     // `notify` working.
-    if pipeline == nil { await build(wanted) }
+    if pipeline == nil {
+      await build(wanted)
+    } else if changed {
+      // The same pipeline stays, but what the UI says about it does not.
+      rebuildSignal.fire()
+    }
     await updateRetry(after: outcome)
   }
 
@@ -87,6 +96,18 @@ public actor PipelineRunner: PipelineSource {
     stopped = true
     await retry.stop()
     await teardown()
+  }
+
+  /// True when whether a server lacks its token changed. A failed resolution says nothing new
+  /// about it.
+  private func noteTokenNeeded(_ outcome: SettingsOutcome) -> Bool {
+    let before = serverWithoutToken
+    switch outcome {
+    case .resolved, .unconfigured: serverWithoutToken = nil
+    case .tokenNeeded(let server): serverWithoutToken = server
+    case .failed: break
+    }
+    return serverWithoutToken != before
   }
 
   private func updateRetry(after outcome: SettingsOutcome) async {
