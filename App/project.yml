@@ -12,6 +12,11 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     # Exact: scripts/tools.sh pins the matching generate_appcast and sign_update; bump both together.
     exactVersion: 2.10.1
+  # The status colours, labels and notice strip; linked into the app only, like Sparkle. No release
+  # tags yet, so a commit.
+  basalt-swift:
+    url: https://github.com/jkrumm/basalt-swift
+    revision: 88be17280ac377b0602c12f236977862dea18934
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -43,18 +48,25 @@ targets:
       - package: NtfyMacPackage
         product: NtfyAppLogic
       - package: Sparkle
+      - package: basalt-swift
+        product: BasaltUI
     settings:
       base:
         PRODUCT_NAME: NtfyMac
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.ntfy-mac
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        # Nothing loads a symbol from the app's executable, so it carries no export table (about 370 KB).
+        # The symbol names stay, for crash reports.
+        OTHER_LDFLAGS: "$(inherited) -Wl,-no_exported_symbols"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
       path: Info.plist
       properties:
         CFBundleName: ntfy-mac
         CFBundleDisplayName: ntfy-mac
         CFBundleIconFile: AppIcon
+        NSAccentColorName: AccentColor
         LSUIElement: true
         LSMinimumSystemVersion: "15.0"
         CFBundleShortVersionString: "2.0.0"

@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
@@ -31,11 +32,7 @@ struct SettingsWindow: View {
     } detail: {
       VStack(spacing: 0) {
         if let notice = model.notice {
-          Label(notice, systemImage: "exclamationmark.triangle.fill")
-            .foregroundStyle(.orange)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .background(.orange.opacity(0.12))
+          NoticeStrip(.warn, notice)
         }
         detail
       }

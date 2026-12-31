@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
@@ -48,7 +49,7 @@ struct MenuPauseRow: View {
     HStack(spacing: 8) {
       Image(systemName: "bell.slash.fill")
         .frame(width: 16)
-        .foregroundStyle(.orange)
+        .foregroundStyle(Theme.Status.warn)
       Text(model.isPausedIndefinitely ? "Paused until I resume" : "Paused until \(time(until))")
       Spacer(minLength: 8)
       Button("Resume") { Task { await model.resume() } }

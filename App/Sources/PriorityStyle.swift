@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyCore
 import SwiftUI
 
@@ -18,8 +19,8 @@ extension Priority {
 
   var tint: Color {
     switch rawValue {
-    case 5: .red
-    case 4: .orange
+    case 5: Theme.Status.bad
+    case 4: Theme.Status.warn
     default: .secondary
     }
   }

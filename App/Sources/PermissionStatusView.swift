@@ -1,4 +1,5 @@
 import AppKit
+import BasaltUI
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -13,8 +14,7 @@ struct PermissionStatusView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Label(headline, systemImage: symbol)
-        .foregroundStyle(tint)
+      StatusLabel(kind, headline)
       ForEach(
         flow.problems.filter { $0 != .scheduledSummary && $0 != .timeSensitiveOff }, id: \.code
       ) { problem in
@@ -24,16 +24,10 @@ struct PermissionStatusView: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       if let warning = flow.scheduledSummaryWarning {
-        Label(warning, systemImage: "clock.badge.exclamationmark")
-          .font(.callout)
-          .foregroundStyle(.orange)
-          .fixedSize(horizontal: false, vertical: true)
+        StatusLabel(.warn, warning)
       }
       if let warning = flow.timeSensitiveWarning {
-        Label(warning, systemImage: "bell.slash")
-          .font(.callout)
-          .foregroundStyle(.orange)
-          .fixedSize(horizontal: false, vertical: true)
+        StatusLabel(.warn, warning)
       }
       HStack {
         if flow.canRequest {
@@ -61,19 +55,11 @@ struct PermissionStatusView: View {
     }
   }
 
-  private var symbol: String {
-    guard let permission = flow.permission else { return "ellipsis.circle" }
-    if permission.isUsable {
-      return flow.problems.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
-    }
-    return permission.authorization == .notDetermined ? "questionmark.circle" : "xmark.octagon.fill"
-  }
-
-  private var tint: Color {
-    guard let permission = flow.permission else { return .secondary }
+  private var kind: StatusKind {
+    guard let permission = flow.permission else { return .neutral }
     if !permission.isUsable {
-      return permission.authorization == .notDetermined ? .secondary : .red
+      return permission.authorization == .notDetermined ? .neutral : .bad
     }
-    return flow.problems.isEmpty ? .green : .orange
+    return flow.problems.isEmpty ? .good : .warn
   }
 }

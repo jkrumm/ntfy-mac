@@ -1,4 +1,5 @@
 import AppKit
+import BasaltUI
 import ImageIO
 import NtfyAppLogic
 import SwiftUI
@@ -45,7 +46,7 @@ struct AttachmentPreview: View {
         Button("Cancel") { model.cancelAttachment(for: key) }
       }
     case .failed(let reason):
-      Text(verbatim: reason).foregroundStyle(.red)
+      StatusLabel(.bad, reason)
       Button("Try Again") { model.loadAttachment(for: key) }
     case .ready(let url):
       ready(url)

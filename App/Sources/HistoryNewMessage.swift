@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -20,13 +21,7 @@ struct HistoryNewMessage: View {
         form
       }
       if case .failed(let reason) = model.composerState {
-        Label {
-          Text(verbatim: reason).textSelection(.enabled)
-        } icon: {
-          Image(systemName: "exclamationmark.triangle.fill")
-        }
-        .font(.callout)
-        .foregroundStyle(.red)
+        StatusLabel(.bad, reason)
       }
       HStack {
         Spacer()
