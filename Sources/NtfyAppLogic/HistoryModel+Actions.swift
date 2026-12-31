@@ -71,12 +71,15 @@ extension HistoryModel: SenderActionReporting {
 
   /// Settles one view: acknowledges its open and waiting messages, which withdraws their
   /// notifications, and marks it read. Open touches only the messages it holds, "All messages"
-  /// no topic hidden from it.
+  /// no topic hidden from it. A question that still waits stays: its buttons are where it is
+  /// answered.
   public func clear(_ scope: Scope) async {
     await record("Not cleared") { handles throws(NtfyError) in
       let stored = try await config.load()
+      let now = clock.now()
       var pending = try await handles.inbox.unacknowledged(
-        minPriority: AcknowledgePolicy(config: stored).clearThreshold)
+        minPriority: AcknowledgePolicy(config: stored).clearThreshold
+      ).filter { !$0.isOpenQuestion(at: now) }
       var shown: [StoredMessage] = []
       var topicsToRead: [String] = []
       switch scope {

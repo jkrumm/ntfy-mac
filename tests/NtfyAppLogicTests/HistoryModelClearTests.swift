@@ -55,6 +55,20 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func clearLeavesAQuestionThatStillWaitsAndTakesAnExpiredOne() async throws {
+    let rig = HistoryModelRig(pipeline: PipelineFixture(config: Config(reAlertMinPriority: 4)))
+    let now = rig.pipeline.clock.now()
+    try await rig.pipeline.history.append(
+      Question("Deploy?", timeout: 600).message(id: "waiting", at: now))
+    try await rig.pipeline.history.append(
+      Question("Merge?", timeout: 60).message(id: "expired", at: now.addingTimeInterval(-120)))
+    await rig.add("h1", topic: "home", age: 20, priority: .max)
+    await rig.start()
+    await rig.model.clear(.all)
+    #expect(await waiting(rig) == ["waiting"])
+    rig.model.stop()
+  }
+
   @Test func anOpenMessageBelowTheConfiguredMinimumIsClearedToo() async {
     let rig = HistoryModelRig(pipeline: PipelineFixture(config: Config(reAlertMinPriority: 5)))
     await rig.add("four", priority: .high)
