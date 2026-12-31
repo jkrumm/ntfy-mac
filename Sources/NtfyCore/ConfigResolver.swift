@@ -82,7 +82,7 @@ public enum ConfigResolver {
     config: Config, keychainToken: String?, environment: ConfigEnvironment
   ) throws(ConfigError) -> SettingsResolution {
     let url = firstNonEmpty(config.url, environment.url)
-    let token = firstNonEmpty(keychainToken, config.token, environment.token)
+    let token = Self.token(config: config, keychainToken: keychainToken, environment: environment)
     guard let url, token != nil || config.anonymous else { return .notConfigured }
     return .configured(
       Settings(
@@ -93,6 +93,13 @@ public enum ConfigResolver {
         sounds: config.sounds,
         dismiss: config.dismiss,
         allowInsecure: config.allowInsecure))
+  }
+
+  /// The token a connection would send, from whichever source holds one.
+  public static func token(
+    config: Config, keychainToken: String?, environment: ConfigEnvironment
+  ) -> String? {
+    firstNonEmpty(keychainToken, config.token, environment.token)
   }
 
   /// Comma-separated, trimmed, empties dropped. Nil when unset or empty, so discovery stays on.
