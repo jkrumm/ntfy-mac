@@ -1,0 +1,144 @@
+import Foundation
+import NtfyCore
+
+/// How the window reads the history. Only a new or selected message is read in full; the rest of
+/// the loaded list follows the marks. Everything here runs inside `serialized`.
+extension HistoryModel {
+  static var spinnerDelay: Duration { .milliseconds(200) }
+
+  func reload() async {
+    guard let inbox = handles?.inbox else { return }
+    do throws(NtfyError) {
+      let stored = try await config.load()
+      let policy = AcknowledgePolicy(config: stored)
+      acknowledgePolicy = policy
+      topicSettings = stored.topicSettings
+      let filters = filters
+      let query = currentQuery(limit: pageSize)
+      let summaries = try await inbox.topics()
+      let waiting = try await inbox.unacknowledgedCounts(minPriority: policy.minPriority)
+      let count = try await inbox.count(query)
+      let list =
+        if loadedFilters == filters, !loaded.isEmpty {
+          try await followed(query, in: inbox)
+        } else {
+          try await inbox.entries(query)
+        }
+      configuredTopics = stored.extraTopics
+      topics = summaries
+      urgentTopics = Set(waiting.keys)
+      pendingCount = waiting.values.reduce(0, +)
+      pendingByTopic = waiting
+      resultCount = count
+      loadedFilters = filters
+      show(list)
+    } catch {
+      log("history not read: \(error)")
+    }
+    await followSelection()
+  }
+
+  /// The loaded range as it is now: down to the last loaded message, or everything when all of it
+  /// was loaded. A message with an older time than the newest one takes its place in it.
+  private func followed(_ query: HistoryQuery, in inbox: any HistoryInbox)
+    async throws(NtfyError) -> [StoredMessage]
+  {
+    let end = loaded.count < resultCount ? loaded.last?.position : nil
+    let marks = try await inbox.marks(query, through: end)
+    let known = Dictionary(
+      loaded.map { (MessageKey($0.position), $0) }, uniquingKeysWith: { first, _ in first })
+    // Many at once (a catch-up) are cheaper as one read than one by one.
+    if marks.count(where: { known[MessageKey($0.position)] == nil }) > pageSize {
+      var all = query
+      all.limit = marks.count
+      return try await inbox.entries(all)
+    }
+    var list: [StoredMessage] = []
+    for mark in marks {
+      let key = MessageKey(mark.position)
+      if let stored = known[key] {
+        list.append(stored.marked(mark))
+      } else if let stored = try await inbox.message(topic: key.topic, id: key.id) {
+        list.append(stored)
+      }
+    }
+    // Every loaded message went, and older ones may still match.
+    if list.isEmpty, end != nil { return try await inbox.entries(query) }
+    return list
+  }
+
+  func appendPage() async {
+    guard let inbox = handles?.inbox, loadedFilters == filters, let last = loaded.last else {
+      return await reload()
+    }
+    do throws(NtfyError) {
+      let query = currentQuery(limit: pageSize)
+      let page = try await inbox.entries(query, after: last.position)
+      let count = try await inbox.count(query)
+      let known = Set(loaded.map { MessageKey($0.position) })
+      resultCount = count
+      show(loaded + page.filter { !known.contains(MessageKey($0.position)) })
+    } catch {
+      log("history not read: \(error)")
+    }
+  }
+
+  private func show(_ list: [StoredMessage]) {
+    loaded = list
+    rows = list.map(MessageRow.init)
+    days = HistoryGrouping.days(of: rows, calendar: calendar)
+  }
+
+  /// The shown selection's marks come with the list; a message the list does not hold (hidden by
+  /// the filters, or gone) is read again. One not on screen yet is left to the read `select` queued.
+  private func followSelection() async {
+    guard let key = selection, detail?.key == key else { return }
+    if let stored = loaded.first(where: { MessageKey($0.position) == key }) {
+      showDetail(stored)
+    } else {
+      await readSelection(key)
+    }
+  }
+
+  func readSelection(_ key: MessageKey) async {
+    // A newer selection has its own read queued.
+    guard selection == key, let inbox = handles?.inbox else { return }
+    do throws(NtfyError) {
+      let stored = try await inbox.message(topic: key.topic, id: key.id)
+      guard selection == key else { return }
+      if let stored { showDetail(stored) } else { clearSelection() }
+    } catch {
+      log("message not read: \(error)")
+      guard selection == key else { return }
+      detailFailure = ActionFailure.text("Message not opened", error)
+      stopSpinner()
+    }
+  }
+
+  private func showDetail(_ stored: StoredMessage) {
+    detail = MessageDetail(stored, now: clock.now())
+    detailFailure = nil
+    stopSpinner()
+  }
+
+  func startSpinner() {
+    stopSpinner()
+    spinnerTask = Task {
+      do { try await clock.sleep(for: Self.spinnerDelay) } catch { return }
+      guard !Task.isCancelled else { return }
+      showsDetailSpinner = true
+    }
+  }
+
+  func stopSpinner() {
+    spinnerTask?.cancel()
+    spinnerTask = nil
+    showsDetailSpinner = false
+  }
+}
+
+extension MessageKey {
+  fileprivate init(_ position: HistoryPosition) {
+    self.init(topic: position.topic, id: position.id)
+  }
+}

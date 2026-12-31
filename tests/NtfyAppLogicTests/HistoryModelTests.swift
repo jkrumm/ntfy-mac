@@ -184,7 +184,8 @@ import Testing
     #expect(rig.ids().count == 4)
     await rig.add("new", age: -1)
     #expect(await rig.eventually { rig.model.resultCount == 5 })
-    #expect(rig.ids() == ["new", "m3", "m2", "m1"])
+    // Everything was loaded, so the range stays open at its end.
+    #expect(rig.ids() == ["new", "m3", "m2", "m1", "m0"])
     rig.model.unreadOnly = true
     await rig.model.refresh()
     #expect(rig.ids().count == 2)

@@ -8,6 +8,25 @@ extension SQLiteHistoryStore: HistoryInbox {
     return try await fetchStored(select)
   }
 
+  public func entries(_ query: HistoryQuery, after position: HistoryPosition)
+    async throws(NtfyError) -> [StoredMessage]
+  {
+    var page = query
+    page.offset = 0
+    guard var select = page.select(server: server) else { return [] }
+    select.after(position, server: server)
+    return try await fetchStored(select)
+  }
+
+  public func marks(_ query: HistoryQuery, through position: HistoryPosition?)
+    async throws(NtfyError) -> [HistoryMark]
+  {
+    guard var select = query.select(server: server, paged: false) else { return [] }
+    if let position { select.through(position, server: server) }
+    select.ordered("m.time DESC, m.pk DESC")
+    return try await read { [select] in try select.marks($0) }
+  }
+
   public func message(topic: String, id: String) async throws(NtfyError) -> StoredMessage? {
     var select = HistorySelect(server: server)
     select.and("m.topic = ?", topic)
@@ -54,6 +73,13 @@ extension SQLiteHistoryStore: HistoryInbox {
     select.and("m.priority >= ?", minPriority.rawValue)
     select.ordered("m.time ASC, m.pk ASC")
     return try await fetchStored(select)
+  }
+
+  public func unacknowledgedCounts(minPriority: Priority) async throws(NtfyError) -> [String: Int] {
+    var select = HistorySelect(server: server)
+    select.and("m.acked_at IS NULL")
+    select.and("m.priority >= ?", minPriority.rawValue)
+    return try await read { [select] in try select.countsByTopic($0) }
   }
 
   public func snooze(topic: String, id: String, until: Date) async throws(NtfyError) {

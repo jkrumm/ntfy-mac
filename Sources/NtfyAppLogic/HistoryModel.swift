@@ -19,17 +19,17 @@ public final class HistoryModel {
   // MARK: State
 
   /// Every topic with messages, newest first, with its unread count.
-  public private(set) var topics: [TopicSummary] = []
+  public internal(set) var topics: [TopicSummary] = []
   /// Topics with an unacknowledged message that needs one, for the sidebar's marker.
-  public private(set) var urgentTopics: Set<String> = []
+  public internal(set) var urgentTopics: Set<String> = []
   /// How many messages still wait for an acknowledgement, across all topics; the sidebar badge.
   /// The same rule as `canAcknowledge` and `AppModel.unacknowledgedCount`.
-  public private(set) var pendingCount = 0
+  public internal(set) var pendingCount = 0
   /// The same, per topic, for the sidebar menus.
-  public private(set) var pendingByTopic: [String: Int] = [:]
+  public internal(set) var pendingByTopic: [String: Int] = [:]
   /// What the user decided per topic (mute, minimum priority, emoji, hide from All messages), as
   /// last read from the config.
-  public private(set) var topicSettings: [String: TopicSettings] = [:]
+  public internal(set) var topicSettings: [String: TopicSettings] = [:]
   /// Why the last topic setting was not stored, until the view has shown it.
   public internal(set) var topicFailure: String?
   /// What the last action could not save, until one works or the view dismisses it.
@@ -37,15 +37,20 @@ public final class HistoryModel {
   /// The sender's actions that run or have run, by message and place.
   public internal(set) var actionStates: [ActionID: SenderActionState] = [:]
   /// The messages matching the filters, as far as loaded (`loadMore()` extends it).
-  public private(set) var rows: [MessageRow] = []
+  public internal(set) var rows: [MessageRow] = []
   /// `rows` grouped by calendar day, newest first.
-  public private(set) var days: [DayGroup] = []
+  public internal(set) var days: [DayGroup] = []
   /// How many messages match the filters, loaded or not ("N results").
-  public private(set) var resultCount = 0
+  public internal(set) var resultCount = 0
   /// The selected message, even when the filters hide it.
-  public private(set) var selection: MessageKey?
-  /// The selected message in full; nil without a selection or once the message is gone.
-  public private(set) var detail: MessageDetail?
+  public internal(set) var selection: MessageKey?
+  /// The message on screen: the selected one, or the one before it until the selected one is read
+  /// (see `isDetailCurrent`). nil without a selection or once the message is gone.
+  public internal(set) var detail: MessageDetail?
+  /// Why the selected message could not be read.
+  public internal(set) var detailFailure: String?
+  /// Reading the selected message takes long enough to say so.
+  public internal(set) var showsDetailSpinner = false
   /// Fetch state of the attachments that were loaded, by message.
   public internal(set) var attachments: [MessageKey: AttachmentState] = [:]
   /// A pipeline (and so a history) is running. False while one is rebuilt or before the first.
@@ -53,7 +58,7 @@ public final class HistoryModel {
   /// Why there is no history, when it cannot be opened; nil while it is only starting.
   public private(set) var unavailableReason: String?
   /// Which priorities need an acknowledgement; follows the re-alert minimum in the config.
-  public private(set) var acknowledgePolicy = AcknowledgePolicy()
+  public internal(set) var acknowledgePolicy = AcknowledgePolicy()
 
   // MARK: Filters
 
@@ -106,6 +111,10 @@ public final class HistoryModel {
   // MARK: Derived
 
   public var hasMore: Bool { rows.count < resultCount }
+  /// `detail` belongs to the selection; only then do its buttons and keys work.
+  public var isDetailCurrent: Bool { selection != nil && detail?.key == selection }
+  /// The message the buttons and keys of the detail act on.
+  public var shownKey: MessageKey? { isDetailCurrent ? detail?.key : nil }
   /// Unread messages of "All messages": the topics hidden from it do not count.
   public var totalUnread: Int {
     topics.reduce(0) { $0 + (hiddenTopics.contains($1.topic) ? 0 : $1.unread) }
@@ -129,7 +138,10 @@ public final class HistoryModel {
   @ObservationIgnored let searchDebounce: Duration
   @ObservationIgnored let log: @Sendable (String) -> Void
   @ObservationIgnored var handles: PipelineHandles?
-  @ObservationIgnored var loadedLimit: Int
+  /// The list as read from the store, and the user's filters it was read with.
+  @ObservationIgnored var loaded: [StoredMessage] = []
+  @ObservationIgnored var loadedFilters: Filters?
+  @ObservationIgnored var spinnerTask: Task<Void, Never>?
   @ObservationIgnored var attachmentTasks: [MessageKey: Task<Void, Never>] = [:]
   @ObservationIgnored private var lastRefresh: Task<Void, Never>?
   @ObservationIgnored private var searchTask: Task<Void, Never>?
@@ -153,7 +165,6 @@ public final class HistoryModel {
     self.pageSize = max(pageSize, 1)
     self.searchDebounce = searchDebounce
     self.log = log
-    loadedLimit = max(pageSize, 1)
   }
 
   // MARK: Lifecycle
@@ -188,6 +199,7 @@ public final class HistoryModel {
     searchTask = nil
     for key in Array(attachmentTasks.keys) { cancelAttachment(for: key) }
     lastRefresh = nil
+    stopSpinner()
   }
 
   private func attach() async {
@@ -195,6 +207,7 @@ public final class HistoryModel {
     for task in pipelineTasks { task.cancel() }
     pipelineTasks = []
     handles = next
+    loadedFilters = nil
     isAvailable = next != nil
     unavailableReason =
       next == nil ? await source.historyFailure().map(ConnectionSummary.reason(forHistory:)) : nil
@@ -205,65 +218,35 @@ public final class HistoryModel {
         for await _ in signals { await refresh() }
       })
     await refresh()
+    // A selection made while no history was there is still to be read.
+    if let key = selection, !isDetailCurrent {
+      await serialized { await $0.readSelection(key) }
+    }
   }
 
   // MARK: Reading
 
-  /// Re-reads topics, the list and the selection. Calls run one after the other, so a late
-  /// result never overwrites a newer one, and a caller that awaits sees its own state.
+  /// Re-reads the topics, what changed in the list and the selection. Calls run one after the
+  /// other, so a late result never overwrites a newer one, and a caller that awaits sees its own
+  /// state.
   public func refresh() async {
-    let previous = lastRefresh
-    let run = Task {
-      await previous?.value
-      await reload()
-    }
-    lastRefresh = run
-    await run.value
+    await serialized { await $0.reload() }
   }
 
   /// Shows the next page of the list.
   public func loadMore() async {
     guard hasMore else { return }
-    loadedLimit += pageSize
-    await refresh()
+    await serialized { await $0.appendPage() }
   }
 
-  private func reload() async {
-    guard let inbox = handles?.inbox else { return }
-    do throws(NtfyError) {
-      let stored = try await config.load()
-      let policy = AcknowledgePolicy(config: stored)
-      acknowledgePolicy = policy
-      topicSettings = stored.topicSettings
-      let query = currentQuery(limit: loadedLimit)
-      let summaries = try await inbox.topics()
-      let waiting = try await inbox.unacknowledged(minPriority: policy.minPriority)
-      let count = try await inbox.count(query)
-      let entries = try await inbox.entries(query)
-      // The selection can change while the reads below are suspended.
-      let key = selection
-      var shown: MessageDetail?
-      if let key {
-        shown = try await inbox.message(topic: key.topic, id: key.id).map {
-          MessageDetail($0, now: clock.now())
-        }
-      }
-      configuredTopics = stored.extraTopics
-      topics = summaries
-      urgentTopics = Set(waiting.map(\.message.topic))
-      pendingCount = waiting.count
-      pendingByTopic = Dictionary(grouping: waiting, by: \.message.topic).mapValues(\.count)
-      resultCount = count
-      rows = entries.map(MessageRow.init)
-      days = HistoryGrouping.days(of: rows, calendar: calendar)
-      // A newer selection keeps its pane; its own refresh is queued behind this one.
-      if key != nil, selection == key {
-        detail = shown
-        if shown == nil { clearSelection() }
-      }
-    } catch {
-      log("history not read: \(error)")
+  func serialized(_ work: @escaping @MainActor (HistoryModel) async -> Void) async {
+    let previous = lastRefresh
+    let run = Task {
+      await previous?.value
+      await work(self)
     }
+    lastRefresh = run
+    await run.value
   }
 
   // MARK: Filters
@@ -280,9 +263,23 @@ public final class HistoryModel {
       excludingTopics: scope == .all ? hiddenTopics : [])
   }
 
-  /// Back to the first page, re-read.
+  /// What the user narrowed the list to. A change starts again at the first page.
+  struct Filters: Equatable {
+    var topic: String?
+    var text: String
+    var minPriority: Priority?
+    var date: HistoryDateFilter
+    var unreadOnly: Bool
+    var needsAcknowledgementOnly: Bool
+  }
+
+  var filters: Filters {
+    Filters(
+      topic: selectedTopic, text: trimmedSearch, minPriority: minPriority, date: dateFilter,
+      unreadOnly: unreadOnly, needsAcknowledgementOnly: needsAcknowledgementOnly)
+  }
+
   private func filtersChanged() {
-    loadedLimit = pageSize
     Task { await refresh() }
   }
 
@@ -294,7 +291,6 @@ public final class HistoryModel {
       if let wait {
         do { try await clock.sleep(for: wait) } catch { return }
       }
-      loadedLimit = pageSize
       await refresh()
     }
   }
@@ -318,17 +314,20 @@ public final class HistoryModel {
     Task { await select(key) }
   }
 
-  /// Shows the message in the detail pane and marks it read. Selecting nothing clears the pane.
+  /// Shows the message in the detail pane and marks it read. The message before it stays on screen
+  /// until this one is read. Selecting nothing clears the pane; selecting a message that could not
+  /// be read tries again.
   public func select(_ key: MessageKey?) async {
-    guard key != selection else { return }
+    guard key != selection || detailFailure != nil else { return }
     guard let key else {
       clearSelection()
       return
     }
     selection = key
-    detail = nil
-    await refresh()
-    guard selection == key, let shown = detail, !shown.isRead else { return }
+    detailFailure = nil
+    startSpinner()
+    await serialized { await $0.readSelection(key) }
+    guard selection == key, let shown = detail, shown.key == key, !shown.isRead else { return }
     await markRead(key)
   }
 
@@ -338,13 +337,15 @@ public final class HistoryModel {
   public func apply(selection key: MessageKey) async {
     resetFilters()
     selectedTopic = key.topic
-    loadedLimit = pageSize
     await select(nil)
+    await refresh()
     await select(key)
   }
 
   func clearSelection() {
     selection = nil
     detail = nil
+    detailFailure = nil
+    stopSpinner()
   }
 }

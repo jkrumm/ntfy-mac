@@ -94,9 +94,9 @@ struct HistoryList: View {
       }
     }
     .listStyle(.inset)
-    .onDeleteCommand { deleting = model.selection }
+    .onDeleteCommand { deleting = model.shownKey }
     .onKeyPress(.return) {
-      guard model.detail?.clickURL != nil else { return .ignored }
+      guard model.isDetailCurrent, model.detail?.clickURL != nil else { return .ignored }
       Task { _ = await model.openClickURL() }
       return .handled
     }

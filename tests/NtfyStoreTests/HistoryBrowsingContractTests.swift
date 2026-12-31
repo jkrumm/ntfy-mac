@@ -5,6 +5,57 @@ import Testing
 /// What the History window needs from a store, run against both implementations.
 @Suite struct HistoryBrowsingContractTests {
   @Test(arguments: Backend.allCases)
+  func aPageAfterAMessageIsAnchoredOnItsTimeAndStoreOrder(_ backend: Backend) async throws {
+    let rig = try HistoryRig(backend)
+    try await rig.store.append(rig.message("1", at: 0))
+    try await rig.store.append(rig.message("2", at: 10))
+    try await rig.store.append(rig.message("3", at: 10))
+    try await rig.store.append(rig.message("4", at: 20))
+
+    func ids(_ anchor: String, limit: Int = 10) async throws -> [String] {
+      let stored = try #require(try await rig.store.message(topic: "alerts", id: anchor))
+      return try await rig.store.entries(
+        HistoryQuery(limit: limit, offset: 3), after: stored.position
+      ).map(\.message.id)
+    }
+    #expect(try await ids("4", limit: 2) == ["3", "2"])
+    #expect(try await ids("3") == ["2", "1"])
+    #expect(try await ids("1") == [])
+    // A newer message shifts nothing.
+    try await rig.store.append(rig.message("5", at: 30))
+    #expect(try await ids("3") == ["2", "1"])
+  }
+
+  @Test(arguments: Backend.allCases)
+  func marksFollowTheFiltersDownToTheAnchor(_ backend: Backend) async throws {
+    let rig = try HistoryRig(backend)
+    try await rig.store.append(rig.message("1", at: 0, body: "disk"))
+    try await rig.store.append(rig.message("2", at: 10, body: "disk"))
+    try await rig.store.append(rig.message("3", at: 10, body: "other"))
+    try await rig.store.append(rig.message("4", at: 20, body: "disk"))
+    try await rig.store.markRead(topic: "alerts", id: "2")
+    let anchor = try #require(try await rig.store.message(topic: "alerts", id: "2"))
+
+    let marks = try await rig.store.marks(HistoryQuery(limit: 1), through: anchor.position)
+    #expect(marks.map(\.position.id) == ["4", "3", "2"])
+    #expect(marks.map { $0.readAt != nil } == [false, false, true])
+    let all = try await rig.store.marks(HistoryQuery(text: "disk"), through: nil)
+    #expect(all.map(\.position.id) == ["4", "2", "1"])
+    #expect(all[1].position == anchor.position)
+  }
+
+  @Test(arguments: Backend.allCases)
+  func unacknowledgedCountsAreByTopic(_ backend: Backend) async throws {
+    let rig = try HistoryRig(backend)
+    try await rig.store.append(rig.message("1", topic: "a", priority: .high))
+    try await rig.store.append(rig.message("2", topic: "a", priority: .max))
+    try await rig.store.append(rig.message("3", topic: "b", priority: .high))
+    try await rig.store.append(rig.message("4", topic: "c", priority: .default))
+    try await rig.store.acknowledge(topic: "b", id: "3")
+    #expect(try await rig.store.unacknowledgedCounts(minPriority: .high) == ["a": 2])
+  }
+
+  @Test(arguments: Backend.allCases)
   func countHonoursEveryFilterAndIgnoresPaging(_ backend: Backend) async throws {
     let rig = try HistoryRig(backend)
     try await rig.store.append(

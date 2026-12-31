@@ -23,6 +23,51 @@ public struct StoredMessage: Sendable, Hashable {
   public var isAcknowledged: Bool { ackedAt != nil }
 }
 
+/// Where a message stands in the newest-first order of the history: its time, then the order it was
+/// stored in, which the store looks up by the key.
+public struct HistoryPosition: Sendable, Hashable {
+  public var time: Date
+  public var topic: String
+  public var id: String
+
+  public init(time: Date, topic: String, id: String) {
+    self.time = time
+    self.topic = topic
+    self.id = id
+  }
+}
+
+/// A stored message without its text: what can change after it was stored. A list that holds the
+/// message already follows it with this.
+public struct HistoryMark: Sendable, Hashable {
+  public var position: HistoryPosition
+  public var readAt: Date?
+  public var ackedAt: Date?
+  public var remindAt: Date?
+
+  public init(position: HistoryPosition, readAt: Date?, ackedAt: Date?, remindAt: Date?) {
+    self.position = position
+    self.readAt = readAt
+    self.ackedAt = ackedAt
+    self.remindAt = remindAt
+  }
+}
+
+extension StoredMessage {
+  public var position: HistoryPosition {
+    HistoryPosition(time: message.time, topic: message.topic, id: message.id)
+  }
+
+  /// The same message with the mark's read, acknowledge and reminder state.
+  public func marked(_ mark: HistoryMark) -> StoredMessage {
+    var next = self
+    next.readAt = mark.readAt
+    next.ackedAt = mark.ackedAt
+    next.remindAt = mark.remindAt
+    return next
+  }
+}
+
 /// Filters for browsing history. Every field narrows the result; the default matches everything.
 public struct HistoryQuery: Sendable, Hashable {
   public var topic: String?
