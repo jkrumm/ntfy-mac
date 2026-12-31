@@ -3,7 +3,7 @@ import NtfyCore
 import NtfyTesting
 import Testing
 
-/// The menu bar follows "hide from All messages": no unread count, badge or recent row for the
+/// The menu bar follows "hide from All messages": no badge or recent row for the
 /// topic, while its messages still wait for an acknowledgement.
 @MainActor @Suite struct AppModelHiddenTopicTests {
   private func rig() async -> ModelRig {
@@ -16,13 +16,15 @@ import Testing
     return rig
   }
 
-  @Test func theUnreadCountBadgeAndRecentRowsLeaveItOut() async {
+  @Test func theBellAndRecentRowsLeaveItOut() async {
     let rig = await rig()
     rig.model.start()
     #expect(await rig.eventually { rig.model.recent.count == 1 })
     #expect(rig.model.recent.map(\.key.id) == ["a1"])
-    #expect(rig.model.unreadCount == 1)
-    #expect(rig.model.badgeText == "1")
+    #expect(await rig.eventually { rig.model.glance != nil })
+    #expect(rig.model.glance?.open.isEmpty == true)
+    #expect(rig.model.glance?.rest.map(\.topic) == ["alerts"])
+    #expect(rig.model.badgeText == nil)
     rig.model.stop()
   }
 
@@ -40,7 +42,6 @@ import Testing
     await rig.pipeline.config.update { $0.topicSettings["updates"] = nil }
     rig.configChanges.fire()
     #expect(await rig.eventually { rig.model.recent.count == 3 })
-    #expect(rig.model.unreadCount == 3)
     rig.model.stop()
   }
 }

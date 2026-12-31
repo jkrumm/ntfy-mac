@@ -47,11 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let services = controller.services
     config = services.config
     clock = services.clock
-    model = AppModel(
-      source: controller, meeting: services.meeting, config: services.config,
-      permissions: UserNotificationPermissionProvider(center: services.center),
-      clock: services.clock, configChanges: { ConfigWatcher().changes() },
-      log: { Log.logger(.interface).info("\($0, privacy: .private)") })
+    model = AppDelegate.appModel(controller: controller, services: services)
     historyModel = HistoryModel(
       source: controller, opener: WorkspaceLinkOpener(), clock: services.clock,
       config: services.config, configChanges: { ConfigWatcher().changes() },
@@ -81,6 +77,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       if window == .onboarding { onboarding.dismiss() }
     }
     super.init()
+  }
+
+  private static func appModel(controller: AppController, services: AppServices) -> AppModel {
+    AppModel(
+      source: controller, meeting: services.meeting, config: services.config,
+      permissions: UserNotificationPermissionProvider(center: services.center),
+      clock: services.clock, configChanges: { ConfigWatcher().changes() },
+      looks: services.health,
+      log: { Log.logger(.interface).info("\($0, privacy: .private)") })
   }
 
   private static func permissionFlow(
@@ -224,6 +229,7 @@ struct NtfyMacApp: App {
 
     Window(AppWindow.history.title, id: AppWindow.history.rawValue) {
       HistoryWindow(model: delegate.historyModel, windows: delegate.windows)
+        .onOwnWindowKey { Task { await delegate.model.historyOpened() } }
     }
     .defaultSize(AppWindow.history.defaultSize)
     .defaultLaunchBehavior(.suppressed)

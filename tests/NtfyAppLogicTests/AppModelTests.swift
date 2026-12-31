@@ -12,7 +12,6 @@ import Testing
     #expect(await rig.eventually { rig.model.recent.count == 3 })
     #expect(rig.model.connection == .notConfigured)
     #expect(rig.model.recent.map(\.key.id) == ["c", "b", "a"])
-    #expect(rig.model.unreadCount == 3)
     #expect(rig.model.unacknowledgedCount == 3)
     rig.model.stop()
   }
@@ -21,7 +20,7 @@ import Testing
     let rig = ModelRig(recentLimit: 2)
     await rig.pipeline.seed(["a", "b", "c"])
     rig.model.start()
-    #expect(await rig.eventually { rig.model.unreadCount == 3 })
+    #expect(await rig.eventually { rig.model.recent.count == 2 })
     #expect(rig.model.recent.map(\.key.id) == ["c", "b"])
     rig.model.stop()
   }
@@ -37,7 +36,6 @@ import Testing
     #expect(row.title == "Backup done")
     #expect(row.isUrgent)
     #expect(!row.isRead && !row.isAcknowledged)
-    #expect(rig.model.badgeText == "1")
     rig.model.stop()
   }
 
@@ -46,14 +44,13 @@ import Testing
     let (history, config) = (rig.pipeline.history, rig.pipeline.config)
     await rig.pipeline.seed(["a"], priority: .max)
     rig.model.start()
-    #expect(await rig.eventually { rig.model.recent.count == 1 })
+    #expect(await rig.eventually { rig.model.recent.count == 1 && rig.model.glance != nil })
     let configReads = await config.readCount
     let entriesReads = await history.entriesQueries.count
     let unacknowledgedReads = await history.unacknowledgedReadCount
 
     try await history.append(rig.pipeline.message("b", priority: .max))
     #expect(await rig.eventually { rig.model.recent.count == 2 })
-    #expect(rig.model.unreadCount == 2)
     #expect(rig.model.unacknowledgedCount == 2)
     #expect(await config.readCount == configReads + 1)
     #expect(await history.entriesQueries.dropFirst(entriesReads).map(\.limit) == [5])
@@ -68,7 +65,6 @@ import Testing
     #expect(await rig.eventually { rig.model.recent.count == 2 })
     await rig.model.acknowledge(rig.model.recent[0])
     #expect(rig.model.recent[0].isAcknowledged && rig.model.recent[0].isRead)
-    #expect(rig.model.unreadCount == 1)
     #expect(rig.model.unacknowledgedCount == 1)
     rig.model.stop()
   }
@@ -80,7 +76,7 @@ import Testing
     #expect(await rig.eventually { rig.model.unacknowledgedCount == 3 })
     await rig.model.acknowledgeAll()
     #expect(rig.model.unacknowledgedCount == 0)
-    #expect(rig.model.unreadCount == 0)
+    #expect(rig.model.recent.allSatisfy { $0.isRead })
     #expect(rig.model.recent.allSatisfy { $0.isAcknowledged })
     rig.model.stop()
   }
@@ -100,7 +96,7 @@ import Testing
     await rig.model.acknowledgeAll()
     #expect(rig.model.unacknowledgedCount == 0)
     // The normal messages are left as they were: unread and never acknowledged.
-    #expect(rig.model.unreadCount == 2)
+    #expect(rig.model.recent.filter { !$0.isRead }.count == 2)
     #expect(rig.model.recent.filter(\.isAcknowledged).map(\.key.id) == ["u"])
     rig.model.stop()
   }
@@ -121,7 +117,6 @@ import Testing
     rig.model.start()
     #expect(await rig.eventually { rig.model.recent.count == 1 })
     await rig.model.markRead(rig.model.recent[0])
-    #expect(rig.model.unreadCount == 0)
     #expect(rig.model.unacknowledgedCount == 1)
     #expect(rig.model.recent[0].isRead && !rig.model.recent[0].isAcknowledged)
     rig.model.stop()
@@ -179,30 +174,13 @@ import Testing
     rig.model.stop()
   }
 
-  @Test func theMenuBarIconAndBadgeFollowTheState() async {
+  @Test func aPauseShowsTheSlashedBell() async {
     let rig = ModelRig()
     rig.model.start()
     #expect(await rig.eventually { rig.model.connection == .notConfigured })
     #expect(rig.model.menuBarIcon == .idle)
-    #expect(rig.model.badgeText == nil)
-
-    await rig.pipeline.seed(["a", "b"])
-    #expect(await rig.eventually { rig.model.unreadCount == 2 })
-    #expect(rig.model.menuBarIcon == .unread)
-    #expect(rig.model.badgeText == "2")
-
     await rig.model.pause(.indefinitely)
     #expect(rig.model.menuBarIcon == .paused)
-    #expect(rig.model.badgeText == "2")
-    rig.model.stop()
-  }
-
-  @Test func theBadgeCapsAtNinetyNine() async {
-    let rig = ModelRig()
-    await rig.pipeline.seed((0..<120).map { "m\($0)" })
-    rig.model.start()
-    #expect(await rig.eventually { rig.model.badgeText != nil })
-    #expect(rig.model.badgeText == "99+")
     rig.model.stop()
   }
 

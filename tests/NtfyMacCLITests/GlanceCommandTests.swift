@@ -95,6 +95,18 @@ import Testing
     #expect(try String(contentsOf: url, encoding: .utf8) == "{ not json")
   }
 
+  @Test func withoutSinceItStartsAtTheLastLook() async throws {
+    let rig = CLIRig()
+    var record = HealthRecord()
+    record.lastLook = rig.clock.now().addingTimeInterval(-2 * hour)
+    let url = FileHealthStore.defaultURL(applicationSupport: rig.paths.applicationSupport)
+    try FileHealthStore(url: url).save(record)
+    await rig.add(id: "n1", title: "New", age: 60)
+    await rig.add(id: "p1", title: "Past", age: 3 * hour)
+    let report = try await rig.run("glance", "--json").json()
+    #expect(try groups(report, "rest").map { $0["title"] as? String } == ["New"])
+  }
+
   @Test func noDatabaseIsAnEmptyGlance() async throws {
     var rig = CLIRig()
     rig.historyAbsent = true

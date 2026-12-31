@@ -13,11 +13,17 @@ import Observation
 @MainActor @Observable
 public final class AppModel {
   public static let defaultRecentLimit = 8
-  /// Unread messages are counted up to this; more shows as "99+".
-  static let unreadCountCap = 100
+  /// Without a connection for this long, the menu bar says so.
+  static let cutOffAfter: Duration = .seconds(120)
+  /// Changes that come within this of the first one load the glance once.
+  static let glanceDelay: Duration = .seconds(1)
 
-  public private(set) var connection = ConnectionSummary.connecting
-  public private(set) var unreadCount = 0
+  public private(set) var connection = ConnectionSummary.connecting {
+    didSet { followConnection() }
+  }
+  /// What is open, recovered and new, without the topics kept out of "All messages". Its
+  /// `since` is the look before the last time the menu was opened. Nil without a history.
+  public private(set) var glance: Glance?
   /// Messages that need an acknowledgement and have none, in the whole history. Lower
   /// priorities never count (`acknowledgePolicy`).
   public private(set) var unacknowledgedCount = 0
@@ -40,7 +46,17 @@ public final class AppModel {
   /// What the last action could not save, until one works.
   public internal(set) var actionFailure: String?
 
+  /// The last look at the menu or the History window.
+  private var lookedAt: Date?
+  /// No connection for `cutOffAfter`.
+  private var isCutOff = false
+
   @ObservationIgnored let source: any PipelineSource
+  @ObservationIgnored let looks: (any LookRecording)?
+  @ObservationIgnored private var glanceSince: Date?
+  @ObservationIgnored private var lastGlance: Task<Void, Never>?
+  @ObservationIgnored private var pendingGlance: Task<Void, Never>?
+  @ObservationIgnored private var cutOff: Task<Void, Never>?
   @ObservationIgnored let meeting: any MeetingStateProviding
   @ObservationIgnored let config: any ConfigStore
   @ObservationIgnored let permissions: any NotificationPermissionProviding
@@ -62,6 +78,7 @@ public final class AppModel {
     source: any PipelineSource, meeting: any MeetingStateProviding, config: any ConfigStore,
     permissions: any NotificationPermissionProviding, clock: any NtfyCore.Clock,
     configChanges: @escaping @Sendable () -> AsyncStream<Void>,
+    looks: (any LookRecording)? = nil,
     calendar: Calendar = .autoupdatingCurrent, recentLimit: Int = AppModel.defaultRecentLimit,
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
@@ -71,6 +88,7 @@ public final class AppModel {
     self.permissions = permissions
     self.clock = clock
     self.configChanges = configChanges
+    self.looks = looks
     self.calendar = calendar
     self.recentLimit = recentLimit
     self.log = log
@@ -80,16 +98,17 @@ public final class AppModel {
 
   public var menuBarIcon: MenuBarIcon {
     if connection.isAlarming { return .attention }
-    if pausedUntil != nil { return .paused }
-    if connection.isDisconnected { return .offline }
-    return unreadCount > 0 ? .unread : .idle
+    if isCutOff { return .offline }
+    if pausedUntil != nil || meetingActive { return .paused }
+    return news.exists ? .unread : .idle
   }
 
-  /// The unread count for the menu bar, nil when there is nothing unread.
+  /// The number of new open groups beside the bell, nil when there is none or another sign shows.
   public var badgeText: String? {
-    guard unreadCount > 0 else { return nil }
-    return unreadCount >= Self.unreadCountCap ? "99+" : String(unreadCount)
+    menuBarIcon == .unread ? news.countText : nil
   }
+
+  private var news: BellNews { BellNews(glance, after: lookedAt) }
 
   /// Notifications are held back and the end is not a time but "until I resume".
   public var isPausedIndefinitely: Bool { pausedUntil.map(PauseWindow.isIndefinite) ?? false }
@@ -125,7 +144,10 @@ public final class AppModel {
         for await _ in rebuilds { await attach() }
       },
       Task {
-        for await _ in configs { await refresh() }
+        for await _ in configs {
+          await refresh()
+          scheduleGlance()
+        }
       },
       Task { await refreshPermission() },
     ]
@@ -145,7 +167,12 @@ public final class AppModel {
     expiry = nil
     presentingExpiry?.cancel()
     presentingExpiry = nil
+    pendingGlance?.cancel()
+    pendingGlance = nil
+    cutOff?.cancel()
+    cutOff = nil
     lastRefresh = nil
+    lastGlance = nil
   }
 
   /// Follows whatever pipeline `source` has now.
@@ -155,6 +182,7 @@ public final class AppModel {
     pipelineTasks = []
     handles = next
     guard let next else {
+      glance = nil
       connection =
         await source.historyFailure().map(ConnectionSummary.init(historyFailure:)) ?? .connecting
       return
@@ -170,9 +198,13 @@ public final class AppModel {
     let signals = next.changes.changes()
     pipelineTasks.append(
       Task {
-        for await _ in signals { await refresh() }
+        for await _ in signals {
+          await refresh()
+          scheduleGlance()
+        }
       })
     await refresh()
+    await loadGlance()
   }
 
   // MARK: Reading
@@ -199,22 +231,15 @@ public final class AppModel {
     do throws(NtfyError) {
       let hidden = stored.hiddenFromAll
       let rows = try await inbox.entries(HistoryQuery(limit: recentLimit, excludingTopics: hidden))
-      let unread = try await inbox.count(HistoryQuery(unreadOnly: true, excludingTopics: hidden))
       let policy = AcknowledgePolicy(config: stored)
       let unacknowledged = try await inbox.count(
         HistoryQuery(unacknowledgedFrom: policy.minPriority))
       acknowledgePolicy = policy
       recent = rows.map(MessageRow.init)
-      unreadCount = min(unread, Self.unreadCountCap)
       unacknowledgedCount = unacknowledged
     } catch {
       log("history not read: \(error)")
     }
-  }
-
-  /// The menu bar or a window was opened: a digest of what was missed may be due.
-  public func noteOpened() async {
-    await source.current()?.digest?.windowOpened()
   }
 
   /// Asks the system what notifications may do. Call it when the app becomes active and when
@@ -241,6 +266,95 @@ public final class AppModel {
     expiry = Task {
       do { try await clock.sleep(for: .seconds(wait)) } catch { return }
       await refresh()
+    }
+  }
+}
+
+extension AppModel {
+  // MARK: Glance and looks
+
+  /// The menu became key. What was new until now stays in the glance; the bell is cleared.
+  public func menuOpened() async {
+    let now = clock.now()
+    glanceSince = await lastLook() ?? now.addingTimeInterval(-Glance.recent)
+    await look(panel: true, at: now)
+    await loadGlance()
+    await noteOpened()
+  }
+
+  /// The History window became key.
+  public func historyOpened() async {
+    await look(panel: false, at: clock.now())
+    await noteOpened()
+  }
+
+  /// Reads the glance now. Calls run one after the other, as in `refresh`.
+  public func loadGlance() async {
+    let previous = lastGlance
+    let run = Task {
+      await previous?.value
+      await readGlance()
+    }
+    lastGlance = run
+    await run.value
+  }
+
+  private func scheduleGlance() {
+    guard pendingGlance == nil else { return }
+    pendingGlance = Task {
+      do { try await clock.sleep(for: Self.glanceDelay) } catch { return }
+      pendingGlance = nil
+      await loadGlance()
+    }
+  }
+
+  private func readGlance() async {
+    guard let inbox = handles?.inbox else { return }
+    var config = await readConfig()
+    // Hidden from "All messages" is left out of the menu bar as a muted topic is.
+    for topic in config.hiddenFromAll { config.updateTopic(topic) { $0.mute = true } }
+    let now = clock.now()
+    let looked = await lastLook()
+    lookedAt = lookedAt ?? looked
+    let since = glanceSince ?? looked ?? now.addingTimeInterval(-Glance.recent)
+    do throws(NtfyError) {
+      glance = try await Glance.load(inbox, config: config, since: since, now: now)
+    } catch {
+      log("glance not read: \(error)")
+    }
+  }
+
+  private func lastLook() async -> Date? {
+    if let lookedAt { return lookedAt }
+    return await looks?.lastLook()
+  }
+
+  private func look(panel: Bool, at now: Date) async {
+    lookedAt = now
+    await looks?.look(panel: panel)
+  }
+
+  /// A digest of what was missed may be due.
+  private func noteOpened() async {
+    await source.current()?.digest?.windowOpened()
+  }
+
+  /// Starts the clock on a lost connection. Only a connection, a sleep or a missing server resets
+  /// it, so the retries in between do not.
+  private func followConnection() {
+    switch connection {
+    case .connected, .sleeping, .notConfigured:
+      cutOff?.cancel()
+      cutOff = nil
+      isCutOff = false
+    case .connecting, .retrying, .offline, .needsAttention, .historyUnavailable:
+      guard cutOff == nil else { return }
+      cutOff = Task {
+        do { try await clock.sleep(for: Self.cutOffAfter) } catch { return }
+        // A connection may have come between the end of the sleep and this line.
+        guard !Task.isCancelled else { return }
+        isCutOff = true
+      }
     }
   }
 }

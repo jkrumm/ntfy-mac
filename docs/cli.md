@@ -946,11 +946,11 @@ Show what is open, what recovered and what else arrived.
 ntfy-mac glance [--since <duration-or-timestamp>]
 ```
 
-Reads the history database directly; the app need not run and is never started. Repeats of one message are one group. Open is what waits: a monitor that is still down, or a message of priority 4 or 5 that is not acknowledged. Open groups with nothing in the last 24 hours are only counted, as older. Messages held back by a topic's settings are left out. With --json every key is always present; a group carries the ids of its messages and the first line of the newest one, not whole bodies.
+Reads the history database directly; the app need not run and is never started. Repeats of one message are one group. Without --since it starts at the last look at the menu or the History window, else 24 hours back. Open is what waits: a monitor that is still down, or a message of priority 4 or 5 that is not acknowledged. Open groups with nothing in the last 24 hours are only counted, as older. Messages held back by a topic's settings are left out. With --json every key is always present; a group carries the ids of its messages and the first line of the newest one, not whole bodies.
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
-| `--since` | option | duration-or-timestamp |  | no | Look back a duration (30m, 2h, 1d) or to an ISO 8601 time. Default: 24 hours. |
+| `--since` | option | duration-or-timestamp |  | no | Look back a duration (30m, 2h, 1d) or to an ISO 8601 time. Default: the last look, else 24 hours. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 **Needs**

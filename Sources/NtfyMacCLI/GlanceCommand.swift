@@ -8,18 +8,22 @@ struct GlanceCommand: CLICommand {
     commandName: "glance", abstract: "Show what is open, what recovered and what else arrived.",
     discussion: """
       Reads the history database directly; the app need not run and is never started. Repeats of
-      one message are one group. Open is what waits: a monitor that is still down, or a message of
+      one message are one group. Without --since it starts at the last look at the menu or the
+      History window, else 24 hours back. Open is what waits: a monitor that is still down, or a message of
       priority 4 or 5 that is not acknowledged. Open groups with nothing in the last 24 hours are
       only counted, as older. Messages held back by a topic's settings are left out. With --json
       every key is always present; a group carries the ids of its messages and the first line of
       the newest one, not whole bodies.
       """)
 
-  static let defaultSince: TimeInterval = 24 * 60 * 60
+  static let defaultSince = Glance.recent
 
   @Option(
     name: .long,
-    help: "Look back a duration (30m, 2h, 1d) or to an ISO 8601 time. Default: 24 hours.")
+    help: """
+      Look back a duration (30m, 2h, 1d) or to an ISO 8601 time. \
+      Default: the last look, else 24 hours.
+      """)
   var since: String?
   @OptionGroup var output: OutputOptions
 
@@ -35,6 +39,7 @@ struct GlanceCommand: CLICommand {
     let now = environment.clock.now()
     let start =
       since.flatMap { TimePoint.parse($0, now: now) }
+      ?? lastLook(environment, out)
       ?? now.addingTimeInterval(-Self.defaultSince)
     let gap = Self.gap(since: start, environment, out)
     let glance =
@@ -46,19 +51,33 @@ struct GlanceCommand: CLICommand {
     out.result(GlanceReport(glance), text: GlanceReport.text(glance))
   }
 
+  private static func healthRecord(_ environment: CLIEnvironment) -> FileHealthStore {
+    FileHealthStore(
+      url: FileHealthStore.defaultURL(applicationSupport: environment.paths.applicationSupport))
+  }
+
   /// The app's last gap, when it ended after `start`. A record that cannot be read costs the gap,
   /// not the glance.
   private static func gap(
     since start: Date, _ environment: CLIEnvironment, _ out: Output
   ) -> DateInterval? {
-    let url = FileHealthStore.defaultURL(applicationSupport: environment.paths.applicationSupport)
     do throws(NtfyError) {
-      guard let gap = try FileHealthStore(url: url).peek()?.lastGap, gap.to > start,
+      guard let gap = try healthRecord(environment).peek()?.lastGap, gap.to > start,
         gap.from <= gap.to
       else { return nil }
       return DateInterval(start: gap.from, end: gap.to)
     } catch {
       out.note("health record not read, so no gap is shown: \(error)")
+      return nil
+    }
+  }
+
+  /// An unreadable record is said, and the default stands in for it.
+  private func lastLook(_ environment: CLIEnvironment, _ out: Output) -> Date? {
+    do throws(NtfyError) {
+      return try Self.healthRecord(environment).peek()?.lastLook
+    } catch {
+      out.note("Could not read the last look, using 24 hours: \(error.cliMessage)")
       return nil
     }
   }
