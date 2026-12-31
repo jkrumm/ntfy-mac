@@ -18,6 +18,29 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
     public var id: Int { index }
   }
 
+  /// Where a question stands.
+  public enum QuestionStatus: Sendable, Hashable {
+    /// Waits for one of these.
+    case open([Action])
+    case answered(String)
+    /// Nobody waits any more: it expired, or it was marked done without an answer.
+    case closed
+  }
+
+  /// The options of a question and what became of it.
+  public struct Question: Sendable, Hashable {
+    let options: [Action]
+    let answer: String?
+    let isAcknowledged: Bool
+    public let expires: Date?
+
+    public func status(at now: Date) -> QuestionStatus {
+      if let answer { return .answered(answer) }
+      let isExpired = (expires ?? .distantPast) <= now
+      return isExpired || isAcknowledged ? .closed : .open(options)
+    }
+  }
+
   public struct Attachment: Sendable, Hashable {
     public let name: String
     public let mimeType: String?
@@ -46,7 +69,9 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
   public let remindAt: Date?
   /// The click URL, only when `URLPolicy.openable` lets it through.
   public let clickURL: URL?
+  /// The sender's buttons; a question's options are in `question`.
   public let actions: [Action]
+  public let question: Question?
   public let attachment: Attachment?
 
   public var id: String { "\(key.topic)/\(key.id)" }
@@ -55,7 +80,8 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
   /// is left out, and a title taken from the body's first line is not repeated.
   public var copyText: String { MessageCopy.text(title: hasTitle ? title : "", body: body) }
 
-  public init(_ stored: StoredMessage, now: Date) {
+  /// - Parameter answer: the option the user chose, when the message is an answered question.
+  public init(_ stored: StoredMessage, answer: String? = nil, now: Date) {
     let message = stored.message
     let row = MessageRow(stored)
     key = row.key
@@ -70,8 +96,13 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
     isAcknowledged = stored.isAcknowledged
     remindAt = stored.remindAt
     clickURL = message.click.flatMap(URLPolicy.openable)
-    // A question is answered in its notification only.
-    actions = message.actions.enumerated().filter { $1.kind != .answer }.map { Action($1, at: $0) }
+    let all = message.actions.enumerated().map { Action($1, at: $0) }
+    actions = all.filter { $0.kind != MessageAction.Kind.answer.name }
+    question =
+      message.isQuestion
+      ? Question(
+        options: all.filter { $0.kind == MessageAction.Kind.answer.name }, answer: answer,
+        isAcknowledged: stored.isAcknowledged, expires: message.expires) : nil
     attachment = message.attachment.map { Attachment($0, now: now) }
   }
 }

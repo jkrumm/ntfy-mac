@@ -111,7 +111,12 @@ struct MenuBarContent: View {
     ForEach(rows) { row in
       MenuPanelRow(
         row: row, now: now, chosen: selection.row == row.id,
-        open: { perform(.open(row.id)) }, done: { perform(.done(row.id)) })
+        numbered: selection.takesNumbers(row.id),
+        open: { perform(.open(row.id)) }, done: { perform(.done(row.id)) },
+        press: { button in
+          let ids = model.panel?.rows.map(\.id) ?? []
+          perform(selection.take(button, of: row.id, rows: ids))
+        })
     }
   }
 
@@ -180,8 +185,13 @@ struct MenuBarContent: View {
   // MARK: Commands
 
   private func press(_ key: PanelKey) {
-    let rows = model.panel?.rows.map(\.id) ?? []
-    if let command = selection.press(key, rows: rows, updates: updates.canCheck) {
+    let listed = model.panel?.rows ?? []
+    let now = Date()
+    let command = selection.press(
+      key, rows: listed.map(\.id),
+      buttons: Dictionary(uniqueKeysWithValues: listed.map { ($0.id, $0.buttons(at: now)) }),
+      updates: updates.canCheck)
+    if let command {
       perform(command)
     }
   }
@@ -195,6 +205,7 @@ struct MenuBarContent: View {
     case .clear: Task { await model.clear() }
     case .history: coordinator.show(.history)
     case .choose(let option): choose(option)
+    case .press(let button): Task { await model.run(button) }
     case .close: close()
     }
   }

@@ -20,6 +20,7 @@ struct HistoryDetail: View {
         Divider()
         bodyText
           .frame(maxWidth: 640, alignment: .leading)
+        if let question = detail.question { answers(question) }
         if detail.clickURL != nil || !detail.actions.isEmpty { buttons }
         if !detail.tagLabels.isEmpty { tags }
         if let file = detail.attachment {
@@ -82,6 +83,27 @@ struct HistoryDetail: View {
       Text(MessageBodyRenderer.render(detail.body)).textSelection(.enabled)
     } else {
       Text(verbatim: detail.body).textSelection(.enabled)
+    }
+  }
+
+  /// The options of a question, or what became of it.
+  private func answers(_ question: MessageDetail.Question) -> some View {
+    // Draws again at the moment nobody waits any more.
+    TimelineView(.explicit([question.expires ?? .distantPast])) { _ in
+      switch question.status(at: Date()) {
+      case .open(let options):
+        HistoryFlowLayout(spacing: 6) {
+          ForEach(options) { option in
+            senderAction(option, state: state(of: option))
+          }
+        }
+      case .answered(let answer):
+        Label("Answered: \(answer)", systemImage: "checkmark.circle")
+          .foregroundStyle(.secondary)
+      case .closed:
+        Label("No longer waiting", systemImage: "clock")
+          .foregroundStyle(.secondary)
+      }
     }
   }
 
@@ -151,6 +173,7 @@ struct HistoryDetail: View {
     case ("view", false): "This link cannot be opened."
     case ("http", true): "Send the sender's request"
     case ("http", false): "This request has no target."
+    case ("answer", true): "Answer the question"
     default: "Not available on a Mac."
     }
   }

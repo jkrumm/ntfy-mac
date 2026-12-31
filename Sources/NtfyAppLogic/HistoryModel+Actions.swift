@@ -20,7 +20,7 @@ public enum SenderActionState: Sendable, Hashable {
 /// What the window can do to messages. Each action refreshes afterwards, so the model is right
 /// without waiting for the history signal. A `key` of nil means the message on screen
 /// (`shownKey`); an action on nothing does nothing.
-extension HistoryModel {
+extension HistoryModel: SenderActionReporting {
   /// The Acknowledge button belongs on this message: its priority needs one and it has none yet.
   public func canAcknowledge(_ detail: MessageDetail) -> Bool {
     acknowledgePolicy.isPending(priority: detail.priority, isAcknowledged: detail.isAcknowledged)
@@ -31,9 +31,12 @@ extension HistoryModel {
   public func perform(actionAt index: Int, of key: MessageKey) async {
     let id = ActionID(message: key, index: index)
     guard actionStates[id] != .running else { return }
-    let shown = detail.flatMap { $0.key == key ? $0.actions : nil }
+    var shown = detail.flatMap { $0.key == key ? $0.actions : nil }
+    if case .open(let options) = detail?.question?.status(at: clock.now()), detail?.key == key {
+      shown = (shown ?? []) + options
+    }
     let label = shown?.first { $0.index == index }?.label ?? "Action"
-    let what = "\u{201C}\(label)\u{201D} failed"
+    let what = ActionFailure.action(label)
     guard let responses = handles?.responses else {
       return noteFailure(what, ActionFailure.noHistory)
     }
@@ -41,18 +44,21 @@ extension HistoryModel {
     let outcome = await responses.run(
       actionAt: index, of: MessageRef(topic: key.topic, id: key.id))
     actionStates[id] = outcome == .completed ? .done : nil
-    switch outcome {
-    case .completed:
-      actionFailure = nil
-    case .failed(let error):
-      noteFailure(what, error)
-    case .denied(let why):
-      log("\(what): \(why)")
-      actionFailure = "\(what): \(why)"
-    case .declined, .ignored:
-      break
-    }
+    report(outcome, of: what)
     await refresh()
+  }
+
+  /// Gives the shown question the answer at `place`, counted from 1, as the keys do. False when
+  /// no open question with that many options is on screen.
+  @discardableResult
+  public func answerShownQuestion(_ place: Int) -> Bool {
+    guard isDetailCurrent, let detail,
+      case .open(let options) = detail.question?.status(at: clock.now()),
+      options.indices.contains(place - 1)
+    else { return false }
+    let index = options[place - 1].index
+    Task { await perform(actionAt: index, of: detail.key) }
+    return true
   }
 
   /// Acknowledges the message (which also reads it) and withdraws its notification.

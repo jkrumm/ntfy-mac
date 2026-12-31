@@ -30,6 +30,18 @@ struct MenuRowStyle: ButtonStyle {
   }
 }
 
+/// A button on a row of the menu bar panel.
+struct MenuAnswerStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .background(
+        RoundedRectangle(cornerRadius: 6)
+          .fill(.primary.opacity(configuration.isPressed ? 0.2 : 0.08))
+      )
+      .contentShape(Rectangle())
+  }
+}
+
 /// Done on a row of the menu bar panel. While it is not `shown` it draws nothing but keeps its place,
 /// so VoiceOver and Tab still reach it.
 struct MenuDoneStyle: ButtonStyle {

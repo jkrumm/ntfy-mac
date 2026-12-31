@@ -33,6 +33,8 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
   case noTopics
   /// Ten topics: a flood, a burst, an open outage and a question.
   case busy
+  /// A question of this Mac, chosen by key: its buttons carry their numbers.
+  case question
 }
 
 /// The states of the welcome window that are reviewed.
@@ -81,6 +83,8 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   case actionFailed
   /// The busy week: ten topics, a muted flood, a burst, both outages and a question.
   case busy
+  /// A question of this Mac after it was answered.
+  case answered
 }
 
 /// One image of the UI snapshot set: what is drawn and at which size. The app's snapshot build
@@ -202,7 +206,7 @@ public enum SnapshotPlan {
     let defaultOnly: [HistoryScenario] = [
       .digest, .nothingOpen, .senderActions, .long, .noMatch, .empty, .unavailable, .newMessage,
       .sending, .failed,
-      .actionFailed,
+      .actionFailed, .answered,
     ]
     return both.flatMap { scenario in
       [window.defaultSize, window.minimumSize].map { SnapshotSpec(.history(scenario), size: $0) }

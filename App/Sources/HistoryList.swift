@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The top of the content column: what is filtered while a filter is on, then the messages as a log
 /// grouped by day, or what stands in for it. Up and down move the selection, Return opens the link, Escape clears the
-/// selection, Delete asks to remove it.
+/// selection, Delete asks to remove it,
+/// 1 to 3 answer the shown question.
 struct HistoryList: View {
   @Bindable var model: HistoryModel
   @Binding var deleting: HistoryDeletion?
@@ -109,6 +110,12 @@ struct HistoryList: View {
     .onDeleteCommand {
       guard let key = model.shownKey else { return }
       Task { deleting = await model.deletion(of: key) }
+    }
+    .onKeyPress(characters: CharacterSet(charactersIn: "123"), phases: .down) { press in
+      guard press.modifiers.subtracting(.numericPad).isEmpty, let place = Int(press.characters),
+        model.answerShownQuestion(place)
+      else { return .ignored }
+      return .handled
     }
     .onKeyPress(.return) {
       guard model.isDetailCurrent, model.detail?.clickURL != nil else { return .ignored }

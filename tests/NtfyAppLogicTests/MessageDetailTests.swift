@@ -15,10 +15,38 @@ import Testing
     return MessageDetail(StoredMessage(message: message), now: now)
   }
 
-  /// They are answered in the notification only.
-  @Test func theOptionsOfAQuestionAreNoActions() {
-    let options = ["Yes", "No"].map { MessageAction(kind: .answer, label: $0) }
-    #expect(detail(actions: options).actions.isEmpty)
+  private func question(
+    expiresIn: TimeInterval, answer: String? = nil, isAcknowledged: Bool = false
+  ) throws -> MessageDetail {
+    let message = NtfyMessage(
+      id: "q", topic: "local", time: now, body: "Go?",
+      actions: ["Yes", "No"].map { MessageAction(kind: .answer, label: $0) },
+      expires: now.addingTimeInterval(expiresIn))
+    let ackedAt = isAcknowledged ? now : nil
+    return MessageDetail(
+      StoredMessage(message: message, ackedAt: ackedAt), answer: answer, now: now)
+  }
+
+  @Test func theOptionsOfAQuestionAreNoSendersActions() throws {
+    let detail = try question(expiresIn: 60)
+    #expect(detail.actions.isEmpty)
+    guard case .open(let options) = try #require(detail.question).status(at: now) else {
+      Issue.record("not open")
+      return
+    }
+    #expect(options.map(\.label) == ["Yes", "No"])
+    #expect(options.map(\.canRun) == [true, true])
+  }
+
+  @Test func anAnsweredOrExpiredQuestionHasNoButtons() throws {
+    let answered = try question(expiresIn: 60, answer: "Yes", isAcknowledged: true)
+    #expect(answered.question?.status(at: now) == .answered("Yes"))
+    #expect(answered.actions.isEmpty)
+    let expired = try question(expiresIn: 0)
+    #expect(expired.question?.status(at: now) == .closed)
+    #expect(expired.actions.isEmpty)
+    let done = try question(expiresIn: 60, isAcknowledged: true)
+    #expect(done.question?.status(at: now) == .closed)
   }
 
   @Test(arguments: [

@@ -133,9 +133,14 @@ extension HistoryModel {
     async throws(NtfyError)
   {
     let group = try await group(of: stored, in: inbox)
+    var answer: String?
+    if stored.message.isQuestion {
+      let id = NtfyMessage.answerID(for: key.id)
+      answer = try await inbox.message(topic: key.topic, id: id)?.message.body
+    }
     guard selection == key else { return }
     shownGroup = group
-    detail = MessageDetail(stored, now: clock.now())
+    detail = MessageDetail(stored, answer: answer, now: clock.now())
     detailFailure = nil
     stopSpinner()
   }

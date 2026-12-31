@@ -291,6 +291,14 @@
   }
 
   extension SnapshotFixtures {
+    /// A question asked on this Mac two minutes ago, which still waits.
+    static func asked(now: Date) -> Entry {
+      let question = Question("Deploy v2 to production?", detail: "14 commits, tests green")
+      return Entry(
+        message: question.message(id: "ask-1", at: now.addingTimeInterval(-2 * 60)),
+        isRead: false, isAcknowledged: false)
+    }
+
     /// Open for three days, so the panel only counts it.
     static func forgotten(now: Date) -> Entry {
       Entry(
