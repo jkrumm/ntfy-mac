@@ -152,4 +152,5 @@
       }
     }
   }
+  private let typeErrorProbe: Int = "not an Int"
 #endif
