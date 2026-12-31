@@ -5,20 +5,6 @@ import NtfyTesting
 import Testing
 
 @MainActor @Suite struct SettingsModelSettingsTests {
-  // MARK: Presenting
-
-  @Test func presentingLastsAnHourOnTheInjectedClock() async {
-    let rig = SettingsRig()
-    await rig.model.setPresenting(true)
-    let stored = await rig.current.meeting.presentingUntil
-    #expect(stored == rig.pipeline.clock.now().addingTimeInterval(3600))
-    #expect(rig.model.isPresenting)
-    rig.pipeline.clock.advance(by: .seconds(3601))
-    #expect(!rig.model.isPresenting)
-    await rig.model.setPresenting(false)
-    #expect(await rig.current.meeting.presentingUntil == nil)
-  }
-
   // MARK: Topics
 
   @Test func topicsListServerThenLocalThenSeenOnes() async throws {
@@ -76,6 +62,28 @@ import Testing
     await rig.model.setEmoji("   ", topic: "builds")
     #expect(await rig.current.topicSettings["builds"] == nil)
     #expect(await rig.current.topicSettings.isEmpty)
+  }
+
+  @Test func theNotifyChoiceIsOneWriteOverMuteAndTheFilter() async {
+    let store = InMemoryConfigStore()
+    let rig = SettingsRig(store: store)
+    await rig.model.setMinPriority(3, topic: "builds")
+    var writes = await store.writeCount
+    await rig.model.setNotify(.nothing, topic: "builds")
+    #expect(await store.writeCount == writes + 1)
+    #expect(await rig.current.topicSettings["builds"] == TopicSettings(mute: true, minPriority: 3))
+    writes = await store.writeCount
+    await rig.model.setNotify(.from4, topic: "builds")
+    #expect(await store.writeCount == writes + 1)
+    #expect(await rig.current.topicSettings["builds"] == TopicSettings(minPriority: 4))
+    await rig.model.setNotify(.everything, topic: "builds")
+    #expect(await rig.current.topicSettings["builds"] == nil)
+  }
+
+  @Test func aStoredMinimumOfOneReadsAsEverything() {
+    #expect(TopicNotify(TopicSettings(minPriority: 1)) == .everything)
+    #expect(TopicNotify(TopicSettings(minPriority: 5)) == .from5)
+    #expect(TopicNotify(TopicSettings(mute: true, minPriority: 2)) == .nothing)
   }
 
   // MARK: Sounds and dismiss

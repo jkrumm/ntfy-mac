@@ -4,7 +4,13 @@ import NtfyCore
 /// built from this list, and `SettingsModel.exposedSettings` is derived from it, so a setting the
 /// UI shows is always one the catalog (and so the CLI) has.
 public enum SettingsSection: String, Sendable, CaseIterable, Identifiable {
-  case server, topics, sounds, reAlert, quietHours, meetings, summary, actions, general
+  case server, topics, sounds, reAlert, quietHours, meetings, summary, general
+
+  /// The section the window opens at, from the one used last; Server without one, or when the
+  /// stored name is no section (any more).
+  public static func restored(from stored: String?) -> SettingsSection {
+    stored.flatMap(SettingsSection.init(rawValue:)) ?? .server
+  }
 
   public var id: String { rawValue }
 
@@ -17,7 +23,6 @@ public enum SettingsSection: String, Sendable, CaseIterable, Identifiable {
     case .quietHours: "Quiet hours"
     case .meetings: "Meetings"
     case .summary: "Away digest"
-    case .actions: "Actions safety"
     case .general: "General"
     }
   }
@@ -31,17 +36,17 @@ public enum SettingsSection: String, Sendable, CaseIterable, Identifiable {
     case .quietHours: "moon"
     case .meetings: "video"
     case .summary: "text.badge.star"
-    case .actions: "lock.shield"
     case .general: "gearshape"
     }
   }
 
-  /// The settings this section edits. The sound list, the sound preview and the notification
+  /// The settings this section edits. "I am presenting" is in no section: it is one of the menu
+  /// bar panel's pause options. The sound list, the sound preview and the notification
   /// permission are catalog entries too, but the window shows them as the sound picker's
   /// options, a button and a status, not as settings of their own.
   public var settings: [SettingID] {
     switch self {
-    case .server: [.serverURL, .token, .allowInsecure]
+    case .server: [.serverURL, .token, .allowInsecure, .allowPrivateNetworkActions]
     case .topics:
       [
         .topicSubscribe, .topicUnsubscribe, .topicMute, .topicMinPriority, .topicEmoji,
@@ -54,13 +59,12 @@ public enum SettingsSection: String, Sendable, CaseIterable, Identifiable {
         .quietHoursEnabled, .quietHoursStart, .quietHoursEnd, .quietHoursUrgentBypass,
         .quietHoursDigest,
       ]
-    case .meetings: [.meetingMode, .meetingUrgentBypass, .presenting]
+    case .meetings: [.meetingMode, .meetingUrgentBypass]
     case .summary:
       [
         .summaryEnabled, .summaryEndpoint, .summaryKey, .summaryModel, .summaryMinAwayMinutes,
         .summaryMinMessages,
       ]
-    case .actions: [.allowPrivateNetworkActions]
     case .general: [.loginItem, .pause]
     }
   }

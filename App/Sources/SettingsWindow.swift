@@ -8,18 +8,28 @@ struct SettingsWindow: View {
   @Bindable var model: SettingsModel
   /// Where a request for a section (the History sidebar's "Topic Settings…") comes from.
   let windows: WindowRouter?
-  @State private var section: SettingsSection
+  /// The section used last, which the window opens at.
+  @AppStorage("settings.section") private var lastSection: String?
+  /// What was asked for or picked in this window; it wins over the stored one.
+  @State private var chosen: SettingsSection?
 
-  init(model: SettingsModel, windows: WindowRouter? = nil, section: SettingsSection = .server) {
+  init(model: SettingsModel, windows: WindowRouter? = nil, section: SettingsSection? = nil) {
     self.model = model
     self.windows = windows
-    _section = State(initialValue: section)
+    _chosen = State(initialValue: section)
+  }
+
+  private var section: SettingsSection { chosen ?? .restored(from: lastSection) }
+
+  private func select(_ section: SettingsSection) {
+    chosen = section
+    lastSection = section.rawValue
   }
 
   var body: some View {
     // Always shown: with the toggle gone, a collapsed sidebar could not be brought back.
     NavigationSplitView(columnVisibility: .constant(.all)) {
-      List(selection: $section) {
+      List(selection: Binding(get: { section }, set: { select($0) })) {
         ForEach(SettingsSection.allCases) { section in
           Label(section.title, systemImage: section.symbol)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,7 +58,7 @@ struct SettingsWindow: View {
   }
 
   private func applyPendingSection() {
-    if let requested = windows?.takeSettingsSection() { section = requested }
+    if let requested = windows?.takeSettingsSection() { select(requested) }
   }
 
   private var minimum: WindowSize { AppWindow.settings.minimumSize }
@@ -62,7 +72,6 @@ struct SettingsWindow: View {
     case .quietHours: SettingsQuietHoursSection(model: model)
     case .meetings: SettingsMeetingsSection(model: model)
     case .summary: SettingsSummarySection(model: model)
-    case .actions: SettingsActionsSection(model: model)
     case .general: SettingsGeneralSection(model: model)
     }
   }

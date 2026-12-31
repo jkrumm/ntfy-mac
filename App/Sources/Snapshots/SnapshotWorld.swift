@@ -39,8 +39,20 @@
         if scenario == .busy { useBusySet() }
         if scenario == .unavailable { historyFailure = Self.damagedHistory }
         composer = scenario == .sending ? .hang : .fail
+      case .settingsTenTopics:
+        useTenTopics()
       case .settings, .onboarding:
         break
+      }
+    }
+
+    /// Three topics of the server, one seen in the history and six added here.
+    private mutating func useTenTopics() {
+      config = { config, _ in
+        config.extraTopics = ["builds", "deploys", "backups", "garden", "weather", "printer"]
+        config.topicSettings["deploys"] = TopicSettings(mute: true)
+        config.topicSettings["backups"] = TopicSettings(minPriority: 4)
+        config.topicSettings["weather"] = TopicSettings(hideFromAll: true)
       }
     }
 
