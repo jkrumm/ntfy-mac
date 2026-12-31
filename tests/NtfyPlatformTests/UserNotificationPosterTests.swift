@@ -185,6 +185,14 @@ import Testing
     #expect(await poster.deliveredIdentifiers() == ["summary/one"])
   }
 
+  @Test func aNoticeIsSilentAndPassiveAndOpensLikeASummary() {
+    let spec = UserNotificationMapper.noticeSpec(
+      title: "ntfy-mac was off", body: "For 2 hours.", identifier: "summary/x")
+    #expect(spec.sound == nil)
+    #expect(spec.interruption == .passive)
+    #expect(spec.identifier.hasPrefix(UserNotificationMapper.summaryPrefix))
+  }
+
   @Test func restoreRegistersCategoriesOfDeliveredNotifications() async throws {
     let center = FakeNotificationCenter()
     await center.setShown([

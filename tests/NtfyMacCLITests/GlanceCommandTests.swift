@@ -1,5 +1,6 @@
 import Foundation
 import NtfyCore
+import NtfyPlatform
 import Testing
 
 @testable import NtfyMacCLI
@@ -71,6 +72,27 @@ import Testing
     let recent = try await rig.run("glance", "--since", "2h", "--json").json()
     #expect(try groups(recent, "rest").map { $0["title"] as? String } == ["New"])
     #expect(await rig.run("glance", "--since", "soon").exit == .usage)
+  }
+
+  @Test func theAppsLastGapIsShownWhenItEndedInTheWindow() async throws {
+    let rig = CLIRig()
+    let now = rig.clock.now()
+    var record = HealthRecord()
+    record.lastGap = HealthGap(
+      from: now.addingTimeInterval(-5 * hour), to: now.addingTimeInterval(-2 * hour), caughtUp: 1)
+    let url = FileHealthStore.defaultURL(applicationSupport: rig.paths.applicationSupport)
+    try FileHealthStore(url: url).save(record)
+
+    let inside = try await rig.run("glance", "--since", "3h", "--json").json()
+    #expect((inside["gap"] as? [String: String])?.keys.sorted() == ["end", "start"])
+    let after = try await rig.run("glance", "--since", "1h", "--json").json()
+    #expect(after["gap"] is NSNull)
+
+    try Data("{ not json".utf8).write(to: url)
+    let broken = await rig.run("glance", "--json")
+    #expect(broken.exit == .success)
+    #expect(broken.stderr.contains("health record not read"))
+    #expect(try String(contentsOf: url, encoding: .utf8) == "{ not json")
   }
 
   @Test func noDatabaseIsAnEmptyGlance() async throws {

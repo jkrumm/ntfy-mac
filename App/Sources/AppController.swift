@@ -42,16 +42,25 @@ actor AppController: PipelineSource {
     self.requestReload = requestReload
     let retry = ReloadRetry(clock: SystemClock()) { requestReload.yield() }
     self.retry = retry
+    let config = FileConfigStore()
+    let center = LiveNotificationCenter(log: {
+      Log.logger(.delivery).info("\($0, privacy: .private)")
+    })
+    let meeting = MeetingMonitor(
+      source: SystemMeetingSignalSource(), clock: SystemClock(),
+      log: { Log.logger(.meeting).info("\($0, privacy: .private)") })
+    let entitlements = ProcessEntitlements()
+    // Posts what the app says about itself, also while there is no pipeline.
+    let ownPoster = UserNotificationPoster(
+      center: center, images: NoImageFetcher(), entitlements: entitlements,
+      log: { Log.logger(.delivery).info("\($0, privacy: .private)") })
     let services = AppServices(
-      config: FileConfigStore(),
-      center: LiveNotificationCenter(log: { Log.logger(.delivery).info("\($0, privacy: .private)") }
-      ),
-      router: router, clock: SystemClock(), windows: windows,
-      responded: { responded.yield($0) },
-      meeting: MeetingMonitor(
-        source: SystemMeetingSignalSource(), clock: SystemClock(),
-        log: { Log.logger(.meeting).info("\($0, privacy: .private)") }),
-      entitlements: ProcessEntitlements(), health: AppController.healthRecorder())
+      config: config, center: center, router: router, clock: SystemClock(), windows: windows,
+      responded: { responded.yield($0) }, meeting: meeting, entitlements: entitlements,
+      health: AppController.healthRecorder(),
+      gapNotice: GapNotice(
+        poster: ownPoster, config: config, meeting: meeting, clock: SystemClock(),
+        log: { Log.logger(.delivery).info("\($0, privacy: .public)") }))
     self.services = services
     let log = Log.logger(.delivery)
     runner = PipelineRunner(
@@ -59,10 +68,7 @@ actor AppController: PipelineSource {
       log: { log.info("\($0, privacy: .private)") },
       logFailure: { log.error("\($0, privacy: .public)") })
     alarm = ReceiveAlarm(
-      source: runner,
-      poster: UserNotificationPoster(
-        center: services.center, images: NoImageFetcher(), entitlements: services.entitlements,
-        log: { log.info("\($0, privacy: .private)") }),
+      source: runner, poster: ownPoster,
       config: services.config, meeting: services.meeting, clock: services.clock,
       log: { log.error("\($0, privacy: .public)") })
   }
@@ -131,6 +137,7 @@ actor AppController: PipelineSource {
     permissionTask?.cancel()
     permissionTask = nil
     await alarm.stop()
+    await services.gapNotice.stop()
     await retry.stop()
     for source in reloadSources { source.cancel() }
     reloadSources = []

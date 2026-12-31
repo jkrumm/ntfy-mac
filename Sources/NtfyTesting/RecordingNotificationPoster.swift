@@ -27,6 +27,8 @@ public actor RecordingNotificationPoster: NotificationPoster {
 
   /// Every successful digest post, in order.
   public private(set) var digests: [Digest] = []
+  /// Every successful silent notice, in order.
+  public private(set) var notices: [Digest] = []
   /// Every successful post, in order.
   public private(set) var posted: [NotificationContent] = []
   public private(set) var summaries: [MissedSummary] = []
@@ -75,6 +77,11 @@ public actor RecordingNotificationPoster: NotificationPoster {
   public func postDigest(title: String, body: String) throws(NtfyError) {
     try check()
     digests.append(Digest(title: title, body: body))
+  }
+
+  public func postNotice(title: String, body: String) throws(NtfyError) {
+    try check()
+    notices.append(Digest(title: title, body: body))
   }
 
   public func remove(identifiers: [String]) {

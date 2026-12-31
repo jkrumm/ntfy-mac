@@ -1,6 +1,7 @@
 import ArgumentParser
 import Foundation
 import NtfyCore
+import NtfyPlatform
 
 struct GlanceCommand: CLICommand {
   static let configuration = CommandConfiguration(
@@ -35,13 +36,31 @@ struct GlanceCommand: CLICommand {
     let start =
       since.flatMap { TimePoint.parse($0, now: now) }
       ?? now.addingTimeInterval(-Self.defaultSince)
+    let gap = Self.gap(since: start, environment, out)
     let glance =
       if let inbox = try await environment.openHistory() {
-        try await Glance.load(inbox, config: config, since: start, now: now)
+        try await Glance.load(inbox, config: config, since: start, now: now, gap: gap)
       } else {
-        Glance.make([], config: config, since: start, now: now)
+        Glance.make([], config: config, since: start, now: now, gap: gap)
       }
     out.result(GlanceReport(glance), text: GlanceReport.text(glance))
+  }
+
+  /// The app's last gap, when it ended after `start`. A record that cannot be read costs the gap,
+  /// not the glance.
+  private static func gap(
+    since start: Date, _ environment: CLIEnvironment, _ out: Output
+  ) -> DateInterval? {
+    let url = FileHealthStore.defaultURL(applicationSupport: environment.paths.applicationSupport)
+    do throws(NtfyError) {
+      guard let gap = try FileHealthStore(url: url).peek()?.lastGap, gap.to > start,
+        gap.from <= gap.to
+      else { return nil }
+      return DateInterval(start: gap.from, end: gap.to)
+    } catch {
+      out.note("health record not read, so no gap is shown: \(error)")
+      return nil
+    }
   }
 }
 

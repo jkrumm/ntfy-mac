@@ -16,8 +16,26 @@ public struct HealthRecord: Codable, Sendable, Equatable {
   public var lastDigest: Date?
   /// One entry per local day, oldest first.
   public var days: [HealthDay] = []
+  /// The newest stretch of over an hour in which nothing could arrive.
+  public var lastGap: HealthGap?
 
   public init() {}
+}
+
+/// A stretch in which the app received nothing.
+public struct HealthGap: Codable, Sendable, Equatable {
+  public var from: Date
+  // The record's key is `to`, the other end of `from`.
+  public var to: Date  // swiftlint:disable:this identifier_name
+  /// Messages stored by the catch-up of the reconnect that ended it.
+  public var caughtUp: Int
+
+  // swiftlint:disable:next identifier_name
+  public init(from: Date, to: Date, caughtUp: Int) {
+    self.from = from
+    self.to = to
+    self.caughtUp = caughtUp
+  }
 }
 
 /// One life of the app process.
@@ -100,6 +118,10 @@ public protocol ProcessUsageReading: Sendable {
 public actor HealthRecorder {
   /// A message stored later than this after the server's time counts as late.
   public static let lateAfter: TimeInterval = 10
+  /// A stretch longer than this is a gap.
+  public static let gapAfter: TimeInterval = 60 * 60
+  /// The same for a run that left no end: its `lastAlive` can be an hour old.
+  public static let gapAfterCrash: TimeInterval = 2 * 60 * 60
 
   private let store: any HealthStoring
   private let usageReader: any ProcessUsageReading
@@ -116,6 +138,14 @@ public actor HealthRecorder {
   private var connectedSince: Date?
   private var leftSleep: Date?
   private var countedCPU: Double = 0
+  /// When the last earlier run that connected stopped and how long after that a gap starts; nil
+  /// once this run has connected, or when there is none.
+  private var earlierRun: (stopped: Date, gapAfter: TimeInterval)?
+  /// When the stream left `connected`, and how long of the time since it was asleep.
+  private var leftConnected: Date?
+  private var pausedSince: Date?
+  private var pausedSeconds: TimeInterval = 0
+  private var caughtUp = 0
 
   public init(
     store: any HealthStoring, usage: any ProcessUsageReading, clock: any Clock,
@@ -138,6 +168,12 @@ public actor HealthRecorder {
       isWritable = false
       log("health record left as it is: \(error)")
     }
+    // A run that never connected received nothing, so it is part of the stretch.
+    if let last = record.runs.last(where: { $0.connectedAfterMs != nil }) {
+      earlierRun = (
+        last.end ?? last.lastAlive, last.end == nil ? Self.gapAfterCrash : Self.gapAfter
+      )
+    }
     for index in record.runs.indices where record.runs[index].how == nil {
       record.runs[index].how = .unknown
     }
@@ -159,12 +195,17 @@ public actor HealthRecorder {
 
   /// Takes a status of the stream. Leaving `connected` is a drop, except when the app stopped the
   /// stream itself.
-  public func connection(_ new: ConnectionStatus) {
-    guard let runStart, new != status else { return }
+  /// - Returns: the gap that a new connection ended, when there was one.
+  @discardableResult
+  public func connection(_ new: ConnectionStatus) -> HealthGap? {
+    guard let runStart, new != status else { return nil }
     let now = clock.now()
     countConnected(until: now)
     if status == .connected {
       connectedSince = nil
+      leftConnected = now
+      pausedSeconds = 0
+      caughtUp = 0
       switch new {
       case .paused: today(now) { $0.drops.sleep += 1 }
       case .offline: today(now) { $0.drops.network += 1 }
@@ -172,9 +213,15 @@ public actor HealthRecorder {
       default: today(now) { $0.drops.server += 1 }
       }
     }
-    if status == .paused { leftSleep = now }
+    if status == .paused {
+      leftSleep = now
+      pausedSeconds += now.timeIntervalSince(pausedSince ?? now)
+    }
+    if new == .paused { pausedSince = now }
     status = new
+    var gap: HealthGap?
     if new == .connected {
+      gap = closeGap(at: now)
       connectedSince = now
       let last = record.runs.count - 1
       if record.runs[last].connectedAfterMs == nil {
@@ -182,12 +229,37 @@ public actor HealthRecorder {
       }
     }
     write(at: now)
+    return gap
+  }
+
+  /// The stretch that ends with this connection, when it is long enough to be a gap. The first
+  /// connection of a run is measured from the earlier run's end; a later one from the moment the
+  /// stream dropped, and only the time awake counts.
+  private func closeGap(at now: Date) -> HealthGap? {
+    var from: Date?
+    if let earlierRun {
+      if now.timeIntervalSince(earlierRun.stopped) > earlierRun.gapAfter {
+        from = earlierRun.stopped
+      }
+    } else if let leftConnected,
+      now.timeIntervalSince(leftConnected) - pausedSeconds > Self.gapAfter
+    {
+      from = leftConnected
+    }
+    earlierRun = nil
+    leftConnected = nil
+    guard let from else { return nil }
+    let gap = HealthGap(from: from, to: now, caughtUp: caughtUp)
+    record.lastGap = gap
+    return gap
   }
 
   /// Messages stored for the first time. Only one stamped while this run was up and the Mac awake
   /// says anything about delay.
   public func received(_ messages: [NtfyMessage]) {
     guard let runStart, !messages.isEmpty else { return }
+    // The catch-up is stored before the stream says it is connected.
+    if status != .connected { caughtUp += messages.count }
     let now = clock.now()
     let awakeSince = max(runStart, leftSleep ?? runStart)
     let asleep = status == .paused

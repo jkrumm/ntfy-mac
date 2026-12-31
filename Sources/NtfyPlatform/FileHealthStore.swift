@@ -21,6 +21,26 @@ public struct FileHealthStore: HealthStoring {
   /// newer version wrote is an error, so it is never overwritten.
   public func load() throws(NtfyError) -> HealthRecord? {
     guard let data = try AtomicFile.read(url) else { return nil }
+    if let record = try decode(data) { return record }
+    let broken = url.appendingPathExtension("broken")
+    guard rename(url.path, broken.path) == 0 else {
+      throw .storage("cannot set aside \(url.lastPathComponent): errno \(errno)")
+    }
+    return nil
+  }
+
+  /// `load` for a reader that does not own the file: it never renames, and a file that does not
+  /// decode is an error.
+  public func peek() throws(NtfyError) -> HealthRecord? {
+    guard let data = try AtomicFile.read(url) else { return nil }
+    guard let record = try decode(data) else {
+      throw .storage("\(url.lastPathComponent) does not decode")
+    }
+    return record
+  }
+
+  /// Nil for a file that does not decode.
+  private func decode(_ data: Data) throws(NtfyError) -> HealthRecord? {
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
     if let header = try? decoder.decode(Header.self, from: data),
@@ -28,12 +48,7 @@ public struct FileHealthStore: HealthStoring {
     {
       throw .storage("\(url.lastPathComponent) was written by a newer version")
     }
-    if let record = try? decoder.decode(HealthRecord.self, from: data) { return record }
-    let broken = url.appendingPathExtension("broken")
-    guard rename(url.path, broken.path) == 0 else {
-      throw .storage("cannot set aside \(url.lastPathComponent): errno \(errno)")
-    }
-    return nil
+    return try? decoder.decode(HealthRecord.self, from: data)
   }
 
   public func save(_ record: HealthRecord) throws(NtfyError) {
