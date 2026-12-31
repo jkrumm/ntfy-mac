@@ -1,6 +1,22 @@
 import Foundation
 import NtfyCore
 
+/// One sender's action of one message.
+public struct ActionID: Sendable, Hashable {
+  public let message: MessageKey
+  public let index: Int
+
+  public init(message: MessageKey, index: Int) {
+    self.message = message
+    self.index = index
+  }
+}
+
+public enum SenderActionState: Sendable, Hashable {
+  case running
+  case done
+}
+
 /// What the window can do to messages. Each action refreshes afterwards, so the model is right
 /// without waiting for the history signal. A `key` of nil means the selected message; an action
 /// on nothing does nothing.
@@ -8,6 +24,35 @@ extension HistoryModel {
   /// The Acknowledge button belongs on this message: its priority needs one and it has none yet.
   public func canAcknowledge(_ detail: MessageDetail) -> Bool {
     acknowledgePolicy.isPending(priority: detail.priority, isAcknowledged: detail.isAcknowledged)
+  }
+
+  /// Runs the sender's action at `index` of the message `key`, which the view takes from the
+  /// message on screen and never from the selection. A second call while it runs does nothing.
+  public func perform(actionAt index: Int, of key: MessageKey) async {
+    let id = ActionID(message: key, index: index)
+    guard actionStates[id] != .running else { return }
+    let shown = detail.flatMap { $0.key == key ? $0.actions : nil }
+    let label = shown?.first { $0.index == index }?.label ?? "Action"
+    let what = "\u{201C}\(label)\u{201D} failed"
+    guard let responses = handles?.responses else {
+      return noteFailure(what, ActionFailure.noHistory)
+    }
+    actionStates[id] = .running
+    let outcome = await responses.run(
+      actionAt: index, of: MessageRef(topic: key.topic, id: key.id))
+    actionStates[id] = outcome == .completed ? .done : nil
+    switch outcome {
+    case .completed:
+      actionFailure = nil
+    case .failed(let error):
+      noteFailure(what, error)
+    case .denied(let why):
+      log("\(what): \(why)")
+      actionFailure = "\(what): \(why)"
+    case .declined, .ignored:
+      break
+    }
+    await refresh()
   }
 
   /// Acknowledges the message (which also reads it) and withdraws its notification.

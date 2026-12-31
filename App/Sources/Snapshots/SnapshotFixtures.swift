@@ -158,6 +158,17 @@
     private static let day = 24 * hour
 
     /// The urgent one, unacknowledged, with actions and an image, and older acknowledged ones.
+    /// Four actions, more than a banner shows.
+    private static var backupActions: [MessageAction] {
+      func url(_ path: String) -> URL? { URL(string: "https://nas.example.com/\(path)") }
+      return [
+        MessageAction(kind: .view, label: "Open log", url: url("log")),
+        MessageAction(kind: .http, label: "Unlock repository", url: url("api/unlock")),
+        MessageAction(kind: .http, label: "Run backup again", url: url("api/backup")),
+        MessageAction(kind: .broadcast, label: "Wake phone"),
+      ]
+    }
+
     private static func alerts(now: Date) -> [Entry] {
       func at(_ minutes: Double) -> Date { ago(minutes, from: now) }
       return [
@@ -182,7 +193,7 @@
           message: NtfyMessage(
             id: "al-2", topic: "alerts", time: at(25), title: "Backup job failed",
             body: "restic exited with code 1: repository is locked by another process.",
-            priority: .high, tags: ["x"]),
+            priority: .high, tags: ["x"], actions: backupActions),
           isRead: false, isAcknowledged: false),
         Entry(
           message: NtfyMessage(

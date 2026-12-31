@@ -69,12 +69,16 @@ public struct PipelineHandles: Sendable {
   public let attachments: any AttachmentFetching
   /// The away digest; nil where there is none (tests, snapshots).
   public let digest: AwayDigestRunner?
+  /// Runs a sender's action from the History window, the same way a banner button does; nil where
+  /// nothing can run one.
+  public let responses: ResponseHandler?
 
   public init(
     store: any HistoryStore & HistoryInbox & HistoryObserving, delivery: DeliveryService,
     supervisor: StreamSupervisor?, attachments: any AttachmentFetching,
-    digest: AwayDigestRunner? = nil
+    digest: AwayDigestRunner? = nil, responses: ResponseHandler? = nil
   ) {
+    self.responses = responses
     self.digest = digest
     messages = LocalMessaging(history: store, delivery: delivery)
     inbox = store

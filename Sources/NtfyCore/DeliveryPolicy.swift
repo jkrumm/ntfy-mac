@@ -57,29 +57,31 @@ public enum DeliveryPolicy {
         NotificationButton(id: "acknowledge", title: "Acknowledge", action: .acknowledge))
     }
     var usedIDs: Set<String> = Set(result.map(\.id))
-    for action in message.actions where result.count < maxButtons {
-      guard let button = button(for: action, config: config, usedIDs: &usedIDs) else { continue }
+    for (index, action) in message.actions.enumerated() where result.count < maxButtons {
+      guard let button = button(for: action, at: index, config: config, usedIDs: &usedIDs)
+      else { continue }
       result.append(button)
     }
     return result
   }
 
   private static func button(
-    for action: MessageAction, config: Config, usedIDs: inout Set<String>
+    for action: MessageAction, at index: Int, config: Config, usedIDs: inout Set<String>
   ) -> NotificationButton? {
     guard action.kind == .view || action.kind == .http, let url = action.url else { return nil }
     let decision = ActionPolicy.evaluate(action, config: config)
     if case .deny = decision { return nil }
     let id = uniqueID(for: action, usedIDs: &usedIDs)
     guard action.kind == .http else {
-      return NotificationButton(id: id, title: action.label, action: .openURL(url))
+      return NotificationButton(
+        id: id, title: action.label, action: .openURL(url), actionIndex: index)
     }
     var confirmation: String?
     if case .confirm(let reason) = decision { confirmation = reason }
-    let call = HTTPCall(
-      url: url, method: action.method ?? "POST", headers: action.headers, body: action.body)
+    guard let call = HTTPCall(action) else { return nil }
     return NotificationButton(
-      id: id, title: action.label, action: .http(call, confirmation: confirmation))
+      id: id, title: action.label, action: .http(call, confirmation: confirmation),
+      actionIndex: index)
   }
 
   /// `kind-label` with whitespace folded to `-`, then `-1`, `-2`... on collisions (the 1.x scheme).

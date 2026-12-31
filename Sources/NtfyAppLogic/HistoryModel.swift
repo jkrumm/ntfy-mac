@@ -34,6 +34,8 @@ public final class HistoryModel {
   public internal(set) var topicFailure: String?
   /// What the last action could not save, until one works or the view dismisses it.
   public internal(set) var actionFailure: String?
+  /// The sender's actions that run or have run, by message and place.
+  public internal(set) var actionStates: [ActionID: SenderActionState] = [:]
   /// The messages matching the filters, as far as loaded (`loadMore()` extends it).
   public private(set) var rows: [MessageRow] = []
   /// `rows` grouped by calendar day, newest first.

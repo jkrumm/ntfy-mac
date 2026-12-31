@@ -30,6 +30,15 @@ public struct HTTPCall: Sendable, Hashable {
   }
 }
 
+extension HTTPCall {
+  /// The request of an `http` action; nil for another kind or one without a target.
+  init?(_ action: MessageAction) {
+    guard action.kind == .http, let url = action.url else { return nil }
+    self.init(
+      url: url, method: action.method ?? "POST", headers: action.headers, body: action.body)
+  }
+}
+
 /// What a notification button does.
 public enum ButtonAction: Sendable, Hashable {
   /// Marks the message acknowledged.
@@ -44,8 +53,11 @@ public struct NotificationButton: Sendable, Hashable {
   public let id: String
   public let title: String
   public let action: ButtonAction
+  /// The place of the sender's action in the message; nil for Acknowledge.
+  public let actionIndex: Int?
 
-  public init(id: String, title: String, action: ButtonAction) {
+  public init(id: String, title: String, action: ButtonAction, actionIndex: Int? = nil) {
+    self.actionIndex = actionIndex
     self.id = id
     self.title = title
     self.action = action
