@@ -48,7 +48,8 @@ struct StatusCommand: CLICommand {
       pausedUntil: pausedUntil, permission: info?.permission,
       meeting: MeetingStatus(
         mode: config.meeting.mode, app: info?.meeting, settings: config.meeting, now: now),
-      history: history)
+      history: history,
+      health: HealthStatus(HealthReadout(file: environment.paths.healthFile), now: now))
     report.configUnreadable = unreadable
     out.result(report, text: report.text())
     guard requireRunning, info == nil else { return }

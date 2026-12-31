@@ -55,6 +55,10 @@ struct CLIPaths: Sendable, Hashable {
   var teamPinFile: URL {
     FileTeamPinStore.defaultURL(applicationSupport: applicationSupport)
   }
+  /// The app's record of its runs, delay and cost.
+  var healthFile: URL {
+    FileHealthStore.defaultURL(applicationSupport: applicationSupport)
+  }
   var socket: URL { SocketPath.default(applicationSupport: applicationSupport) }
   var databaseURL: URL { StoreLocation.databaseURL(applicationSupport: applicationSupport) }
 

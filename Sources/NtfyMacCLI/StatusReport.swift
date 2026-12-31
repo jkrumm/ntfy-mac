@@ -128,12 +128,13 @@ struct StatusReport: Encodable {
   var permission: PermissionSummary?
   var meeting: MeetingStatus
   var history: HistoryStats
+  var health: HealthStatus
   /// For the text only: no server because the config file cannot be read.
   var configUnreadable = false
 
   private enum CodingKeys: String, CodingKey {
     case running, version, appVersion, connection, configured, server, topics, paused
-    case pausedUntil, permission, meeting, history
+    case pausedUntil, permission, meeting, history, health
   }
 
   func encode(to encoder: any Encoder) throws {
@@ -150,6 +151,7 @@ struct StatusReport: Encodable {
     try container.encode(permission, forKey: .permission)
     try container.encode(meeting, forKey: .meeting)
     try container.encode(history, forKey: .history)
+    try container.encode(health, forKey: .health)
   }
 
   func text() -> String {

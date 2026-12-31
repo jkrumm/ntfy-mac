@@ -17,6 +17,7 @@ struct DoctorChecks {
     let app = await appChecks()
     checks += app
     checks.append(await historyCheck())
+    checks += healthChecks(appIsDown: app.first?.status == .fail)
     checks.append(await legacyCheck())
     checks.append(duplicateCheck())
     checks.append(updateCheck())
