@@ -142,6 +142,8 @@ public actor StreamSupervisor {
 
 extension StreamSupervisor {
   func apply(_ input: ReconnectMachine.Input) {
+    // Nothing is followed any more; `status` reports this list.
+    if input == .failed(.noTopics) { currentTopics = [] }
     let before = machine.status
     let command = machine.handle(input, at: ports.clock.now())
     broadcaster.publish(machine.status)
