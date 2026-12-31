@@ -19,6 +19,26 @@ extension SettingsModel {
     await write { $0.summary.enabled = enabled }
   }
 
+  public func setSummaryEngine(_ engine: SummaryEngine) async {
+    await write { $0.summary.engine = engine }
+  }
+
+  /// What the chosen engine means here and now: who writes the line, and where the messages go.
+  public var summaryEngineNote: String {
+    let sent = "The titles and texts of routine messages are sent to your endpoint."
+    let free = "Free. Nothing leaves this Mac."
+    let off = "Apple Intelligence is off on this Mac. You get the facts."
+    let hasEndpoint = config.summary.endpoint != nil && hasSummaryKey
+    return switch config.summary.engine {
+    case .auto where hasEndpoint: sent
+    case .auto where isDeviceModelAvailable: "Written on this Mac. \(free)"
+    case .auto: off
+    case .device: isDeviceModelAvailable ? free : off
+    case .endpoint: hasEndpoint ? sent : "The endpoint or its key is missing. You get the facts."
+    case .counts: "You get the facts."
+    }
+  }
+
   /// Saves the typed endpoint; an empty one clears it. Refused: something that is not an http(s)
   /// URL, and plain http without `allowInsecure`, as the CLI does. `false` when refused.
   @discardableResult
@@ -104,11 +124,8 @@ extension SettingsModel {
       summaryTest = .failed("Store the key first.")
       return
     }
-    let sample = DigestEntry(
-      topic: "test", priority: 3, time: app.clock.now(), title: "Test",
-      body: "ntfy-mac checks that the summary endpoint answers.")
     do throws(NtfyError) {
-      let reply = try await summarizer.summarize([sample])
+      let reply = try await summarizer.line(SummaryPrompt.sample(now: app.clock.now()))
       summaryTest = .succeeded(String(reply.prefix(120)))
     } catch {
       summaryTest = .failed(Self.explanation(of: error))

@@ -88,6 +88,7 @@ struct SettingsRig {
   init(
     store: (any ConfigStore)? = nil, token: String? = nil, serverTopics: [String] = [],
     testResult: ServerTestResult = .ok(topics: []), permission: NotificationPermission = .allowed,
+    deviceModel: Bool = false,
     loginItem: InMemoryLoginItem = InMemoryLoginItem()
   ) {
     pipeline = PipelineFixture()
@@ -110,7 +111,8 @@ struct SettingsRig {
     model = SettingsModel(
       SettingsModel.Dependencies(
         config: store, secrets: secrets, summaryKeys: summaryKeys,
-        summarizerMake: { [summarizer] _, _, _, _ in summarizer }, tester: tester,
+        summarizerMake: { [summarizer] _, _, _, _ in summarizer },
+        deviceModelAvailable: { deviceModel }, tester: tester,
         topicSource: topics, source: source,
         loginItem: loginItem, sounds: StubSoundList(), preview: preview,
         configChanges: { signal.stream() }),

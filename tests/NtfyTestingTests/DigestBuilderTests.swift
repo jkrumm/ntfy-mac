@@ -83,7 +83,7 @@ private let now = Date(timeIntervalSince1970: 1_700_000_000)
   }
 }
 
-/// A summarizer is built only for the endpoint test, and only with a key.
+/// The summarizer of an endpoint is built only with a key.
 @Suite struct SummarizerProviderTests {
   private final class Made: Sendable {
     let calls = Mutex<[[String]]>([])
@@ -95,7 +95,8 @@ private let now = Date(timeIntervalSince1970: 1_700_000_000)
       make: { endpoint, key, model, insecure in
         made.calls.withLock { $0.append([endpoint, key, model, String(insecure)]) }
         return ScriptedSummarizer()
-      })
+      },
+      device: { nil })
   }
 
   @Test func withoutAKeyNothingIsBuilt() async {

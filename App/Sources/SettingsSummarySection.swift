@@ -22,10 +22,26 @@ struct SettingsSummarySection: View {
             + "Otherwise the menu bar panel says how many messages came."
         )
       }
+      Section {
+        Picker(
+          settingLabel(.summaryEngine),
+          selection: Binding(
+            get: { model.config.summary.engine },
+            set: { value in Task { await model.setSummaryEngine(value) } })
+        ) {
+          Text("Automatic").tag(SummaryEngine.auto)
+          Text("This Mac").tag(SummaryEngine.device)
+          Text("Endpoint").tag(SummaryEngine.endpoint)
+          Text("None").tag(SummaryEngine.counts)
+        }
+        .help(settingCommandHint(.summaryEngine))
+      } footer: {
+        Text(
+          "One line about the routine messages, marked ✦, when three or more kinds came. "
+            + model.summaryEngineNote
+        )
+      }
       Section("Endpoint") {
-        Text("The digest does not ask this endpoint. Test checks that it answers.")
-          .font(.callout)
-          .foregroundStyle(.secondary)
         TextField(
           settingLabel(.summaryEndpoint), text: $model.summaryEndpointText,
           prompt: Text("https://api.anthropic.com")

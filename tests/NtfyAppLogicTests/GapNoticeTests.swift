@@ -168,7 +168,10 @@ private struct Rig {
       config: InMemoryConfigStore(
         Config(summary: SummarySettings(enabled: true))),
       inbox: history, poster: rig.poster, record: FakeDigestRecord(), status: nil,
-      clock: rig.clock, gap: rig.notice,
+      clock: rig.clock,
+      summarizers: SummarizerProvider(
+        keys: InMemorySecretStore(), make: { _, _, _, _ in nil }, device: { nil }),
+      gap: rig.notice,
       calendar: rig.utc)
     await rig.earlierRun()
     rig.pass(minutes: 120)

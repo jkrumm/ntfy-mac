@@ -24,11 +24,13 @@ struct DigestRig {
   let runner: AwayDigestRunner
   let meeting = ManualMeetingState()
   let record = FakeDigestRecord()
+  let summaryKeys = InMemorySecretStore(token: "door")
 
   init(
     summary: SummarySettings = SummarySettings(
       enabled: true, endpoint: "https://gw.example.com/anthropic"),
-    status: AwayDigestRunner.StatusSource? = nil
+    status: AwayDigestRunner.StatusSource? = nil,
+    model: any MessageSummarizing = ScriptedSummarizer(.success("The build is slow."))
   ) {
     history = InMemoryHistoryStore(clock: clock)
     config = InMemoryConfigStore(Config(summary: summary))
@@ -36,7 +38,10 @@ struct DigestRig {
     utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
     runner = AwayDigestRunner(
       events: events, config: config, inbox: history,
-      poster: poster, record: record, status: status, clock: clock, meeting: meeting,
+      poster: poster, record: record, status: status, clock: clock,
+      summarizers: SummarizerProvider(
+        keys: summaryKeys, make: { _, _, _, _ in model }, device: { nil }),
+      meeting: meeting,
       calendar: utc)
   }
 
@@ -89,7 +94,7 @@ struct DigestRig {
 }
 
 @Suite struct AwayDigestRunnerTests {
-  /// The runner has no way to ask a model: a set endpoint changes nothing.
+  /// One message has no rest to write a line about: a set endpoint changes nothing.
   @Test(arguments: [nil, "https://gw.example.com/anthropic"])
   func returningAfterALongAbsencePostsTheFacts(endpoint: String?) async {
     let rig = DigestRig(summary: SummarySettings(enabled: true, endpoint: endpoint))
@@ -156,7 +161,9 @@ struct DigestRig {
       await health.start(app: "1.0.0")
       let runner = AwayDigestRunner(
         events: rig.events, config: rig.config, inbox: rig.history, poster: rig.poster,
-        record: health, status: nil, clock: rig.clock)
+        record: health, status: nil, clock: rig.clock,
+        summarizers: SummarizerProvider(
+          keys: InMemorySecretStore(), make: { _, _, _, _ in nil }, device: { nil }))
       return (runner, health)
     }
     let (first, health) = await runner()

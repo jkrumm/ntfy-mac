@@ -30,10 +30,37 @@ import Testing
         "since", "count", "source", "summary", "failure", "open", "recovered", "rest",
       ]))
     #expect(document["count"] as? Int == 3)
-    #expect(document["source"] as? String == "deterministic")
+    #expect(document["source"] as? String == "model")
+    #expect((document["summary"] as? String)?.hasSuffix("\n✦ summary") == true)
     #expect(document["failure"] is NSNull)
     #expect((document["rest"] as? [Any])?.count == 3)
+    #expect(await rig.summarizer.calls.count == 1)
+  }
+
+  @Test func theEngineDecidesWhoWritesTheLine() async throws {
+    let rig = CLIRig()
+    await configured(rig)
+    for id in ["a", "b", "c"] { await shown(rig, id: id) }
+    #expect(await rig.run("config", "set", "summary.engine", "device").exit == .success)
+    #expect(await rig.run("summary").stdout.hasSuffix("\n✦ written here\n"))
+    #expect(await rig.run("config", "set", "summary.engine", "counts").exit == .success)
+    let document = try await rig.run("summary", "--json").json()
+    #expect(document["source"] as? String == "deterministic")
     #expect(await rig.summarizer.calls.isEmpty)
+    #expect(await rig.deviceSummarizer.calls.count == 1)
+  }
+
+  @Test func aFailingModelLeavesTheFactsAndItsReason() async throws {
+    let rig = CLIRig()
+    await configured(rig)
+    for id in ["a", "b", "c"] { await shown(rig, id: id) }
+    await rig.summarizer.setOutcome(.failure(.unauthorized))
+    let result = await rig.run("summary", "--json")
+    #expect(result.exit == .success)
+    let document = try result.json()
+    #expect(document["source"] as? String == "deterministic")
+    #expect(document["failure"] is String)
+    #expect((document["summary"] as? String)?.contains("✦") == false)
   }
 
   @Test func theTextShowsTheTitleAndTheFacts() async {
@@ -141,7 +168,8 @@ import Testing
   }
 
   @Test(arguments: [
-    ("summary.enabled", "maybe"), ("summary.endpoint", "gateway"), ("summary.model", " "),
+    ("summary.enabled", "maybe"), ("summary.engine", "cloud"), ("summary.endpoint", "gateway"),
+    ("summary.model", " "),
     ("summary.minAwayMinutes", "-1"),
   ]) func badValuesAreUsageErrors(key: String, value: String) async {
     let rig = CLIRig()

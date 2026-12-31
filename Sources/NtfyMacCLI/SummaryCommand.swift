@@ -6,10 +6,11 @@ import NtfyCore
 struct SummaryReport: Encodable, Sendable {
   let since: Date
   let count: Int
-  /// `deterministic`, or `none` when there was nothing to summarize.
+  /// `deterministic`, `model` when the text ends with a model's line, or `none` when there was
+  /// nothing to summarize.
   let source: String
   let summary: String
-  /// Why a model's text is missing. No model is asked, so it is always null.
+  /// Why the line of a model that was asked is missing.
   let failure: String?
   let open: [GlanceReport.Group]
   let recovered: [GlanceReport.Group]
@@ -18,9 +19,12 @@ struct SummaryReport: Encodable, Sendable {
   init(since: Date, digest: AwayDigest) {
     self.since = since
     count = digest.count
-    source = "deterministic"
     summary = digest.text
-    failure = nil
+    switch digest.extraLine {
+    case .notAsked: (source, failure) = ("deterministic", nil)
+    case .written: (source, failure) = ("model", nil)
+    case .missing(let reason): (source, failure) = ("deterministic", reason)
+    }
     open = digest.glance.open.map(GlanceReport.Group.init)
     recovered = digest.glance.recovered.map(GlanceReport.Group.init)
     rest = digest.glance.rest.map(GlanceReport.Group.init)
@@ -72,9 +76,11 @@ struct SummaryCommand: CLICommand {
     discussion: """
       Reads the history read-only and prints what the away digest says about the time since
       --since (default 1h): what is open, what recovered and how much else came. The count is the
-      messages that were shown as notifications. No model is asked and nothing is posted. --test
-      sends one tiny request to the summary endpoint (see config summary-key) and prints the
-      model's answer; NTFY_SUMMARY_KEY replaces the stored key for this run.
+      messages that were shown as notifications. With three or more kinds of routine message,
+      summary.engine decides who writes one more line about them, marked ✦: the summary endpoint,
+      the model of this Mac or nobody. Nothing is posted. --test sends one tiny request to the
+      summary endpoint (see config summary-key) and prints the model's answer; NTFY_SUMMARY_KEY
+      replaces the stored key for this run.
 
         ntfy-mac summary --since 1h
         ntfy-mac summary --test
@@ -104,7 +110,12 @@ struct SummaryCommand: CLICommand {
     guard let inbox = try await environment.openHistory() else { return report(nothing, out) }
     let digest = try await DigestBuilder(inbox: inbox).digest(
       since: start, config: config, now: now, calendar: .autoupdatingCurrent)
-    report(digest.count > 0 ? SummaryReport(since: start, digest: digest) : nothing, out)
+    guard digest.count > 0 else { return report(nothing, out) }
+    let full = await digest.addingLine(clock: environment.clock) {
+      await environment.summarizers.summarizer(for: config)
+    }
+    if case .missing(let reason) = full.extraLine { out.note("No extra line: \(reason).") }
+    report(SummaryReport(since: start, digest: full), out)
   }
 
   private func report(_ report: SummaryReport, _ out: Output) {
@@ -127,10 +138,7 @@ struct SummaryCommand: CLICommand {
         "summary-not-configured",
         "No usable key or endpoint. Store the key: ntfy-mac config summary-key set")
     }
-    let sample = DigestEntry(
-      topic: "test", priority: 3, time: environment.clock.now(), title: "Test",
-      body: "ntfy-mac checks that the summary endpoint answers.")
-    let reply = try await summarizer.summarize([sample])
+    let reply = try await summarizer.line(SummaryPrompt.sample(now: environment.clock.now()))
     let report = SummaryTestReport(ok: true, model: config.summary.model, reply: reply)
     out.result(report, text: "OK (\(report.model)): \(reply)")
   }
@@ -222,6 +230,6 @@ struct EnvironmentSecretStore: SecretStore {
 
 extension CLIEnvironment {
   var summarizers: SummarizerProvider {
-    SummarizerProvider(keys: summaryKeys, make: summarizerMake)
+    SummarizerProvider(keys: summaryKeys, make: summarizerMake, device: deviceSummarizer)
   }
 }

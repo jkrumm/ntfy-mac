@@ -44,7 +44,7 @@ private struct APIError: Decodable {
 /// `allowInsecure`; redirects are never followed.
 public struct AnthropicSummarizer: MessageSummarizing {
   public static let apiVersion = "2023-06-01"
-  /// Room for a short summary with a model that thinks first: a smaller limit can leave no text.
+  /// Room for one line with a model that thinks first: a smaller limit can leave no text.
   public static let maxTokens = 1024
   public static let timeout: TimeInterval = 20
 
@@ -78,7 +78,7 @@ public struct AnthropicSummarizer: MessageSummarizing {
       endpoint: url, apiKey: key, model: model, allowInsecure: allowInsecure)
   }
 
-  public func summarize(_ entries: [DigestEntry]) async throws(NtfyError) -> String {
+  public func line(_ rest: [MessageGroup]) async throws(NtfyError) -> String {
     let url = try ServerEndpoint.url(
       base: endpoint, path: "v1/messages", token: apiKey, allowInsecure: allowInsecure)
     var request = URLRequest(url: url)
@@ -87,7 +87,7 @@ public struct AnthropicSummarizer: MessageSummarizing {
     request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
     request.setValue(Self.apiVersion, forHTTPHeaderField: "anthropic-version")
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try Self.body(model: model, entries: entries)
+    request.httpBody = try Self.body(model: model, rest: rest)
     let data: Data
     do {
       let (body, response) = try await session.data(for: request, delegate: RedirectRefuser())
@@ -105,18 +105,18 @@ public struct AnthropicSummarizer: MessageSummarizing {
     return text
   }
 
-  /// Haiku 5.x thinks when `thinking` is absent, which only costs time and tokens for a three-line
-  /// summary, and accepts `disabled`; other models are left at their own default (Sonnet 5.x
+  /// Haiku 5.x thinks when `thinking` is absent, which only costs time and tokens for one line,
+  /// and accepts `disabled`; other models are left at their own default (Sonnet 5.x
   /// rejects `disabled`).
   static func switchesThinkingOff(_ model: String) -> Bool {
     let name = model.lowercased()
     return name == "haiku" || name.contains("haiku-5")
   }
 
-  private static func body(model: String, entries: [DigestEntry]) throws(NtfyError) -> Data {
+  private static func body(model: String, rest: [MessageGroup]) throws(NtfyError) -> Data {
     let body = MessagesRequest(
       model: model, maxTokens: maxTokens, system: SummaryPrompt.system,
-      messages: [.init(role: "user", content: SummaryPrompt.content(for: entries))],
+      messages: [.init(role: "user", content: SummaryPrompt.content(for: rest))],
       thinking: switchesThinkingOff(model) ? .init(type: "disabled") : nil)
     do {
       return try JSONEncoder().encode(body)

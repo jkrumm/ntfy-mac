@@ -61,7 +61,10 @@ public enum SettingsSection: String, Sendable, CaseIterable, Identifiable {
       ]
     case .meetings: [.meetingMode, .meetingUrgentBypass]
     case .summary:
-      [.summaryEnabled, .summaryEndpoint, .summaryKey, .summaryModel, .summaryMinAwayMinutes]
+      [
+        .summaryEnabled, .summaryEngine, .summaryEndpoint, .summaryKey, .summaryModel,
+        .summaryMinAwayMinutes,
+      ]
     case .general: [.loginItem, .pause]
     }
   }

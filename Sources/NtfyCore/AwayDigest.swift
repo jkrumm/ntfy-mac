@@ -1,9 +1,22 @@
 import Foundation
 
 /// The digest of what was missed since a moment: what is open, what recovered and how much else
-/// came. Every line is a fact from the history; no model is asked.
+/// came. These lines are facts from the history. `addingLine` can end them with one marked line a
+/// model wrote about the rest; it never changes a fact.
 public struct AwayDigest: Sendable, Hashable {
+  /// The model's line, or why there is none.
+  public enum ExtraLine: Sendable, Hashable {
+    /// Too few groups, or no model to ask.
+    case notAsked
+    case written(String)
+    case missing(reason: String)
+  }
+
   public static let title = "While you were away"
+  /// With fewer groups in the rest, the facts name them all.
+  public static let minGroupsForLine = 3
+  /// How long the digest waits for the model.
+  public static let lineLimit: Duration = .seconds(20)
 
   private static let maxListed = 3
   private static let maxRest = 4
@@ -11,12 +24,18 @@ public struct AwayDigest: Sendable, Hashable {
   /// The messages of the window that were shown as notifications.
   public let count: Int
   public let glance: Glance
-  public let text: String
+  public private(set) var extraLine = ExtraLine.notAsked
+  private let facts: String
+
+  public var text: String {
+    guard case .written(let line) = extraLine else { return facts }
+    return "\(facts)\n✦ \(line)"
+  }
 
   public init(count: Int, glance: Glance, calendar: Calendar) {
     self.count = count
     self.glance = glance
-    text = Self.lines(count: count, glance: glance, calendar: calendar).joined(separator: "\n")
+    facts = Self.lines(count: count, glance: glance, calendar: calendar).joined(separator: "\n")
   }
 
   /// A part with nothing in it leaves its line, or its share of the first line, out.
@@ -58,6 +77,50 @@ public struct AwayDigest: Sendable, Hashable {
     let (hours, rest) = (minutes / 60, minutes % 60)
     if hours < 24 { return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min" }
     return hours % 24 == 0 ? "\(hours / 24) d" : "\(hours / 24) d \(hours % 24) h"
+  }
+}
+
+extension AwayDigest {
+  /// This digest with a model's line about the rest. `summarizer` is called only with enough
+  /// groups to ask about. An error, an answer that `RoutineLine` drops and no answer within
+  /// `lineLimit` leave the facts alone. Ends at the limit or on cancellation also when the model
+  /// does not react to being cancelled.
+  public func addingLine(
+    clock: any Clock, from summarizer: @escaping @Sendable () async -> (any MessageSummarizing)?
+  ) async -> AwayDigest {
+    guard glance.rest.count >= Self.minGroupsForLine else { return self }
+    let (answers, answer) = AsyncStream<ExtraLine>.makeStream()
+    let asking = Task { [rest = glance.rest] in
+      answer.yield(await Self.ask(await summarizer(), about: rest))
+      answer.finish()
+    }
+    let limit = Task {
+      guard (try? await clock.sleep(for: Self.lineLimit)) != nil else { return }
+      answer.yield(.missing(reason: "no answer in time"))
+      answer.finish()
+    }
+    defer {
+      asking.cancel()
+      limit.cancel()
+    }
+    var digest = self
+    digest.extraLine = await answers.first { _ in true } ?? .missing(reason: "cancelled")
+    return digest
+  }
+
+  private static func ask(
+    _ summarizer: (any MessageSummarizing)?, about rest: [MessageGroup]
+  ) async -> ExtraLine {
+    guard let summarizer else { return .notAsked }
+    do throws(NtfyError) {
+      let answer = try await summarizer.line(rest)
+      guard let line = RoutineLine.accepted(answer, about: rest) else {
+        return .missing(reason: "the answer did not pass the check")
+      }
+      return .written(line)
+    } catch {
+      return .missing(reason: "\(error)")
+    }
   }
 }
 

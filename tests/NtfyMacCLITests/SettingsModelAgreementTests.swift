@@ -46,7 +46,7 @@ private struct NoQuitGuard: QuitGuarding {
       SettingsModel.Dependencies(
         config: rig.config, secrets: rig.secrets, summaryKeys: rig.summaryKeys,
         summarizerMake: { [summarizer = rig.summarizer] _, _, _, _ in summarizer },
-        tester: tester,
+        deviceModelAvailable: { false }, tester: tester,
         topicSource: rig.topics, source: source, loginItem: InMemoryLoginItem(),
         sounds: NoSounds(), preview: SilentPreview(), configChanges: { AsyncStream { $0.finish() } }
       ),
@@ -68,11 +68,13 @@ private struct NoQuitGuard: QuitGuarding {
     model.summaryModelText = "haiku"
     await model.commitSummaryModel()
     await model.setSummaryMinAwayMinutes(30)
+    await model.setSummaryEngine(.device)
     let expected: [String: String] = [
       "allowInsecure": "true", "allowPrivateNetworkActions": "true", "reAlert": "false",
       "reAlertIntervalSeconds": "600", "reAlertMinPriority": "4", "reAlertMaxRepeats": "6",
       "summary.enabled": "true", "summary.endpoint": "https://gw.example.com/anthropic",
       "summary.model": "haiku", "summary.minAwayMinutes": "30",
+      "summary.engine": "device",
     ]
     #expect(Set(expected.keys) == Set(ConfigKey.allCases.map(\.rawValue)))
     for (key, value) in expected {

@@ -18,6 +18,8 @@ public final class SettingsModel {
   public private(set) var config = Config()
   public private(set) var hasStoredToken = false
   public internal(set) var hasSummaryKey = false
+  /// Whether the model of this Mac can be asked, as of the last `reload`.
+  public private(set) var isDeviceModelAvailable = false
   public internal(set) var summaryTest = SummaryTestState.idle
   public private(set) var loginItem = LoginItemState.notRegistered
   /// The topics the account has on the server; empty until fetched, or without a server.
@@ -49,6 +51,7 @@ public final class SettingsModel {
   @ObservationIgnored let secrets: any SecretStore
   @ObservationIgnored let summaryKeys: any SecretStore
   @ObservationIgnored let summarizers: SummarizerProvider
+  @ObservationIgnored private let deviceModelAvailable: @Sendable () -> Bool
   @ObservationIgnored let topicSource: any TopicSource
   @ObservationIgnored let source: any PipelineSource
   @ObservationIgnored let loginItems: any LoginItemControlling
@@ -70,6 +73,7 @@ public final class SettingsModel {
     public var secrets: any SecretStore
     public var summaryKeys: any SecretStore
     public var summarizerMake: SummarizerProvider.Make
+    public var deviceModelAvailable: @Sendable () -> Bool
     public var tester: any ServerTesting
     public var topicSource: any TopicSource
     public var source: any PipelineSource
@@ -80,7 +84,8 @@ public final class SettingsModel {
 
     public init(
       config: any ConfigStore, secrets: any SecretStore, summaryKeys: any SecretStore,
-      summarizerMake: @escaping SummarizerProvider.Make, tester: any ServerTesting,
+      summarizerMake: @escaping SummarizerProvider.Make,
+      deviceModelAvailable: @escaping @Sendable () -> Bool, tester: any ServerTesting,
       topicSource: any TopicSource, source: any PipelineSource,
       loginItem: any LoginItemControlling, sounds: any SoundListing,
       preview: any SoundPreviewing, configChanges: @escaping @Sendable () -> AsyncStream<Void>
@@ -89,6 +94,7 @@ public final class SettingsModel {
       self.secrets = secrets
       self.summaryKeys = summaryKeys
       self.summarizerMake = summarizerMake
+      self.deviceModelAvailable = deviceModelAvailable
       self.tester = tester
       self.topicSource = topicSource
       self.source = source
@@ -108,7 +114,8 @@ public final class SettingsModel {
     secrets = dependencies.secrets
     summaryKeys = dependencies.summaryKeys
     summarizers = SummarizerProvider(
-      keys: dependencies.summaryKeys, make: dependencies.summarizerMake)
+      keys: dependencies.summaryKeys, make: dependencies.summarizerMake, device: { nil })
+    deviceModelAvailable = dependencies.deviceModelAvailable
     connection = ServerConnection(
       config: dependencies.config, secrets: dependencies.secrets, tester: dependencies.tester)
     topicSource = dependencies.topicSource
@@ -224,6 +231,7 @@ public final class SettingsModel {
     hasStoredToken = ((try? await secrets.token()) ?? nil).map { !$0.isEmpty } ?? false
     hasSummaryKey = ((try? await summaryKeys.token()) ?? nil).map { !$0.isEmpty } ?? false
     loginItem = loginItems.state()
+    isDeviceModelAvailable = deviceModelAvailable()
   }
 
   /// Asks the server for the account's topics again.
