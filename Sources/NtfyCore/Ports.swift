@@ -84,6 +84,9 @@ public protocol NotificationPoster: Sendable {
   /// The digest of what was missed while away: `title` and the summary `body`; a click opens the
   /// History window like the missed-message summary does.
   func postDigest(title: String, body: String) async throws(NtfyError)
+  /// A silent, passive note about the app itself; a click opens the History window like the
+  /// digest does.
+  func postNotice(title: String, body: String) async throws(NtfyError)
   /// Withdraws delivered notifications. Unknown identifiers are ignored.
   func remove(identifiers: [String]) async
   /// The identifiers of the message notifications currently shown, without summaries and digests.

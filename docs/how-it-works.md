@@ -88,9 +88,16 @@ The app keeps a small record of itself in `health.json` on your Mac, holding onl
 
 - **Runs:** when the app started and was last alive, when and how it ended (quit, system, update or unknown), its version, and how long the first connection took.
 - **Days:** minutes connected, dropped connections by cause (sleep, network, server), messages received, how many came more than 10 seconds late while the Mac was awake and the longest such delay, CPU time and peak memory of the running app.
+- **Last gap:** from when to when the app last received nothing for more than an hour, and how many messages the catch-up stored.
 - **Not filled yet:** how often the menu bar panel was opened, and one time each for your last look and the last digest. The record has a place for them, but nothing writes them so far.
 
 The file sits beside the history database in the app support directory (mode 600), never holds a topic, title, message text, server or message id, keeps 90 days, and is removed by `ntfy-mac uninstall`. It is written at the start and end of a run, when the connection changes and with the hourly pruning, so counts of a crashed run can lack up to an hour. A file that does not decode is renamed to `health.json.broken`, and one written by a newer version is left as it is.
+
+## Gap notice
+
+After more than an hour without receiving, ntfy-mac says so once, with a silent notification: "ntfy-mac was off" (no sound, no banner), sent a minute after reconnecting. It gives the hours, start and end, and messages caught up. Above 12 hours, it adds that older ones may be gone from the server.
+
+The gap runs from the end of the last run that had connected to this run's first connection (the threshold is 2 hours after a crash or kill), or from a dropped connection to the next, counting only time awake. Sleep alone never counts, and a never-connected Mac reports nothing. If the away digest is due within that minute, the sentence becomes its first line, with no separate notification. During a pause, quiet hours or a meeting, nothing is posted. `health.json` keeps the gap, and `ntfy-mac glance --json` reports it as `gap` if it ended inside the requested window.
 
 ## Actions and attachments
 

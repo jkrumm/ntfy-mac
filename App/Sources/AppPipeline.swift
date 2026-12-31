@@ -20,6 +20,8 @@ struct AppServices: Sendable {
   let entitlements: any EntitlementProbing
   /// One per run of the app.
   let health: HealthRecorder
+  /// Says when a long stretch without receiving has ended.
+  let gapNotice: GapNotice
 }
 
 /// Everything that runs for one resolved configuration: store, delivery, response handling and
@@ -82,8 +84,11 @@ final class AppPipeline: Sendable {
         options: options)
       // Subscribed before the start, so no status is missed.
       let statuses = stream.status
+      let gapNotice = services.gapNotice
       connectionRecord = Task {
-        for await status in statuses { await health.connection(status) }
+        for await status in statuses {
+          if let gap = await health.connection(status) { await gapNotice.note(gap) }
+        }
       }
       await stream.start()
       supervisor = stream
@@ -91,7 +96,7 @@ final class AppPipeline: Sendable {
     let digest = AwayDigestRunner(
       events: SystemEventMonitor(), config: services.config, inbox: store,
       poster: poster, status: statusSource(supervisor),
-      clock: services.clock, meeting: services.meeting,
+      clock: services.clock, meeting: services.meeting, gap: services.gapNotice,
       log: { log.info("\($0, privacy: .private)") })
     await digest.start()
     return AppPipeline(

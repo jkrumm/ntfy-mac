@@ -57,6 +57,16 @@ public enum UserNotificationMapper {
       attachment: nil)
   }
 
+  /// A note about the app itself: no sound, no banner. Its identifier carries the summary prefix.
+  public static func noticeSpec(title: String, body: String, identifier: String)
+    -> UserNotificationSpec
+  {
+    UserNotificationSpec(
+      identifier: identifier, title: title, subtitle: "", body: body, threadID: nil,
+      sound: nil, interruption: .passive, relevance: 0.5, userInfo: [:], category: nil,
+      attachment: nil)
+  }
+
   /// One category per notification, because the buttons differ per message.
   public static func category(for content: NotificationContent) -> NotificationCategorySpec {
     NotificationCategorySpec(

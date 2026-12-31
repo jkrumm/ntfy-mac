@@ -103,6 +103,7 @@
       async throws(NtfyError)
     {}
     func postDigest(title: String, body: String) async throws(NtfyError) {}
+    func postNotice(title: String, body: String) async throws(NtfyError) {}
     func remove(identifiers: [String]) async {}
     func deliveredIdentifiers() async -> Set<String> { [] }
   }

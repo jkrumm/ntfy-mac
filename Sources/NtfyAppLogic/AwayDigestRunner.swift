@@ -10,6 +10,7 @@ import NtfyCore
 /// next `.connected` (published once the catch-up is stored), at most `catchUpLimit`. When the limit
 /// ends first and the server is not connected, the digest is dropped and its window goes into the
 /// next one. One digest at a time: while one waits or is built, another return or an opened window starts none.
+/// A sentence that waits in `GapNotice` becomes the digest's first line.
 public actor AwayDigestRunner {
   /// A fresh status stream; it starts with the current status, as `StreamSupervisor.status` does.
   public typealias StatusSource = @Sendable () -> AsyncStream<ConnectionStatus>
@@ -25,6 +26,7 @@ public actor AwayDigestRunner {
   private let status: StatusSource?
   private let clock: any Clock
   private let meeting: (any MeetingStateProviding)?
+  private let gap: GapNotice?
   private let calendar: Calendar
   private let log: @Sendable (String) -> Void
   private var policy: ReturnPolicy
@@ -39,7 +41,8 @@ public actor AwayDigestRunner {
     events: any SystemEvents, config: any ConfigStore, inbox: any HistoryInbox,
     poster: any NotificationPoster,
     status: StatusSource?, clock: any Clock,
-    meeting: (any MeetingStateProviding)? = nil, calendar: Calendar = .autoupdatingCurrent,
+    meeting: (any MeetingStateProviding)? = nil, gap: GapNotice? = nil,
+    calendar: Calendar = .autoupdatingCurrent,
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     self.events = events
@@ -49,6 +52,7 @@ public actor AwayDigestRunner {
     self.status = status
     self.clock = clock
     self.meeting = meeting
+    self.gap = gap
     self.calendar = calendar
     self.log = log
     policy = ReturnPolicy(now: clock.now())
@@ -174,8 +178,10 @@ public actor AwayDigestRunner {
       return
     }
     guard digest.count >= config.summary.minMessages else { return }
+    var body = digest.text
+    if let sentence = await gap?.take() { body = "\(sentence)\n\(body)" }
     do throws(NtfyError) {
-      try await poster.postDigest(title: AwayDigest.title, body: digest.text)
+      try await poster.postDigest(title: AwayDigest.title, body: body)
       policy.markChecked(at: collectedAt)
     } catch {
       log("digest not posted: \(error)")
