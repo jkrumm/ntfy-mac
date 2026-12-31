@@ -110,7 +110,8 @@ import Testing
   }
 }
 
-/// The same contract for the History window: every action on a message has a command.
+/// The same contract for the History window: every action on a message has a command. A sender's
+/// own action buttons are the exception; they run from the window and the banner only.
 @Suite struct UIActionParityTests {
   @Test func everyActionHasExactlyOneEntry() {
     let ids = UIActionCatalog.entries.map(\.id)

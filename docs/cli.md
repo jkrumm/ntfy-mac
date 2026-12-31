@@ -59,7 +59,7 @@ Every command takes --json for machine-readable output on stdout.
 
 ## UI actions and their CLI equivalents
 
-Everything the History window does to a message has a command. A test fails when an action has no command here.
+Everything the History window does to a message has a command, except running a sender's action button. A test fails when one of the listed actions has no command.
 
 | Action in the window | Command | Example | Notes |
 |-|-|-|-|

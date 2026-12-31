@@ -217,7 +217,7 @@ doc += table(
   errorCodes.map { [text($0, "code"), String($0["exitCode"] as? Int ?? -1), text($0, "meaning")] })
 doc += [
   "", "## UI actions and their CLI equivalents", "",
-  "Everything the History window does to a message has a command. A test fails when an action has no command here.",
+  "Everything the History window does to a message has a command, except running a sender's action button. A test fails when one of the listed actions has no command.",
   "",
 ]
 doc += table(
