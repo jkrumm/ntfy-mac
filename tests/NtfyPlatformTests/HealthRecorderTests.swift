@@ -58,6 +58,17 @@ private struct Rig {
     #expect(runs[1].app == "1.0.1")
   }
 
+  @Test func theTimeWithoutATopicIsNoGap() async throws {
+    let rig = Rig()
+    let recorder = try rig.recorder()
+    await recorder.start(app: "1.0.0")
+    await recorder.connection(.connected)
+    await recorder.connection(.noTopics(until: rig.clock.now()))
+    rig.clock.advance(by: .seconds(2 * 3600))
+    await recorder.connection(.connecting)
+    #expect(await recorder.connection(.connected) == nil)
+  }
+
   @Test func aMessageStampedDuringSleepIsNotLate() async throws {
     let rig = Rig()
     let recorder = try rig.recorder()

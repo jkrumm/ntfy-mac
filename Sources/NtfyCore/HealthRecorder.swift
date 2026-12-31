@@ -239,6 +239,8 @@ public actor HealthRecorder: LookRecording, DigestRecording {
       pausedSeconds += now.timeIntervalSince(pausedSince ?? now)
     }
     if new == .paused { pausedSince = now }
+    // Without a topic nothing is expected, so that time is no gap in reception.
+    if case .noTopics = new { leftConnected = nil }
     status = new
     var gap: HealthGap?
     if new == .connected {
