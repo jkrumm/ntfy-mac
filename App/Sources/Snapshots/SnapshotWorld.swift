@@ -102,9 +102,9 @@
         topics: SnapshotTopics(), cursor: SnapshotCursor(), history: store,
         delivery: SnapshotDelivery(), systemEvents: SnapshotSystemEvents(), clock: clock)
       supervisor = StreamSupervisor(ports: ports, options: StreamSupervisor.Options())
-      let handles = PipelineHandles(
-        store: store, delivery: delivery, supervisor: supervisor,
-        attachments: SnapshotAttachments(directory: directory))
+      let handles = Self.handles(
+        store: store, delivery: delivery, supervisor: supervisor, config: config,
+        directory: directory)
       let source = SnapshotSource(handles: handles, failure: options.historyFailure)
 
       let permissions = SnapshotPermissions(permission: options.permission)
@@ -138,6 +138,19 @@
       await app.refresh()
       await history.refresh()
       await settings.reload()
+    }
+
+    private static func handles(
+      store: SQLiteHistoryStore, delivery: DeliveryService, supervisor: StreamSupervisor,
+      config: FileConfigStore, directory: URL
+    ) -> PipelineHandles {
+      PipelineHandles(
+        store: store, delivery: delivery, supervisor: supervisor,
+        attachments: SnapshotAttachments(directory: directory),
+        responses: ResponseHandler(
+          delivery: delivery, inbox: store, config: config, opener: SnapshotLinkOpener(),
+          presenter: SnapshotPresenter(), confirmer: SnapshotConfirmer(),
+          runner: SnapshotActionRunner()))
     }
 
     /// The settings file of the world: a configured server, three topics, a few overrides, and

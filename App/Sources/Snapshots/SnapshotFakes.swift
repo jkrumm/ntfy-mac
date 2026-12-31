@@ -68,6 +68,22 @@
     func open(_ url: URL) async -> Bool { false }
   }
 
+  struct SnapshotPresenter: HistoryPresenting {
+    func show(topic: String, id: String) async {}
+  }
+
+  struct SnapshotConfirmer: ActionConfirming {
+    func confirm(_ reason: String, action label: String) async -> Bool { false }
+  }
+
+  /// Sends nothing. The backup request never answers, so its button is drawn running.
+  struct SnapshotActionRunner: HTTPActionRunning {
+    func run(_ call: HTTPCall) async throws(NtfyError) {
+      guard call.url.lastPathComponent == "backup" else { return }
+      try? await Task.sleep(for: .seconds(3600))
+    }
+  }
+
   struct SnapshotMeeting: MeetingStateProviding {
     let state: MeetingState
     func current() async -> MeetingState { state }

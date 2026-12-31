@@ -30,6 +30,8 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   case nothingToAcknowledge
   /// The `selected` message after it was acknowledged: every element sits where it did there.
   case acknowledged
+  /// A message with four sender actions: one done, one running, one a Mac cannot run.
+  case senderActions
   /// A message with a very long title and body is selected.
   case long
   /// The filters hide every message.
@@ -136,7 +138,8 @@ public enum SnapshotPlan {
       .selected, .acknowledged, .all, .filtered, .needsAcknowledgement, .busy,
     ]
     let defaultOnly: [HistoryScenario] = [
-      .nothingToAcknowledge, .long, .noMatch, .empty, .unavailable, .newMessage, .sending, .failed,
+      .nothingToAcknowledge, .senderActions, .long, .noMatch, .empty, .unavailable, .newMessage,
+      .sending, .failed,
       .actionFailed,
     ]
     return both.flatMap { scenario in

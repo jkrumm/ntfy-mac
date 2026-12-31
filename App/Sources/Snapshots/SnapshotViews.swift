@@ -45,6 +45,7 @@
         // The failure sits over the same selection as `selected`.
         let failed = scenario == .actionFailed
         await prepareHistory(failed ? .selected : scenario, world: world)
+        if scenario == .senderActions { await runSenderActions(world.history) }
         if failed { world.history.noteFailure("Not deleted", .storage("disk full")) }
       case .onboarding(let step):
         world.onboarding.urlText = "ntfy.example.com"
@@ -91,7 +92,7 @@
         await model.acknowledge(MessageKey(topic: "alerts", id: "al-2"))
         model.show(.needsAcknowledgement)
         await model.refresh()
-      case .all, .busy, .empty, .unavailable, .actionFailed:
+      case .all, .busy, .empty, .unavailable, .actionFailed, .senderActions:
         break
       case .filtered:
         model.minPriority = .high
@@ -120,6 +121,16 @@
         Task { await model.send() }
         try? await Task.sleep(for: .milliseconds(300))
       }
+    }
+
+    /// One action done and one that never answers, so its button stays running.
+    private static func runSenderActions(_ model: HistoryModel) async {
+      let key = MessageKey(topic: "alerts", id: "al-2")
+      model.selectedTopic = "alerts"
+      await model.select(key)
+      await model.perform(actionAt: 1, of: key)
+      Task { await model.perform(actionAt: 2, of: key) }
+      await Task.yield()
     }
 
     private static func loadAttachment(of key: MessageKey, model: HistoryModel) async {

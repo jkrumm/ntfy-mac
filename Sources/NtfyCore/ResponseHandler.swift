@@ -100,7 +100,70 @@ public struct ResponseHandler: Sendable {
       guard let button = content.buttons.first(where: { $0.id == id }) else {
         return ignored("unknown button \(id) on \(ref.topic)/\(ref.id)")
       }
-      return await press(button, of: stored.message, config: settings)
+      return await press(button, of: stored.message)
+    }
+  }
+
+  // MARK: Sender actions
+
+  /// Runs the sender's action at `index` of a stored message: the one way a banner button and a
+  /// button in History send a request, so both ask and refuse alike. The action is taken by its
+  /// place, since two may carry the same label and URL.
+  public func run(actionAt index: Int, of ref: MessageRef) async -> ResponseOutcome {
+    let found: StoredMessage?
+    do throws(NtfyError) {
+      found = try await storedMessage(ref)
+    } catch {
+      return .failed(error)
+    }
+    guard let message = found?.message, message.actions.indices.contains(index) else {
+      return ignored("no action \(index) on \(ref.topic)/\(ref.id)")
+    }
+    let action = message.actions[index]
+    let settings = await currentConfig()
+    var reason: String?
+    switch await decision(on: action, config: settings) {
+    case .deny(let why):
+      log("action \(index) denied: \(why)")
+      return .denied(why)
+    case .confirm(let why):
+      reason = why
+    case .allow:
+      break
+    }
+    if let reason, !(await confirmer.confirm(reason, action: action.label)) {
+      return .declined
+    }
+    do throws(NtfyError) {
+      try await execute(action)
+    } catch {
+      log("action \(index) failed: \(error)")
+      return .failed(error)
+    }
+    guard action.clear else { return .completed }
+    return await recorded { () async throws(NtfyError) in
+      try await delivery.acknowledge(topic: message.topic, id: message.id)
+    }
+  }
+
+  /// `ActionPolicy`, plus the question for a request to the configured server on a private
+  /// address, which only a lookup can tell.
+  private func decision(on action: MessageAction, config: Config) async -> ActionDecision {
+    let decision = ActionPolicy.evaluate(action, config: config)
+    guard case .allow = decision, action.kind == .http, let url = action.url,
+      let host = await privateOwnServerHost(url, config: config)
+    else { return decision }
+    return .confirm("request targets your ntfy server on a private address (\(host))")
+  }
+
+  /// Opens the link of a `view` action, or sends the request of an `http` one.
+  private func execute(_ action: MessageAction) async throws(NtfyError) {
+    if let call = HTTPCall(action) {
+      try await runner.run(call)
+      return
+    }
+    guard action.kind == .view, let url = action.url, await openLink(url) else {
+      throw .invalidResponse("link not opened")
     }
   }
 
@@ -119,7 +182,7 @@ public struct ResponseHandler: Sendable {
   // MARK: Buttons
 
   private func press(
-    _ button: NotificationButton, of message: NtfyMessage, config: Config
+    _ button: NotificationButton, of message: NtfyMessage
   ) async -> ResponseOutcome {
     switch button.action {
     case .acknowledge:
@@ -131,45 +194,9 @@ public struct ResponseHandler: Sendable {
       return await recorded { () async throws(NtfyError) in
         try await delivery.opened(topic: message.topic, id: message.id)
       }
-    case .http(let call, let confirmation):
-      return await send(
-        call, button: button, confirmation: confirmation, message: message, config: config)
-    }
-  }
-
-  private func send(
-    _ call: HTTPCall, button: NotificationButton, confirmation: String?, message: NtfyMessage,
-    config: Config
-  ) async -> ResponseOutcome {
-    guard
-      let action = message.actions.first(where: {
-        $0.kind == .http && $0.url == call.url && $0.label == button.title
-      })
-    else { return ignored("no http action behind \(button.id)") }
-    var reason = confirmation
-    switch ActionPolicy.evaluate(action, config: config) {
-    case .deny(let why):
-      log("action \(button.id) denied: \(why)")
-      return .denied(why)
-    case .confirm(let why):
-      reason = reason ?? why
-    case .allow:
-      if let host = await privateOwnServerHost(call.url, config: config) {
-        reason = reason ?? "request targets your ntfy server on a private address (\(host))"
-      }
-    }
-    if let reason, !(await confirmer.confirm(reason, action: button.title)) {
-      return .declined
-    }
-    do throws(NtfyError) {
-      try await runner.run(call)
-    } catch {
-      log("action \(button.id) failed: \(error)")
-      return .failed(error)
-    }
-    guard action.clear else { return .completed }
-    return await recorded { () async throws(NtfyError) in
-      try await delivery.acknowledge(topic: message.topic, id: message.id)
+    case .http:
+      guard let index = button.actionIndex else { return ignored("no action behind \(button.id)") }
+      return await run(actionAt: index, of: message.ref)
     }
   }
 

@@ -39,6 +39,8 @@ final class AppPipeline: Sendable {
   let attachments: any AttachmentFetching
   /// Posts the digest of what was missed when the user returns.
   let digest: AwayDigestRunner
+  /// Behind the banner buttons and the History window's action buttons.
+  let responses: ResponseHandler
   private let retention: Task<Void, Never>
   /// Hands the stream's status to the health record.
   private let connectionRecord: Task<Void, Never>?
@@ -95,15 +97,16 @@ final class AppPipeline: Sendable {
     return AppPipeline(
       services: services, store: store, delivery: delivery, supervisor: supervisor,
       attachments: attachments(settings: settings), digest: digest,
-      connectionRecord: connectionRecord)
+      connectionRecord: connectionRecord, responses: responses)
   }
 
   private init(
     services: AppServices, store: SQLiteHistoryStore, delivery: DeliveryService,
     supervisor: StreamSupervisor?, attachments: any AttachmentFetching, digest: AwayDigestRunner,
-    connectionRecord: Task<Void, Never>?
+    connectionRecord: Task<Void, Never>?, responses: ResponseHandler
   ) {
     self.connectionRecord = connectionRecord
+    self.responses = responses
     self.services = services
     self.digest = digest
     self.attachments = attachments
@@ -257,6 +260,6 @@ extension AppPipeline: RunningPipeline {
   var handles: PipelineHandles {
     PipelineHandles(
       store: store, delivery: delivery, supervisor: supervisor, attachments: attachments,
-      digest: digest)
+      digest: digest, responses: responses)
   }
 }

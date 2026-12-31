@@ -5,13 +5,17 @@ import NtfyCore
 /// emoji from them.
 public struct MessageDetail: Sendable, Hashable, Identifiable {
   public struct Action: Sendable, Hashable, Identifiable {
+    /// The place in the message's actions; what `HistoryModel.perform` takes.
+    public let index: Int
     public let label: String
     /// `view`, `http`, `broadcast`, `copy` or the sender's own name.
     public let kind: String
     /// The target when it may be opened (`URLPolicy.openable`); nil otherwise.
     public let url: URL?
+    /// `ActionPolicy` lets it run on a Mac, at once or after a question.
+    public let canRun: Bool
 
-    public var id: String { "\(kind)/\(label)/\(url?.absoluteString ?? "")" }
+    public var id: Int { index }
   }
 
   public struct Attachment: Sendable, Hashable {
@@ -66,10 +70,20 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
     isAcknowledged = stored.isAcknowledged
     remindAt = stored.remindAt
     clickURL = message.click.flatMap(URLPolicy.openable)
-    actions = message.actions.map {
-      Action(label: $0.label, kind: $0.kind.name, url: $0.url.flatMap(URLPolicy.openable))
-    }
+    actions = message.actions.enumerated().map { Action($1, at: $0) }
     attachment = message.attachment.map { Attachment($0, now: now) }
+  }
+}
+
+extension MessageDetail.Action {
+  fileprivate init(_ source: MessageAction, at index: Int) {
+    self.index = index
+    label = source.label
+    kind = source.kind.name
+    url = source.url.flatMap(URLPolicy.openable)
+    // The config decides only whether to ask, never whether to refuse.
+    canRun =
+      if case .deny = ActionPolicy.evaluate(source, config: Config()) { false } else { true }
   }
 }
 

@@ -96,6 +96,7 @@ The file sits beside the history database in the app support directory (mode 600
 
 - Click URLs and `view` buttons open only http, https and mailto; images are fetched only over http and https.
 - An `http` action asks for confirmation when its target is not http(s), and, unless `allowPrivateNetworkActions` is on, for private-network targets (loopback, RFC 1918, CGNAT/tailnet, ULA, local names). It also asks when the target is your configured ntfy server (same scheme, host and port) under a name that resolves to a private address; every other name that resolves to a private address, or does not resolve, is refused. The host is resolved again before connecting; a DNS rebind between check and connect is a known residual.
+- History shows all of a sender's buttons, including those a notification has no room for, and asks the same confirmation questions as the notification. In History, a `view` button acknowledges the message only when the sender set `clear`.
 - Images: same-origin credentials only, no redirects, 10 MB cap, 10 s and 15 s timeouts, JPEG, PNG or GIF by magic bytes; private hosts only when they are the server's own origin. The ntfy token is never sent to an action target.
 
 ## Topics

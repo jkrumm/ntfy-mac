@@ -87,22 +87,48 @@ struct HistoryDetail: View {
     }
   }
 
-  /// `view` actions open their link; the others run from the notification only.
+  /// The sender's buttons. None is a default button: a key press alone never runs one.
   private var senderActions: some View {
     HistoryFlowLayout(spacing: 6) {
       ForEach(detail.actions) { action in
-        Button {
-          if let url = action.url { Task { _ = await model.open(url) } }
-        } label: {
-          Text(verbatim: action.label)
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .disabled(action.kind != "view" || action.url == nil)
-        .help(
-          action.kind == "view" && action.url != nil
-            ? "Open the link" : "This action runs from the notification.")
+        senderAction(action, state: state(of: action))
       }
+    }
+  }
+
+  private func state(of action: MessageDetail.Action) -> SenderActionState? {
+    model.actionStates[ActionID(message: detail.key, index: action.index)]
+  }
+
+  private func senderAction(_ action: MessageDetail.Action, state: SenderActionState?)
+    -> some View
+  {
+    Button {
+      let key = detail.key
+      Task { await model.perform(actionAt: action.index, of: key) }
+    } label: {
+      HStack(spacing: 4) {
+        switch state {
+        case .running: ProgressView().controlSize(.mini)
+        case .done: Image(systemName: "checkmark").accessibilityLabel("Done")
+        case nil: EmptyView()
+        }
+        Text(verbatim: action.label)
+      }
+    }
+    .buttonStyle(.bordered)
+    .controlSize(.small)
+    .disabled(!action.canRun || state == .running)
+    .help(help(for: action))
+  }
+
+  private func help(for action: MessageDetail.Action) -> String {
+    switch (action.kind, action.canRun) {
+    case ("view", true): "Open the link"
+    case ("view", false): "This link cannot be opened."
+    case ("http", true): "Send the sender's request"
+    case ("http", false): "This request has no target."
+    default: "Not available on a Mac."
     }
   }
 }
