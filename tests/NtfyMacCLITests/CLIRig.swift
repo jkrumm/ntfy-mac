@@ -263,7 +263,7 @@ struct CLIRig {
     var environment = CLIEnvironment(
       paths: paths, variables: variables, terminal: terminal, executablePath: executablePath,
       config: config, secrets: secrets, summaryKeys: summaryKeys,
-      summarizerMake: { [summarizer] _, _, _, _ in summarizer },
+      summarizerMake: { [summarizer] _, _, _, _, _ in summarizer },
       deviceSummarizer: { [deviceSummarizer] in deviceSummarizer }, app: app,
       topicSource: { _, _, _ in source }, serverTester: { tester },
       publisher: { _, _, _ in publisher },

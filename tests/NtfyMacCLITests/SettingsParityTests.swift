@@ -90,7 +90,8 @@ import Testing
     for key in ConfigKey.allCases {
       #expect(keys.contains(key.rawValue))
       let rig = CLIRig()
-      let result = await rig.run("config", "set", key.rawValue, key.defaultValue.description)
+      let result = await rig.run(
+        "config", "set", key.rawValue, key.defaultValue(in: Config()).description)
       #expect(result.exit == .success, "\(key)")
     }
   }

@@ -40,7 +40,7 @@ struct DigestRig {
       events: events, config: config, inbox: history,
       poster: poster, record: record, status: status, clock: clock,
       summarizers: SummarizerProvider(
-        keys: summaryKeys, make: { _, _, _, _ in model }, device: { nil }),
+        keys: summaryKeys, make: { _, _, _, _, _ in model }, device: { nil }),
       meeting: meeting,
       calendar: utc)
   }
@@ -164,7 +164,7 @@ struct DigestRig {
         events: rig.events, config: rig.config, inbox: rig.history, poster: rig.poster,
         record: health, status: nil, clock: rig.clock,
         summarizers: SummarizerProvider(
-          keys: InMemorySecretStore(), make: { _, _, _, _ in nil }, device: { nil }))
+          keys: InMemorySecretStore(), make: { _, _, _, _, _ in nil }, device: { nil }))
       return (runner, health)
     }
     let (first, health) = await runner()

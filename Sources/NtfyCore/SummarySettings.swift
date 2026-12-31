@@ -21,9 +21,11 @@ public struct SummarySettings: Sendable, Hashable {
 
   public var enabled: Bool
   public var engine: SummaryEngine
-  /// Base URL of an Anthropic-compatible API (`https://api.anthropic.com`, or a gateway prefix
-  /// such as `https://gateway.example.com/anthropic`); `/v1/messages` is appended.
+  public var provider: SummaryProvider
+  /// Base URL of the API, such as `https://api.anthropic.com` or a gateway prefix.
+  /// `/v1/messages` is appended for `anthropic`, `/chat/completions` for every other provider.
   public var endpoint: String?
+  /// Empty: the first model the server lists (`SummaryProvider.presetModel`).
   public var model: String
   /// Away for at least this long, then the digest.
   public var minAwayMinutes: Int
@@ -31,14 +33,16 @@ public struct SummarySettings: Sendable, Hashable {
   public var minMessages: Int
 
   public init(
-    enabled: Bool = false, engine: SummaryEngine = .auto, endpoint: String? = nil,
-    model: String = defaultModel, minAwayMinutes: Int = defaultMinAwayMinutes,
+    enabled: Bool = false, engine: SummaryEngine = .auto,
+    provider: SummaryProvider = .anthropic, endpoint: String? = nil, model: String? = nil,
+    minAwayMinutes: Int = defaultMinAwayMinutes,
     minMessages: Int = defaultMinMessages
   ) {
     self.enabled = enabled
     self.engine = engine
+    self.provider = provider
     self.endpoint = endpoint
-    self.model = model
+    self.model = model ?? provider.presetModel
     self.minAwayMinutes = max(0, minAwayMinutes)
     self.minMessages = max(1, minMessages)
   }
@@ -46,6 +50,7 @@ public struct SummarySettings: Sendable, Hashable {
   private enum Key {
     static let enabled = "enabled"
     static let engine = "engine"
+    static let provider = "provider"
     static let endpoint = "endpoint"
     static let model = "model"
     static let minAwayMinutes = "minAwayMinutes"
@@ -63,19 +68,39 @@ public struct SummarySettings: Sendable, Hashable {
       engine: object[Key.engine].map {
         $0.stringValue.flatMap(SummaryEngine.init(rawValue:)) ?? .counts
       } ?? .auto,
+      provider: object[Key.provider]?.stringValue.flatMap(SummaryProvider.init(rawValue:))
+        ?? .anthropic,
       endpoint: endpoint.flatMap { $0.isEmpty ? nil : $0 },
-      model: model.flatMap { $0.isEmpty ? nil : $0 } ?? Self.defaultModel,
+      model: model.flatMap { $0.isEmpty ? nil : $0 },
       minAwayMinutes: object[Key.minAwayMinutes]?.intValue ?? Self.defaultMinAwayMinutes,
       minMessages: object[Key.minMessages]?.intValue ?? Self.defaultMinMessages)
   }
+
+  /// Picks a preset: endpoint and model change with it. `custom` keeps the endpoint.
+  public mutating func select(_ provider: SummaryProvider) {
+    self.provider = provider
+    endpoint = provider.presetEndpoint ?? endpoint
+    model = provider.presetModel
+  }
+
+  /// The defaults of provider, endpoint and model.
+  public mutating func resetProvider() {
+    provider = .anthropic
+    endpoint = nil
+    model = provider.presetModel
+  }
+
+  /// Where a key that names no address yet belongs when the provider changes.
+  public var keyHome: String? { endpoint ?? provider.presetEndpoint }
 
   /// The JSON to write, or nil when every field is at its default.
   var configValue: ConfigValue? {
     var object: [String: ConfigValue] = [:]
     if enabled { object[Key.enabled] = .bool(true) }
     if engine != .auto { object[Key.engine] = .string(engine.rawValue) }
+    if provider != .anthropic { object[Key.provider] = .string(provider.rawValue) }
     if let endpoint, !endpoint.isEmpty { object[Key.endpoint] = .string(endpoint) }
-    if model != Self.defaultModel { object[Key.model] = .string(model) }
+    if model != provider.presetModel { object[Key.model] = .string(model) }
     if minAwayMinutes != Self.defaultMinAwayMinutes {
       object[Key.minAwayMinutes] = .int(minAwayMinutes)
     }
@@ -86,12 +111,14 @@ public struct SummarySettings: Sendable, Hashable {
 
 /// What a summary endpoint address may look like.
 public enum SummaryEndpoint {
-  /// The address as stored: trimmed, without trailing slashes or a pasted `/v1/messages`. Nil for
-  /// anything that is not an http(s) URL with a host.
+  /// The address as stored: trimmed, without trailing slashes or a pasted `/v1/messages` or
+  /// `/chat/completions`. Nil for anything that is not an http(s) URL with a host.
   public static func normalized(_ text: String) -> String? {
     var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
     while value.hasSuffix("/") { value.removeLast() }
-    if value.hasSuffix("/v1/messages") { value.removeLast("/v1/messages".count) }
+    for path in ["/v1/messages", "/chat/completions"] where value.hasSuffix(path) {
+      value.removeLast(path.count)
+    }
     while value.hasSuffix("/") { value.removeLast() }
     guard let url = URL(string: value), let scheme = url.scheme?.lowercased(),
       scheme == "http" || scheme == "https", let host = url.host(), !host.isEmpty
@@ -99,10 +126,20 @@ public enum SummaryEndpoint {
     return value
   }
 
-  /// Whether the key may travel to this address: https, loopback, or the explicit opt-in.
+  /// The host, unless it is this Mac: where the messages' text goes.
+  public static func remoteHost(_ text: String) -> String? {
+    guard let host = URL(string: text)?.host()?.lowercased(), !isLoopback(host) else { return nil }
+    return host
+  }
+
+  private static func isLoopback(_ host: String) -> Bool {
+    ["localhost", "127.0.0.1", "::1"].contains(host)
+  }
+
+  /// Whether messages and a key may travel to this address: https, loopback, or the opt-in.
   public static func isSecure(_ text: String, allowInsecure: Bool) -> Bool {
     guard let url = URL(string: text), let scheme = url.scheme?.lowercased() else { return false }
     if scheme == "https" || allowInsecure { return true }
-    return ["localhost", "127.0.0.1", "::1"].contains(url.host()?.lowercased() ?? "")
+    return isLoopback(url.host()?.lowercased() ?? "")
   }
 }

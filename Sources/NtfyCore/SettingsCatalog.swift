@@ -27,6 +27,7 @@ public enum SettingID: String, Sendable, CaseIterable, Hashable {
   case reAlertMaxRepeats
   case summaryEnabled
   case summaryEngine
+  case summaryProvider
   case summaryEndpoint
   case summaryKey
   case summaryModel
@@ -253,23 +254,33 @@ public enum SettingsCatalog {
         + "`endpoint`: only the endpoint, which gets titles and texts of those messages. "
         + "`counts`: nobody. Without an answer the digest has the facts alone."),
     SettingEntry(
+      .summaryProvider, .summary, "Provider", key: "summary.provider", command: "config set",
+      example: "ntfy-mac config set summary.provider ollama",
+      note: "`anthropic` (default), `openai`, `gemini`, `ollama`, `lmstudio` or `custom`. A "
+        + "preset sets the endpoint and the model; `custom` keeps the endpoint and clears the "
+        + "model. `ollama` and `lmstudio` need no key and are never sent one. "
+        + "`config reset summary.provider` goes back to `anthropic` with no endpoint."),
+    SettingEntry(
       .summaryEndpoint, .summary, "Summary endpoint", key: "summary.endpoint",
       command: "config set",
       example: "ntfy-mac config set summary.endpoint https://api.anthropic.com",
-      note: "The base URL of an Anthropic-compatible API; `/v1/messages` is appended. https "
-        + "unless `allowInsecure` is on. An empty value clears it. With a key and "
-        + "`summary.engine` at `auto` or `endpoint`, the digest asks it."),
+      note: "The base URL of the provider's API: `/v1/messages` is appended for `anthropic`, "
+        + "`/chat/completions` for every other provider. https unless it is this Mac or "
+        + "`allowInsecure` is on. An empty value clears it. With `summary.engine` at `auto` or "
+        + "`endpoint`, the digest asks it; `anthropic`, `openai` and `gemini` need a key."),
     SettingEntry(
       .summaryKey, .summary, "Summary API key", command: "config summary-key set",
       example: "ntfy-mac config summary-key set", storage: .keychain,
       note:
-        "Read from stdin, sent as `x-api-key` only to the origin it was saved for; another one "
-        + "needs its key again. `config summary-key clear` removes it."),
+        "Read from stdin, sent only to the origin it was saved for (`x-api-key` for "
+        + "`anthropic`, else a bearer token); another one needs its key again. One key is kept. "
+        + "`config summary-key clear` removes it."),
     SettingEntry(
       .summaryModel, .summary, "Summary model", key: "summary.model", command: "config set",
       example: "ntfy-mac config set summary.model claude-haiku-5-5",
-      note: "A gateway may take an alias such as `haiku`. `config reset summary.model` "
-        + "restores the default."),
+      note: "A gateway may take an alias such as `haiku`. Empty for `ollama`, `lmstudio` and "
+        + "`custom`: the first model the server lists that is not an embedding model. "
+        + "`config reset summary.model` restores the provider's default."),
     SettingEntry(
       .summaryMinAwayMinutes, .summary, "Minutes away before a digest",
       key: "summary.minAwayMinutes", command: "config set",

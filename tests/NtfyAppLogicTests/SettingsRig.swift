@@ -111,7 +111,7 @@ struct SettingsRig {
     model = SettingsModel(
       SettingsModel.Dependencies(
         config: store, secrets: secrets, summaryKeys: summaryKeys,
-        summarizerMake: { [summarizer] _, _, _, _ in summarizer },
+        summarizerMake: { [summarizer] _, _, _, _, _ in summarizer },
         deviceModelAvailable: { deviceModel }, tester: tester,
         topicSource: topics, source: source,
         loginItem: loginItem, sounds: StubSoundList(), preview: preview,

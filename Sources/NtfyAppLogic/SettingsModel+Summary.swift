@@ -23,18 +23,44 @@ extension SettingsModel {
     await write { $0.summary.engine = engine }
   }
 
+  /// Picks a preset, which writes provider, endpoint and model in one go. A typed key belongs to
+  /// the provider it was typed for, so it is dropped.
+  public func setSummaryProvider(_ provider: SummaryProvider) async {
+    guard provider != config.summary.provider else { return }
+    do throws(NtfyError) {
+      let old = try await store.load().summary
+      var new = old
+      new.select(provider)
+      try await summaryKeys.keepSummaryKey(from: old, to: new)
+    } catch {
+      refuse("The provider was not changed, because the saved key could not be kept: \(error)")
+      return
+    }
+    summaryKeyText = ""
+    summaryTest = .idle
+    await write { $0.summary.select(provider) }
+    summaryEndpointText = config.summary.endpoint ?? ""
+    summaryModelText = config.summary.model
+  }
+
   /// What the chosen engine means here and now: who writes the line, and where the messages go.
   public var summaryEngineNote: String {
-    let sent = "The titles and texts of routine messages are sent to your endpoint."
+    let summary = config.summary
+    let sent =
+      summary.endpoint.flatMap(SummaryEndpoint.remoteHost).map {
+        "Titles and the start of routine messages go to \($0)."
+      } ?? "Written by the model server on this Mac."
     let free = "Free. Nothing leaves this Mac."
     let off = "Apple Intelligence is off on this Mac. You get the facts."
-    let hasEndpoint = config.summary.endpoint != nil && hasSummaryKey && !isSummaryKeyElsewhere
+    let hasKey = hasSummaryKey && !isSummaryKeyElsewhere
+    let hasEndpoint = summary.endpoint != nil && (hasKey || !summary.provider.needsKey)
     return switch config.summary.engine {
     case .auto where hasEndpoint: sent
     case .auto where isDeviceModelAvailable: "Written on this Mac. \(free)"
     case .auto: off
     case .device: isDeviceModelAvailable ? free : off
-    case .endpoint: hasEndpoint ? sent : "The endpoint or its key is missing. You get the facts."
+    case .endpoint where hasEndpoint: sent
+    case .endpoint: "The endpoint or its key is missing. You get the facts."
     case .counts: "You get the facts."
     }
   }
@@ -54,7 +80,7 @@ extension SettingsModel {
       return false
     }
     guard SummaryEndpoint.isSecure(endpoint, allowInsecure: config.allowInsecure) else {
-      refuse("A plain http endpoint would send the key unprotected. Use https.")
+      refuse("A plain http endpoint would send messages and key unprotected. Use https.")
       return false
     }
     guard await keepSummaryKey(movingTo: endpoint) else { return false }
@@ -74,10 +100,10 @@ extension SettingsModel {
     }
   }
 
-  /// Saves the typed model; an empty one restores the default.
+  /// Saves the typed model; an empty one restores the provider's default.
   public func commitSummaryModel() async {
     let typed = summaryModelText.trimmingCharacters(in: .whitespacesAndNewlines)
-    let model = typed.isEmpty ? SummarySettings.defaultModel : typed
+    let model = typed.isEmpty ? config.summary.provider.presetModel : typed
     summaryModelText = model
     await write { $0.summary.model = model }
   }
@@ -130,14 +156,14 @@ extension SettingsModel {
       return
     }
     await commitSummaryModel()
-    guard let endpoint = config.summary.endpoint else {
+    guard config.summary.endpoint != nil else {
       summaryTest = .failed("Enter an endpoint first.")
       return
     }
     if !summaryKeyText.isEmpty { await saveSummaryKey() }
     guard
       let summarizer = await summarizers.summarizer(
-        endpoint: endpoint, model: config.summary.model, allowInsecure: config.allowInsecure)
+        for: config.summary, allowInsecure: config.allowInsecure)
     else {
       summaryTest = .failed(
         isSummaryKeyElsewhere
@@ -159,7 +185,7 @@ extension SettingsModel {
     case .serverUnreachable: "The endpoint did not answer in time, or answered with a server error."
     case .rateLimited: "The endpoint is limiting requests; try again in a minute."
     case .redirected: "The endpoint redirected; the key is never sent to another address."
-    case .insecureServer: "A plain http endpoint would send the key unprotected."
+    case .insecureServer: "A plain http endpoint would send messages and key unprotected."
     case .invalidResponse(let detail): "Unexpected answer: \(detail)"
     case .invalidTopic, .noTopics, .appUnavailable, .appTimedOut, .permissionDenied, .storage:
       "The test failed: \(error)."

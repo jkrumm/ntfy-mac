@@ -116,7 +116,7 @@ private let now = Date(timeIntervalSince1970: 1_700_000_000)
     _ engine: SummaryEngine, address: String?, key: String?, hasDevice: Bool
   ) async -> Pick? {
     let provider = SummarizerProvider(
-      keys: InMemorySecretStore(token: key), make: { [endpoint] _, _, _, _ in endpoint },
+      keys: InMemorySecretStore(token: key), make: { [endpoint] _, _, _, _, _ in endpoint },
       device: { [device] in hasDevice ? device : nil })
     let config = Config(summary: SummarySettings(engine: engine, endpoint: address))
     guard let picked = await provider.summarizer(for: config) as? ScriptedSummarizer else {

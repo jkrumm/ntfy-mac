@@ -92,8 +92,10 @@ private let now = Date(timeIntervalSince1970: 1_700_000_000)
   private func provider(key: String?, made: Made) -> SummarizerProvider {
     SummarizerProvider(
       keys: InMemorySecretStore(token: key),
-      make: { endpoint, key, model, insecure in
-        made.calls.withLock { $0.append([endpoint, key, model, String(insecure)]) }
+      make: { provider, endpoint, key, model, insecure in
+        made.calls.withLock {
+          $0.append([provider.rawValue, endpoint, key ?? "no key", model, String(insecure)])
+        }
         return ScriptedSummarizer()
       },
       device: { nil })
@@ -103,7 +105,7 @@ private let now = Date(timeIntervalSince1970: 1_700_000_000)
     let made = Made()
     for key in [nil, ""] {
       let built = await provider(key: key, made: made).summarizer(
-        endpoint: "https://x.example.com", model: "haiku", allowInsecure: false)
+        for: SummarySettings(endpoint: "https://x.example.com"), allowInsecure: false)
       #expect(built == nil)
     }
     #expect(made.calls.withLock { $0 }.isEmpty)
@@ -111,10 +113,35 @@ private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
   @Test func aSummarizerGetsItsEndpointKeyAndModel() async {
     let made = Made()
+    let settings = SummarySettings(endpoint: "https://gw.example.com/anthropic", model: "haiku")
     let built = await provider(key: "door", made: made).summarizer(
-      endpoint: "https://gw.example.com/anthropic", model: "haiku", allowInsecure: true)
+      for: settings, allowInsecure: true)
     #expect(built != nil)
     #expect(
-      made.calls.withLock { $0 } == [["https://gw.example.com/anthropic", "door", "haiku", "true"]])
+      made.calls.withLock { $0 } == [
+        ["anthropic", "https://gw.example.com/anthropic", "door", "haiku", "true"]
+      ])
+  }
+
+  @Test(arguments: [SummaryProvider.ollama, .lmstudio, .custom])
+  func aLocalOrOwnServerIsAskedWithoutAKey(_ named: SummaryProvider) async {
+    let made = Made()
+    let settings = SummarySettings(provider: named, endpoint: "https://x.example.com/v1")
+    let built = await provider(key: nil, made: made).summarizer(
+      for: settings, allowInsecure: false)
+    #expect(built != nil)
+    #expect(
+      made.calls.withLock { $0 } == [
+        [named.rawValue, "https://x.example.com/v1", "no key", "", "false"]
+      ])
+  }
+
+  @Test(arguments: [SummaryProvider.ollama, .lmstudio])
+  func aLocalServerNeverGetsASavedKey(_ named: SummaryProvider) async {
+    let made = Made()
+    var settings = SummarySettings()
+    settings.select(named)
+    _ = await provider(key: "door", made: made).summarizer(for: settings, allowInsecure: false)
+    #expect(made.calls.withLock { $0.map { $0[2] } } == ["no key"])
   }
 }

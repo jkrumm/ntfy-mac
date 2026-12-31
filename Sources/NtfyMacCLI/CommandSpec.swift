@@ -117,6 +117,7 @@ extension CommandSpec {
         "ntfy-mac config quiet-hours off", "ntfy-mac config meeting show",
         "ntfy-mac config meeting set --mode pause --no-urgent-bypass",
         "ntfy-mac config meeting reset", "ntfy-mac config set summary.enabled on",
+        "ntfy-mac config set summary.provider ollama",
         "ntfy-mac config set summary.endpoint https://api.anthropic.com",
         "ntfy-mac config summary-key set", "ntfy-mac config summary-key clear",
       ]),

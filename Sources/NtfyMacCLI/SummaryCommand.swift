@@ -128,11 +128,11 @@ struct SummaryCommand: CLICommand {
     guard let endpoint = config.summary.endpoint else {
       throw CLIFailure.runtime(
         "summary-not-configured",
-        "No endpoint. Set one: ntfy-mac config set summary.endpoint https://api.anthropic.com")
+        "No endpoint. Pick a provider: ntfy-mac config set summary.provider anthropic")
     }
     guard
       let summarizer = await environment.summarizers.summarizer(
-        endpoint: endpoint, model: config.summary.model, allowInsecure: config.allowInsecure)
+        for: config.summary, allowInsecure: config.allowInsecure)
     else {
       let saved = try? await environment.summaryKeys.summaryKey()
       let elsewhere = saved.map { !$0.belongs(to: endpoint) } ?? false
@@ -143,7 +143,8 @@ struct SummaryCommand: CLICommand {
     }
     let reply = try await summarizer.line(SummaryPrompt.sample(now: environment.clock.now()))
     let report = SummaryTestReport(ok: true, model: config.summary.model, reply: reply)
-    out.result(report, text: "OK (\(report.model)): \(reply)")
+    let asked = report.model.isEmpty ? "" : " (\(report.model))"
+    out.result(report, text: "OK\(asked): \(reply)")
   }
 }
 
@@ -248,6 +249,20 @@ extension CLIEnvironment {
   func keepSummaryKey(movingTo endpoint: String?, _ out: Output) async throws {
     let old = try await config.loadChecked().summary.endpoint
     try await storedSummaryKeys.keepSummaryKey(at: old, movingTo: endpoint)
+    await noteSummaryKeyElsewhere(endpoint, out)
+  }
+
+  /// The same before `summary.provider` changes; nil is its reset. A key that names no address
+  /// yet stays with the provider it was stored under.
+  func keepSummaryKey(selecting provider: SummaryProvider?, _ out: Output) async throws {
+    let old = try await config.loadChecked().summary
+    var new = old
+    if let provider { new.select(provider) } else { new.resetProvider() }
+    try await storedSummaryKeys.keepSummaryKey(from: old, to: new)
+    if new.provider.takesKey { await noteSummaryKeyElsewhere(new.endpoint, out) }
+  }
+
+  private func noteSummaryKeyElsewhere(_ endpoint: String?, _ out: Output) async {
     // Only a note: a Keychain that cannot be read was already refused above where it matters.
     if let saved = try? await storedSummaryKeys.summaryKey(), !saved.belongs(to: endpoint) {
       out.note(
