@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
@@ -90,7 +91,7 @@ struct HistorySidebar: View {
       if urgent {
         Image(systemName: "exclamationmark.circle.fill")
           .font(.caption)
-          .foregroundStyle(.red)
+          .foregroundStyle(Theme.Status.bad)
           .help("Urgent message waiting")
           .accessibilityLabel("Urgent message waiting")
       }

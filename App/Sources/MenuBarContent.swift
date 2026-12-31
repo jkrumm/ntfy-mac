@@ -1,4 +1,5 @@
 import AppKit
+import BasaltUI
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -34,22 +35,16 @@ struct MenuBarContent: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: 8) {
       StatusLine(model: model, open: coordinator.show)
+        .padding(.horizontal, 6)
       if let failure = model.actionFailure {
-        Label(failure, systemImage: "exclamationmark.triangle.fill")
-          .font(.caption)
-          .foregroundStyle(.orange)
-          .lineLimit(3)
-          .fixedSize(horizontal: false, vertical: true)
+        NoticeStrip(.warn, failure)
       }
       if let problem = model.permission?.problems.first {
-        Label(problem.hint, systemImage: "exclamationmark.triangle.fill")
-          .font(.caption)
-          .foregroundStyle(.orange)
+        StatusLabel(.warn, problem.hint)
           .lineLimit(3)
-          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 6)
       }
     }
-    .padding(.horizontal, 6)
     .padding(.vertical, 4)
   }
 
@@ -71,11 +66,8 @@ struct MenuBarContent: View {
       }
     }
     if let problem = model.presentingError {
-      Label(problem, systemImage: "exclamationmark.triangle.fill")
-        .font(.caption)
-        .foregroundStyle(.orange)
+      StatusLabel(.warn, problem)
         .lineLimit(3)
-        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 6)
     }
   }
@@ -170,11 +162,10 @@ private struct StatusLine: View {
 
   private var color: Color {
     switch model.connection {
-    case .connected: .green
-    case .connecting, .sleeping: .yellow
-    case .notConfigured: .gray
-    case .retrying, .offline: .orange
-    case .needsAttention, .historyUnavailable: .red
+    case .connected: Theme.Status.good
+    case .connecting, .sleeping, .notConfigured: Theme.Status.neutral
+    case .retrying, .offline: Theme.Status.warn
+    case .needsAttention, .historyUnavailable: Theme.Status.bad
     }
   }
 }
@@ -221,7 +212,7 @@ private struct MessageRowView: View {
   }
 
   private var marker: Color {
-    if row.isUrgent { return row.priority >= .max ? .red : .orange }
+    if row.isUrgent { return row.priority >= .max ? Theme.Status.bad : Theme.Status.warn }
     return row.isRead ? .clear : .accentColor
   }
 }

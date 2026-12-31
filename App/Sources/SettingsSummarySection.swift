@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -96,9 +97,9 @@ private struct SummaryTestView: View {
     case .testing:
       ProgressView().controlSize(.small)
     case .succeeded(let reply):
-      Label(reply, systemImage: "checkmark.circle.fill").foregroundStyle(.green).lineLimit(2)
+      StatusLabel(.good, reply).lineLimit(2)
     case .failed(let reason):
-      Label(reason, systemImage: "xmark.octagon.fill").foregroundStyle(.red).lineLimit(3)
+      StatusLabel(.bad, reason).lineLimit(3)
     }
   }
 }

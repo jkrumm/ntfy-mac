@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
@@ -63,7 +64,7 @@ struct HistoryDetailActions: View {
       } second: {
         Label("Acknowledged", systemImage: "checkmark.circle.fill")
           .font(.subheadline)
-          .foregroundStyle(.green)
+          .foregroundStyle(Theme.Status.good)
           .help("Acknowledged")
       }
     }

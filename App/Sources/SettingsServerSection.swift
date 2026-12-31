@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -14,12 +15,7 @@ struct ServerTestResultView: View {
       ProgressView("Testing the connection…")
         .controlSize(.small)
     case .finished(let result):
-      Label(
-        result.explanation,
-        systemImage: state.isSaved ? "checkmark.circle.fill" : "xmark.octagon.fill"
-      )
-      .foregroundStyle(state.isSaved ? .green : .red)
-      .fixedSize(horizontal: false, vertical: true)
+      StatusLabel(state.isSaved ? .good : .bad, result.explanation)
     }
   }
 }
@@ -58,13 +54,11 @@ struct SettingsServerSection: View {
             set: { value in Task { await model.setAllowInsecure(value) } })
         )
         .help(settingCommandHint(.allowInsecure))
-        Label(
+        StatusLabel(
+          .warn,
           "Without https the token is sent unencrypted and anyone on the network path can read it. "
-            + "Only turn this on for a server on a network you trust.",
-          systemImage: "exclamationmark.triangle.fill"
+            + "Only turn this on for a server on a network you trust."
         )
-        .font(.callout)
-        .foregroundStyle(.orange)
       }
     }
     .formStyle(.grouped)

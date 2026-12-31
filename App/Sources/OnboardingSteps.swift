@@ -1,3 +1,4 @@
+import BasaltUI
 import NtfyAppLogic
 import SwiftUI
 
@@ -38,7 +39,7 @@ struct OnboardingNotificationsStep: View {
         case .sent:
           Label("Sent. Did it arrive?", systemImage: "checkmark.circle").foregroundStyle(.secondary)
         case .failed(let reason):
-          Label(reason, systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+          StatusLabel(.bad, reason)
         }
       }
     }
@@ -56,7 +57,7 @@ struct OnboardingLoginStep: View {
       .foregroundStyle(.secondary)
       Toggle("Launch ntfy-mac at login", isOn: $model.launchAtLogin)
       if let error = model.loginError {
-        Label(error, systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+        StatusLabel(.bad, error)
       }
     }
   }
