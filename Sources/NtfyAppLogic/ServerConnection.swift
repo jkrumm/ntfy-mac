@@ -142,104 +142,45 @@ struct ServerConnection {
     return result
   }
 
-  /// Saves a server that is read without an account. A token always wins over that choice and
-  /// would go to the typed server, so a stored one stays unless `removeToken` says otherwise; it
-  /// is deleted only after the test passed and comes back when the config cannot be written.
+  /// Saves a server that is read without an account (`PublicServerSetup`), in the window's words.
   ///
   /// - Parameter topicText: Added to the topics already in the config; empty keeps only those.
   func testAndSavePublic(urlText: String, topicText: String, removeToken: Bool) async
     -> PublicSetupOutcome
   {
-    let plan: PublicPlan
-    do throws(Refusal) {
-      plan = try await publicPlan(urlText: urlText, topicText: topicText)
-    } catch {
-      return .finished(.invalid(reason: error.reason))
-    }
-    guard !plan.holdsToken || removeToken else { return .needsTokenRemoval }
-    let result = await tester.testPublic(url: plan.address, topics: plan.topics)
-    guard case .ok = result else { return .finished(result) }
-    do throws(Refusal) {
-      try await savePublic(plan)
-    } catch {
-      return .finished(.invalid(reason: error.reason))
-    }
-    return .finished(result)
-  }
-
-  /// What a public save would do, from what was typed and what is stored now.
-  private struct PublicPlan {
-    let address: String
-    /// Everything to test, the saved topics first.
-    let topics: [String]
-    let added: [String]
-    /// A token from the Keychain or the file.
-    let holdsToken: Bool
-    let keychainToken: String?
-  }
-
-  private struct Refusal: Error {
-    let reason: String
-  }
-
-  private func publicPlan(urlText: String, topicText: String) async throws(Refusal) -> PublicPlan {
-    guard environment.token?.isEmpty != false else {
-      throw Refusal(reason: "NTFY_TOKEN is set and would be sent to the server. Unset it first.")
-    }
+    func refused(_ reason: String) -> PublicSetupOutcome { .finished(.invalid(reason: reason)) }
     let url: URL
     do {
       url = try ServerAddress.parse(urlText)
     } catch {
-      throw Refusal(reason: error.description)
+      return refused(error.description)
     }
     let topic = topicText.trimmingCharacters(in: .whitespacesAndNewlines)
     if !topic.isEmpty, !TopicResolver.isValid(topic) {
-      throw Refusal(reason: "\(topic) is not a topic name: letters, digits, - and _, at most 64.")
+      return refused("\(topic) is not a topic name: letters, digits, - and _, at most 64.")
     }
-    let stored: Config
-    let keychain: String?
-    do throws(NtfyError) {
-      stored = try await config.load()
-      keychain = try await secrets.token()
+    let setup = PublicServerSetup(config: config, secrets: secrets, tester: tester)
+    do throws(PublicServerSetup.Refusal) {
+      let topics = try await setup.connect(
+        url: url, adding: topic.isEmpty ? [] : [topic], removeToken: removeToken,
+        environmentToken: environment.token)
+      return .finished(.ok(topics: topics))
     } catch {
-      throw Refusal(reason: "The saved settings could not be read: \(error).")
-    }
-    let added = topic.isEmpty || stored.extraTopics.contains(topic) ? [] : [topic]
-    let topics = stored.extraTopics + added
-    guard !topics.isEmpty else { throw Refusal(reason: "Enter a topic to read.") }
-    let held = ConfigResolver.token(
-      config: stored, keychainToken: keychain, environment: ConfigEnvironment())
-    return PublicPlan(
-      address: url.absoluteString, topics: topics, added: added, holdsToken: held != nil,
-      keychainToken: keychain)
-  }
-
-  private func savePublic(_ plan: PublicPlan) async throws(Refusal) {
-    if plan.keychainToken != nil {
-      do throws(NtfyError) {
-        try await secrets.deleteToken()
-      } catch {
-        throw Refusal(reason: "The token could not be removed, so nothing was saved: \(error).")
+      switch error {
+      case .tokenStored: return .needsTokenRemoval
+      case .testFailed(let result): return .finished(result)
+      case .environmentToken:
+        return refused("NTFY_TOKEN is set and would be sent to the server. Unset it first.")
+      case .unreadable(let cause):
+        return refused("The saved settings could not be read: \(cause).")
+      case .noTopic: return refused("Enter a topic to read.")
+      case .tokenNotRemoved(let cause):
+        return refused("The token could not be removed, so nothing was saved: \(cause).")
+      case .notSaved(let cause, let restore):
+        let lost =
+          restore == nil ? "" : " The removed token could not be put back; enter it again."
+        return refused("The connection works, but saving failed: \(cause).\(lost)")
       }
-    }
-    let (address, added) = (plan.address, plan.added)
-    do throws(NtfyError) {
-      try await config.update { stored in
-        stored.url = address
-        stored.token = nil
-        stored.anonymous = true
-        stored.extraTopics += added.filter { !stored.extraTopics.contains($0) }
-      }
-    } catch {
-      var reason = "The connection works, but saving failed: \(error)."
-      if let token = plan.keychainToken {
-        do throws(NtfyError) {
-          try await secrets.setToken(token)
-        } catch {
-          reason += " The removed token could not be put back; enter it again."
-        }
-      }
-      throw Refusal(reason: reason)
     }
   }
 

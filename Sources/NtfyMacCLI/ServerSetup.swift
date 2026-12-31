@@ -40,51 +40,40 @@ struct ServerSetup {
     return Report(url: address, topics: topics, appRunning: await startApp())
   }
 
-  /// Connects without an account. A token always wins over that choice, and would go to the new
-  /// server, so a present one ends this before any request or write unless `forgetToken` is set.
-  /// It is deleted only after the test passed and comes back when the config cannot be written.
+  /// Connects without an account (`PublicServerSetup`), in the command line's words.
   func connectPublic(url: URL, topics: [String], forgetToken: Bool) async throws -> Report {
-    guard environment.variables["NTFY_TOKEN"]?.isEmpty != false else {
-      throw CLIFailure.tokenPresent(
-        "NTFY_TOKEN is set and would be sent to the server. Unset it first.")
-    }
-    let stored = try await environment.config.loadChecked()
-    let previous = try await environment.secrets.token()
-    let storedToken = ConfigResolver.token(
-      config: stored, keychainToken: previous, environment: ConfigEnvironment())
-    guard storedToken == nil || forgetToken else {
-      throw CLIFailure.tokenPresent(
-        "A token is stored and would be sent to the server. Add --forget-token to delete it.")
-    }
-    let wanted = Self.adding(topics, to: stored.extraTopics)
-    guard !wanted.isEmpty else { throw CLIFailure.usage("Name a topic to read: --topic <topic>.") }
-    out.note("Testing connection...")
-    let address = url.absoluteString
-    let readable = try await testPublic(address, topics: wanted)
-    if previous != nil { _ = try await environment.secrets.deleteToken() }
-    do {
-      try await environment.config.update { config in
-        config.url = address
-        config.token = nil
-        config.anonymous = true
-        config.extraTopics = Self.adding(topics, to: config.extraTopics)
-      }
+    let setup = PublicServerSetup(
+      config: environment.config, secrets: environment.secrets, tester: environment.serverTester())
+    let readable: [String]
+    do throws(PublicServerSetup.Refusal) {
+      readable = try await setup.connect(
+        url: url, adding: topics, removeToken: forgetToken,
+        environmentToken: environment.variables["NTFY_TOKEN"],
+        willTest: { [out] in out.note("Testing connection...") })
     } catch {
-      if previous != nil { await restore(previous) }
-      throw error
+      throw failure(for: error)
     }
-    return Report(url: address, topics: readable, appRunning: await startApp())
+    return Report(url: url.absoluteString, topics: readable, appRunning: await startApp())
   }
 
-  private static func adding(_ topics: [String], to existing: [String]) -> [String] {
-    topics.reduce(into: existing) { if !$0.contains($1) { $0.append($1) } }
-  }
-
-  private func testPublic(_ address: String, topics: [String]) async throws -> [String] {
-    let result = await environment.serverTester().testPublic(url: address, topics: topics)
-    if let failure = result.failure { throw failure }
-    guard case .ok(let readable) = result else { return [] }
-    return readable
+  private func failure(for refusal: PublicServerSetup.Refusal) -> any Error {
+    switch refusal {
+    case .environmentToken:
+      return CLIFailure.tokenPresent(
+        "NTFY_TOKEN is set and would be sent to the server. Unset it first.")
+    case .tokenStored:
+      return CLIFailure.tokenPresent(
+        "A token is stored and would be sent to the server. Add --forget-token to delete it.")
+    case .noTopic: return CLIFailure.usage("Name a topic to read: --topic <topic>.")
+    case .testFailed(let result):
+      return result.failure ?? CLIFailure.runtime("invalid-response", "The test failed.")
+    case .unreadable(let error), .tokenNotRemoved(let error): return error
+    case .notSaved(let error, let restore):
+      if let restore {
+        out.note("Could not restore the previous token in the Keychain: \(restore.cliMessage)")
+      }
+      return error
+    }
   }
 
   /// Whether a token would be sent along, wherever it comes from.
