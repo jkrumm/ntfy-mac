@@ -12,6 +12,8 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
   case historyUnavailable
   /// An action could not be saved.
   case actionFailed
+  /// Ten topics: a flood, a burst, an open outage and a question.
+  case busy
 }
 
 /// The states of the History window that are reviewed.
@@ -39,6 +41,8 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   case newMessage, sending, failed
   /// An action could not be saved: the strip above the list.
   case actionFailed
+  /// The busy week: ten topics, a muted flood, a burst, both outages and a question.
+  case busy
 }
 
 /// One image of the UI snapshot set: what is drawn and at which size. The app's snapshot build
@@ -129,7 +133,7 @@ public enum SnapshotPlan {
   private static let histories: [SnapshotSpec] = {
     let window = AppWindow.history
     let both: [HistoryScenario] = [
-      .selected, .acknowledged, .all, .filtered, .needsAcknowledgement,
+      .selected, .acknowledged, .all, .filtered, .needsAcknowledgement, .busy,
     ]
     let defaultOnly: [HistoryScenario] = [
       .nothingToAcknowledge, .long, .noMatch, .empty, .unavailable, .newMessage, .sending, .failed,
