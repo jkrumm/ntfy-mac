@@ -42,6 +42,7 @@ import Testing
         if case .noTopics = await rig.supervisor.currentStatus { return true }
         return false
       })
+    #expect(await rig.supervisor.subscribedTopics.isEmpty)
     await rig.supervisor.stop()
   }
 }

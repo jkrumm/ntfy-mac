@@ -57,7 +57,11 @@ extension StreamSupervisor {
       options.log(
         "ignored \(resolved.overflow.count) topic(s) beyond the \(TopicResolver.maxTopics) limit")
     }
-    guard !resolved.topics.isEmpty else { throw .noTopics }
+    guard !resolved.topics.isEmpty else {
+      // Nothing is followed any more; `status` and `wait` read this list.
+      currentTopics = []
+      throw .noTopics
+    }
     return resolved.topics
   }
 
