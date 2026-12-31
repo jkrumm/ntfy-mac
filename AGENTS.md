@@ -24,7 +24,7 @@ Rules: actors own mutable state (stream supervisor, delivery queue); no singleto
 
 A lead runs `make preflight` (the linters, no build, no test slot) until green, then `make check-fast` (no `xcodebuild`); CI runs the parts of `make check`, except that a pull request draws the windows (artifact `snapshots`) and the Release app is built after the merge. One suite: `make test FILTER=<regex>`; never bare `swift test` or `build`. What each target runs, where CI runs it and the `FORCE=1` guard: [docs/gate.md](docs/gate.md).
 
-Changed what a window or the menu bar panel shows? Before the review run `FORCE=1 SNAP_ONLY=<surface> make snapshots`, open light and dark, check them against [docs/design/verdicts.md](docs/design/verdicts.md), ship with `--picture`. Run `app` locally only when the Issue's acceptance names it or to reproduce a CI failure.
+Changed what a window or the menu bar panel shows? Before the review run `FORCE=1 SNAP_ONLY=<surface> make snapshots`, open light and dark, check them against [docs/design/verdicts.md](docs/design/verdicts.md), ship with `--picture`; for the panel also run `FORCE=1 make view-tests` (VoiceOver walk and keys). Run `app` locally only when the Issue's acceptance names it or to reproduce a CI failure.
 
 Run Swift through make: bare `swift test` or `build` is uncapped and peaks at 3.3 GiB.
 

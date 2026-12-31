@@ -14,18 +14,21 @@ struct MenuBarContent: View {
   let updates: UpdateMenuModel
   /// What is chosen each time the panel opens: nothing, except in the UI snapshots.
   private let initialSelection: PanelSelection
+  private let close: @MainActor () -> Void
   @State private var selection: PanelSelection
   @Environment(\.openWindow) private var openWindow
 
   init(
     model: AppModel, windows: WindowRouter, coordinator: WindowCoordinator,
-    updates: UpdateMenuModel, initialSelection: PanelSelection = PanelSelection()
+    updates: UpdateMenuModel, initialSelection: PanelSelection = PanelSelection(),
+    close: @escaping @MainActor () -> Void = PanelWindow.close
   ) {
     self.model = model
     self.windows = windows
     self.coordinator = coordinator
     self.updates = updates
     self.initialSelection = initialSelection
+    self.close = close
     _selection = State(initialValue: initialSelection)
   }
 
@@ -168,6 +171,7 @@ struct MenuBarContent: View {
         Text(key).foregroundStyle(.secondary).accessibilityHidden(true)
       }
       .font(.callout)
+      .frame(minHeight: 24)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -191,7 +195,7 @@ struct MenuBarContent: View {
     case .clear: Task { await model.clear() }
     case .history: coordinator.show(.history)
     case .choose(let option): choose(option)
-    case .close: PanelWindow.close()
+    case .close: close()
     }
   }
 

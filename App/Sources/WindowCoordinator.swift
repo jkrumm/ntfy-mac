@@ -15,10 +15,13 @@ final class WindowCoordinator {
   private var queued: [AppWindow] = []
   private var closing: Task<Void, Never>?
   private let onClose: (AppWindow) -> Void
+  private let opening: ((AppWindow) -> Void)?
 
-  /// `onClose` is called with each of our windows that closes.
-  init(onClose: @escaping (AppWindow) -> Void) {
+  /// `onClose` is called with each of our windows that closes. `opening` takes the place of
+  /// bringing the app forward and opening the window, for tests.
+  init(onClose: @escaping (AppWindow) -> Void, opening: ((AppWindow) -> Void)? = nil) {
     self.onClose = onClose
+    self.opening = opening
     closing = Task { [weak self] in
       let closes = NotificationCenter.default.notifications(named: NSWindow.willCloseNotification)
       for await note in closes {
@@ -50,6 +53,7 @@ final class WindowCoordinator {
       queued.append(window)
       return
     }
+    if let opening { return opening(window) }
     NSApp.setActivationPolicy(.regular)
     NSApp.activate()
     opener(id: window.rawValue)

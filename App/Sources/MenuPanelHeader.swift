@@ -41,9 +41,15 @@ struct MenuPanelHeader: View {
       if model.isHolding { Image(systemName: "bell.slash.fill") }
       Text(verbatim: model.statusLine(now: now)).lineLimit(1)
       if model.canEndHold {
-        Button("Resume") { Task { await model.endHold() } }
-          .buttonStyle(.link)
-          .padding(.leading, 4)
+        Button {
+          Task { await model.endHold() }
+        } label: {
+          Text("Resume").frame(minHeight: 24).contentShape(Rectangle())
+        }
+        .buttonStyle(.link)
+        // The hit area is taller than the line; the line keeps its height.
+        .padding(.vertical, -5)
+        .padding(.leading, 4)
       }
     }
     .font(.callout)
@@ -62,7 +68,7 @@ struct MenuPanelHeader: View {
     }
     .buttonStyle(MenuRowStyle(chosen: selection.menu == menu))
     .help(title + key)
-    .accessibilityValue(selection.menu == menu ? "Open" : "Closed")
+    .accessibilityValue(selection.menu == menu ? "Expanded" : "Collapsed")
   }
 
   private func options(_ menu: PanelSelection.Menu) -> some View {

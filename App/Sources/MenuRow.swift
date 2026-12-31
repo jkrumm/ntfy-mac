@@ -29,3 +29,22 @@ struct MenuRowStyle: ButtonStyle {
     }
   }
 }
+
+/// Done on a row of the menu bar panel. While it is not `shown` it draws nothing but keeps its place,
+/// so VoiceOver and Tab still reach it.
+struct MenuDoneStyle: ButtonStyle {
+  let shown: Bool
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.subheadline)
+      .padding(.horizontal, 8)
+      .frame(minHeight: 24)
+      .background(
+        RoundedRectangle(cornerRadius: 6)
+          .fill(.primary.opacity(configuration.isPressed ? 0.2 : 0.09))
+      )
+      .opacity(shown ? 1 : 0)
+      .contentShape(Rectangle())
+  }
+}

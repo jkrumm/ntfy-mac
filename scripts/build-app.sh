@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # build-app.sh <derived-data-dir> [xcodebuild settings…] — the app build behind `make app` and `make snapshots-build`,
 # shaped to stay under the step's 2 GiB peak budget (project.yaml `budgets.peak`, default). Run it from the repo root.
-# APP_SCHEME (NtfyMac) and APP_CONFIGURATION (Release) pick the build; NtfyMacSnapshots bundles no CLI, so none is built.
+# APP_SCHEME (NtfyMac), APP_CONFIGURATION (Release) and APP_ACTION (build) pick the build; only NtfyMac bundles the CLI, so
+# the others build none.
 #
 # Both halves of the Release build compile GRDB with whole-module optimisation, one swift-frontend of 1.1 to 1.3 GiB (package targets ignore
 # SWIFT_COMPILATION_MODE, and a lower thread count does not shrink it). So:
@@ -25,10 +26,10 @@ cp Package.resolved "$pins"
 trap 'cp "$pins" Package.resolved; rm -f "$pins"' EXIT
 
 # The same scrubbed environment as the script phase in App/project.yml, which asks this build for its bin path.
-if [ "$scheme" != NtfyMacSnapshots ]; then
+if [ "$scheme" = NtfyMac ]; then
   env -u SDKROOT -u MACOSX_DEPLOYMENT_TARGET -u CC -u CXX -u LD -u LIBRARY_PATH \
     xcrun swift build ${jobs:+-j "$jobs"} -c release --arch arm64 --product ntfy-mac --scratch-path .build/cli -debug-info-format none
 fi
 
 xcodebuild -project App/NtfyMac.xcodeproj -scheme "$scheme" -configuration "$configuration" -derivedDataPath "$derived" ${jobs:+-jobs "$jobs"} \
-  CLI_PREBUILT=YES GCC_GENERATE_DEBUGGING_SYMBOLS=NO DEBUG_INFORMATION_FORMAT=dwarf "$@" build
+  CLI_PREBUILT=YES GCC_GENERATE_DEBUGGING_SYMBOLS=NO DEBUG_INFORMATION_FORMAT=dwarf "$@" "${APP_ACTION:-build}"

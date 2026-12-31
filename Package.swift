@@ -33,8 +33,8 @@ let package = Package(
     .target(name: "NtfyPlatform", dependencies: ["NtfyCore"], swiftSettings: strict),
     // Versioned CLI <-> app wire protocol. Standalone.
     .target(name: "NtfyIPC", swiftSettings: strict),
-    // What the app does with a socket request, behind ports, so tests can drive it. The app
-    // target has no test target of its own.
+    // What the app does with a socket request, behind ports, so tests can drive it. The app's
+    // views are tested in App/Tests (App/project.yml).
     .target(name: "NtfyAppLogic", dependencies: ["NtfyCore", "NtfyIPC"], swiftSettings: strict),
     // In-memory fakes for every port; linked by test targets only.
     .target(name: "NtfyTesting", dependencies: ["NtfyCore"], swiftSettings: strict),

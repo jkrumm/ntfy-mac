@@ -5,6 +5,7 @@ included:
   - Sources
   - tests
   - App/Sources
+  - App/Tests
   - Package.swift
 
 excluded:
