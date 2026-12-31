@@ -22,11 +22,10 @@ public final class HistoryModel {
   public internal(set) var topics: [TopicSummary] = []
   /// Topics with an unacknowledged message that needs one, for the sidebar's marker.
   public internal(set) var urgentTopics: Set<String> = []
-  /// How many messages still wait for an acknowledgement, across all topics; the sidebar badge.
-  /// The same rule as `canAcknowledge` and `AppModel.unacknowledgedCount`.
-  public internal(set) var pendingCount = 0
-  /// The same, per topic, for the sidebar menus.
-  public internal(set) var pendingByTopic: [String: Int] = [:]
+  /// The open groups of the last 24 hours; the number beside Open in the sidebar.
+  public internal(set) var openCount = 0
+  /// What `clear(_:)` would acknowledge, per topic.
+  public internal(set) var clearableByTopic: [String: Int] = [:]
   /// What the user decided per topic (mute, minimum priority, emoji, hide from All messages), as
   /// last read from the config.
   public internal(set) var topicSettings: [String: TopicSettings] = [:]
@@ -83,11 +82,11 @@ public final class HistoryModel {
   public var unreadOnly = false {
     didSet { if unreadOnly != oldValue { filtersChanged() } }
   }
-  /// Only the messages that wait for an acknowledgement (see `canAcknowledge`), in every topic.
+  /// Only what is still open (the open and older groups of `Glance`), in every topic.
   /// A view of its own like the selected topic, so `isNarrowing` and `clearNarrowing()` leave it;
   /// use `show(_:)` to move between the views.
-  public var needsAcknowledgementOnly = false {
-    didSet { if needsAcknowledgementOnly != oldValue { filtersChanged() } }
+  public var openOnly = false {
+    didSet { if openOnly != oldValue { filtersChanged() } }
   }
 
   // MARK: Composer
@@ -259,7 +258,6 @@ public final class HistoryModel {
       text: trimmedSearch.isEmpty ? nil : trimmedSearch,
       minPriority: minPriority, since: dateFilter.start(from: clock.now(), calendar: calendar),
       until: until, limit: limit, offset: offset,
-      unacknowledgedFrom: needsAcknowledgementOnly ? acknowledgePolicy.minPriority : nil,
       excludingTopics: scope == .all ? hiddenTopics : [])
   }
 
@@ -270,13 +268,13 @@ public final class HistoryModel {
     var minPriority: Priority?
     var date: HistoryDateFilter
     var unreadOnly: Bool
-    var needsAcknowledgementOnly: Bool
+    var openOnly: Bool
   }
 
   var filters: Filters {
     Filters(
       topic: selectedTopic, text: trimmedSearch, minPriority: minPriority, date: dateFilter,
-      unreadOnly: unreadOnly, needsAcknowledgementOnly: needsAcknowledgementOnly)
+      unreadOnly: unreadOnly, openOnly: openOnly)
   }
 
   private func filtersChanged() {
@@ -303,7 +301,7 @@ public final class HistoryModel {
     minPriority = nil
     dateFilter = .all
     unreadOnly = false
-    needsAcknowledgementOnly = false
+    openOnly = false
     selectedTopic = nil
   }
 

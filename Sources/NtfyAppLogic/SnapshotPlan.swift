@@ -39,10 +39,10 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   case all
   /// Priority, date and unread filters are on.
   case filtered
-  /// The "Needs acknowledgement" view with the urgent message selected.
-  case needsAcknowledgement
-  /// The same view with nothing left to acknowledge.
-  case nothingToAcknowledge
+  /// The Open view with the urgent message selected.
+  case open
+  /// The same view with nothing left open.
+  case nothingOpen
   /// The `selected` message after it was acknowledged: every element sits where it did there.
   case acknowledged
   /// A message with four sender actions: one done, one running, one a Mac cannot run.
@@ -145,15 +145,15 @@ public enum SnapshotPlan {
     SnapshotSpec(.popover($0), width: popoverWidth, height: nil)
   }
 
-  /// The log with a selection and without, the filtered one and the acknowledgement view, at both
+  /// The log with a selection and without, the filtered one and the Open view, at both
   /// sizes; the other states at the default size.
   private static let histories: [SnapshotSpec] = {
     let window = AppWindow.history
     let both: [HistoryScenario] = [
-      .selected, .acknowledged, .all, .filtered, .needsAcknowledgement, .busy,
+      .selected, .acknowledged, .all, .filtered, .open, .busy,
     ]
     let defaultOnly: [HistoryScenario] = [
-      .nothingToAcknowledge, .senderActions, .long, .noMatch, .empty, .unavailable, .newMessage,
+      .nothingOpen, .senderActions, .long, .noMatch, .empty, .unavailable, .newMessage,
       .sending, .failed,
       .actionFailed,
     ]

@@ -30,7 +30,7 @@ import Testing
     let rig = HistoryModelRig()
     await rig.add("a", priority: .max)
     await rig.start()
-    #expect(rig.model.pendingCount == 1)
+    #expect(rig.model.clearableByTopic == ["alerts": 1])
     #expect(rig.model.urgentTopics == ["alerts"])
     #expect(await rig.pipeline.history.unacknowledgedReadCount == 0)
     rig.model.stop()
@@ -38,14 +38,18 @@ import Testing
 
   @Test func oneSelectionReadsOneMessageAndNoList() async {
     let rig = await rig(3)
-    let lists = await rig.pipeline.history.entriesQueries.count
+    // A list asks for one page; the open count's read does not.
+    let listReads = {
+      await rig.pipeline.history.entriesQueries.count { $0.limit == HistoryModel.defaultPageSize }
+    }
+    let lists = await listReads()
     let messages = await rig.pipeline.history.messageReadCount
     await rig.model.select(key("m1"))
     // The change signal of marking it read is followed too.
     await rig.model.refresh()
     #expect(rig.model.detail?.isRead == true)
     #expect(await rig.pipeline.history.messageReadCount == messages + 1)
-    #expect(await rig.pipeline.history.entriesQueries.count == lists)
+    #expect(await listReads() == lists)
     rig.model.stop()
   }
 

@@ -4,7 +4,7 @@ import NtfyTesting
 import Testing
 
 /// A topic hidden from "All messages": out of that list, its count and the search there, but in
-/// its own view and in the Unacknowledged view. And the sidebar menu's writes to the config.
+/// its own view and in the Open view. And the sidebar menu's writes to the config.
 @MainActor @Suite struct HistoryModelHideFromAllTests {
   private func rig(hidden: Bool = true) async -> HistoryModelRig {
     let config = Config(
@@ -38,11 +38,12 @@ import Testing
     rig.model.stop()
   }
 
-  @Test func theUnacknowledgedViewStillListsIt() async {
+  @Test func theOpenViewStillListsIt() async {
     let rig = await rig()
-    rig.model.show(.needsAcknowledgement)
+    rig.model.show(.open)
     await rig.model.refresh()
-    #expect(rig.ids() == ["u1"])
+    // u2 says the same as the urgent u1, so the two are one open group.
+    #expect(rig.ids() == ["u2", "u1"])
     rig.model.stop()
   }
 
@@ -71,21 +72,18 @@ import Testing
     rig.model.show(.topic("updates"))
     await rig.model.refresh()
     #expect(rig.ids() == ["u2", "u1"])
-    rig.model.show(.needsAcknowledgement)
+    rig.model.show(.open)
     await rig.model.refresh()
-    #expect(rig.ids() == ["u1"])
+    #expect(rig.ids().isEmpty)
     rig.model.stop()
   }
 
-  @Test func acknowledgeAllOnAllMessagesLeavesAMutedTopicWaiting() async {
+  @Test func clearOnAllMessagesLeavesAMutedTopicWaiting() async {
     let rig = await rig(hidden: false)
     await rig.model.setMute(true, topic: "updates")
-    #expect(rig.model.pendingCount(in: .all) == 0)
-    #expect(rig.model.pendingCount(in: .needsAcknowledgement) == 1)
-    await rig.model.acknowledgeAll(in: .all)
-    #expect(rig.model.pendingCount == 1)
-    await rig.model.acknowledgeAll(in: .needsAcknowledgement)
-    #expect(rig.model.pendingCount == 0)
+    await rig.model.clear(.all)
+    let waiting = await rig.pipeline.history.unacknowledged(minPriority: .high)
+    #expect(waiting.map(\.message.id) == ["u1"])
     rig.model.stop()
   }
 
@@ -99,12 +97,12 @@ import Testing
     rig.model.stop()
   }
 
-  @Test func markAllReadOnAllMessagesLeavesAHiddenTopicAlone() async {
+  @Test func clearOnAllMessagesLeavesAHiddenTopicAlone() async {
     let rig = await rig()
-    await rig.model.markAllRead(topic: nil)
+    await rig.model.clear(.all)
     #expect(rig.model.topics.first { $0.topic == "alerts" }?.unread == 0)
     #expect(rig.model.topics.first { $0.topic == "updates" }?.unread == 2)
-    await rig.model.markAllRead(topic: "updates")
+    await rig.model.clear(.topic("updates"))
     #expect(rig.model.topics.first { $0.topic == "updates" }?.unread == 0)
     #expect(rig.model.shownInAll.map(\.topic) == ["alerts"])
     rig.model.stop()

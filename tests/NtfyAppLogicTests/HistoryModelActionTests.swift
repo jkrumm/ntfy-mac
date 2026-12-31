@@ -36,16 +36,16 @@ import Testing
     rig.model.stop()
   }
 
-  @Test func markAllReadHandlesOneTopicOrEveryTopic() async {
+  @Test func clearReadsOneTopicOrEveryTopic() async {
     let rig = HistoryModelRig()
     await rig.add("a1", topic: "alerts", age: 3)
     await rig.add("a2", topic: "alerts", age: 2)
     await rig.add("b1", topic: "builds", age: 1)
     await rig.start()
-    await rig.model.markAllRead(topic: "alerts")
+    await rig.model.clear(.topic("alerts"))
     #expect(rig.model.topics.first { $0.topic == "alerts" }?.unread == 0)
     #expect(rig.model.topics.first { $0.topic == "builds" }?.unread == 1)
-    await rig.model.markAllRead(topic: nil)
+    await rig.model.clear(.all)
     #expect(rig.model.totalUnread == 0)
     rig.model.stop()
   }

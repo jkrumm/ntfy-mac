@@ -120,6 +120,15 @@ extension Glance {
     return make(messages, config: config, since: since, now: now, gap: gap)
   }
 
+  /// How many open groups there are in the last 24 hours, from the messages of those hours alone.
+  public static func recentOpenCount(
+    _ inbox: any HistoryInbox, config: Config, now: Date
+  ) async throws(NtfyError) -> Int {
+    let start = now.addingTimeInterval(-recent)
+    let messages = try await read(inbox, from: start, until: now)
+    return make(messages, config: config, since: start, now: now).open.count
+  }
+
   /// Every stored message from `start` on, newest first, however many pages that takes.
   static func read(
     _ inbox: any HistoryInbox, from start: Date, until end: Date

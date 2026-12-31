@@ -1,13 +1,14 @@
 import BasaltUI
 import NtfyAppLogic
+import NtfyCore
 import SwiftUI
 
-/// The views: "All messages", the messages that wait for an acknowledgement, and one compact row
-/// per topic, newest activity first.
+/// The views: what is still open, "All messages", and one compact row per topic, newest activity
+/// first. Muted topics are folded away below them.
 struct HistorySidebar: View {
   private enum Item: Hashable {
+    case open
     case all
-    case needsAcknowledgement
     case topic(String)
   }
 
@@ -15,6 +16,7 @@ struct HistorySidebar: View {
   let windows: WindowRouter
   @State private var deleting: Item?
   @State private var emojiTopic: EmojiTarget?
+  @State private var showsMuted = false
 
   private struct EmojiTarget: Identifiable {
     let topic: String
@@ -23,25 +25,31 @@ struct HistorySidebar: View {
 
   var body: some View {
     List(selection: selection) {
-      row("All messages", symbol: "tray.full", unread: model.totalUnread, urgent: false)
+      row("Open", symbol: "exclamationmark.circle", unread: model.openCount, badge: "open")
+        .tag(Item.open)
+        .contextMenu { menu(.open) }
+      row("All messages", symbol: "tray.full", unread: model.totalUnread)
         .tag(Item.all)
-        .contextMenu { menu(.all, unread: model.totalUnread) }
-      row(
-        "Unacknowledged", symbol: "checkmark.circle", unread: model.pendingCount,
-        urgent: false, badge: "to acknowledge"
-      )
-      .tag(Item.needsAcknowledgement)
-      .contextMenu { menu(.needsAcknowledgement, unread: 0) }
-      if !model.topics.isEmpty {
+        .contextMenu { menu(.all) }
+      if !heard.isEmpty {
         Section("Topics") {
-          ForEach(model.topics, id: \.topic) { summary in
+          ForEach(heard, id: \.topic) { summary in
             row(
               summary.topic, symbol: "number", emoji: model.emoji(for: summary.topic),
               unread: summary.unread,
               urgent: model.urgentTopics.contains(summary.topic)
             )
             .tag(Item.topic(summary.topic))
-            .contextMenu { menu(.topic(summary.topic), unread: summary.unread) }
+            .contextMenu { menu(.topic(summary.topic)) }
+          }
+        }
+      }
+      if !muted.isEmpty {
+        Section("Muted", isExpanded: $showsMuted) {
+          ForEach(muted, id: \.topic) { summary in
+            row(summary.topic, symbol: "number", emoji: model.emoji(for: summary.topic))
+              .tag(Item.topic(summary.topic))
+              .contextMenu { menu(.topic(summary.topic)) }
           }
         }
       }
@@ -64,10 +72,18 @@ struct HistorySidebar: View {
     }
   }
 
+  private var heard: [TopicSummary] {
+    model.topics.filter { !model.settings(for: $0.topic).mute }
+  }
+
+  private var muted: [TopicSummary] {
+    model.topics.filter { model.settings(for: $0.topic).mute }
+  }
+
   /// Symbol (or the topic's emoji) and name on the left; an urgent marker and the unread count on
   /// the right.
   private func row(
-    _ title: String, symbol: String, emoji: String? = nil, unread: Int, urgent: Bool,
+    _ title: String, symbol: String, emoji: String? = nil, unread: Int = 0, urgent: Bool = false,
     badge: String = "unread"
   ) -> some View {
     HStack(spacing: 6) {
@@ -107,14 +123,12 @@ struct HistorySidebar: View {
     .accessibilityElement(children: .combine)
   }
 
-  private func menu(_ item: Item, unread: Int) -> some View {
+  private func menu(_ item: Item) -> some View {
     Group {
       if let topic = name(item) { topicSettingsMenu(topic) }
-      Button("Acknowledge All") { Task { await model.acknowledgeAll(in: scope(of: item)) } }
-        .disabled(model.pendingCount(in: scope(of: item)) == 0)
-      if item != .needsAcknowledgement {
-        Button("Mark All Read") { Task { await model.markAllRead(topic: name(item)) } }
-          .disabled(unread == 0)
+      Button("Clear") { Task { await model.clear(scope(of: item)) } }
+        .disabled(!model.canClear(scope(of: item)))
+      if item != .open {
         Divider()
         Button("Delete All Messages…", role: .destructive) { deleting = item }
       }
@@ -160,8 +174,8 @@ struct HistorySidebar: View {
 
   private func scope(of item: Item) -> HistoryModel.Scope {
     switch item {
+    case .open: .open
     case .all: .all
-    case .needsAcknowledgement: .needsAcknowledgement
     case .topic(let topic): .topic(topic)
     }
   }
@@ -170,15 +184,15 @@ struct HistorySidebar: View {
     Binding(
       get: {
         switch model.scope {
+        case .open: .open
         case .all: .all
-        case .needsAcknowledgement: .needsAcknowledgement
         case .topic(let topic): .topic(topic)
         }
       },
       set: { item in
         switch item {
+        case .open: model.show(.open)
         case .all: model.show(.all)
-        case .needsAcknowledgement: model.show(.needsAcknowledgement)
         case .topic(let topic): model.show(.topic(topic))
         case nil: break
         }

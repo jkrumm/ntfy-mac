@@ -63,30 +63,49 @@ extension HistoryModel {
     }
   }
 
-  /// Acknowledges the messages that need it (see `canAcknowledge`) and withdraws their
-  /// notifications: the ones the view lists, so "All messages" leaves the topics hidden from it
-  /// alone and "Unacknowledged" takes every topic's. The rest stay as they are.
-  public func acknowledgeAll(in scope: Scope) async {
-    await record("Not acknowledged") { handles throws(NtfyError) in
-      let pending = try await handles.inbox.unacknowledged(
-        minPriority: acknowledgePolicy.minPriority
-      ).filter { covers(scope, topic: $0.message.topic) }
+  /// Settles one view: acknowledges its open and waiting messages, which withdraws their
+  /// notifications, and marks it read. Open touches only the messages it holds, "All messages"
+  /// no topic hidden from it.
+  public func clear(_ scope: Scope) async {
+    await record("Not cleared") { handles throws(NtfyError) in
+      let stored = try await config.load()
+      var pending = try await handles.inbox.unacknowledged(
+        minPriority: AcknowledgePolicy(config: stored).clearThreshold)
+      var shown: [StoredMessage] = []
+      var topicsToRead: [String] = []
+      switch scope {
+      case .open:
+        shown = try await openMessages(in: handles.inbox, config: stored)
+        let keys = Set(shown.map { MessageKey(topic: $0.message.topic, id: $0.message.id) })
+        pending = pending.filter {
+          keys.contains(MessageKey(topic: $0.message.topic, id: $0.message.id))
+        }
+      case .all:
+        pending = pending.filter { !hiddenTopics.contains($0.message.topic) }
+        topicsToRead = shownInAll.map(\.topic)
+      case .topic(let name):
+        pending = pending.filter { $0.message.topic == name }
+        topicsToRead = [name]
+      }
       for entry in pending {
         try await handles.delivery.acknowledge(topic: entry.message.topic, id: entry.message.id)
       }
+      for entry in shown where !entry.isRead {
+        try await handles.inbox.markRead(topic: entry.message.topic, id: entry.message.id)
+      }
+      for name in topicsToRead { try await handles.inbox.markAllRead(topic: name) }
     }
   }
 
-  /// How many messages an "Acknowledge All" in this view would settle.
-  public func pendingCount(in scope: Scope) -> Int {
-    pendingByTopic.reduce(0) { $0 + (covers(scope, topic: $1.key) ? $1.value : 0) }
-  }
-
-  private func covers(_ scope: Scope, topic: String) -> Bool {
+  /// Whether `clear(_:)` would change anything in this view.
+  public func canClear(_ scope: Scope) -> Bool {
     switch scope {
-    case .all: !hiddenTopics.contains(topic)
-    case .needsAcknowledgement: true
-    case .topic(let name): name == topic
+    case .open:
+      clearableByTopic.keys.contains { !settings(for: $0).mute }
+    case .all:
+      totalUnread > 0 || clearableByTopic.keys.contains { !hiddenTopics.contains($0) }
+    case .topic(let name):
+      clearableByTopic[name] != nil || topics.contains { $0.topic == name && $0.unread > 0 }
     }
   }
 
@@ -101,15 +120,6 @@ extension HistoryModel {
     guard let key = key ?? shownKey else { return }
     await perform("Not marked as unread") { inbox throws(NtfyError) in
       try await inbox.markUnread(topic: key.topic, id: key.id)
-    }
-  }
-
-  /// Reads every message of the topic; nil reads every topic of "All messages" (not the ones
-  /// hidden from it, which that view does not show).
-  public func markAllRead(topic: String?) async {
-    let names = topic.map { [$0] } ?? shownInAll.map(\.topic)
-    await perform("Not marked as read") { inbox throws(NtfyError) in
-      for name in names { try await inbox.markAllRead(topic: name) }
     }
   }
 
@@ -174,6 +184,11 @@ extension HistoryModel {
   public func export(_ format: ExportFormat) async throws(NtfyError) -> HistoryExport? {
     guard let inbox = handles?.inbox else { return nil }
     let started = clock.now()
+    if openOnly {
+      let open = try await openList(in: inbox, config: config.load())
+      guard !open.isEmpty else { return nil }
+      return try HistoryExporter.export(open, as: format, scope: nil, now: started)
+    }
     let total = try await inbox.count(currentQuery(limit: 0, until: started))
     var messages: [StoredMessage] = []
     var seen: Set<MessageKey> = []

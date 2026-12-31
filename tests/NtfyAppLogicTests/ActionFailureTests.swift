@@ -73,8 +73,8 @@ enum AcknowledgePath: CaseIterable {
       await history.acknowledge(key)
       #expect(history.actionFailure == "Not acknowledged: disk full")
     case .historyAll:
-      await history.acknowledgeAll(in: .all)
-      #expect(history.actionFailure == "Not acknowledged: disk full")
+      await history.clear(.all)
+      #expect(history.actionFailure == "Not cleared: disk full")
     case .menu:
       await rig.model.done(group)
       #expect(rig.model.actionFailure == "Not done: disk full")

@@ -17,18 +17,23 @@ extension HistoryModel {
       let query = currentQuery(limit: pageSize)
       let summaries = try await inbox.topics()
       let waiting = try await inbox.unacknowledgedCounts(minPriority: policy.minPriority)
-      let count = try await inbox.count(query)
+      let clearable = try await inbox.unacknowledgedCounts(minPriority: policy.clearThreshold)
+      let recentOpen = try await Glance.recentOpenCount(inbox, config: stored, now: clock.now())
+      // Open is read whole, without paging.
       let list =
-        if loadedFilters == filters, !loaded.isEmpty {
+        if filters.openOnly {
+          try await openList(in: inbox, config: stored)
+        } else if loadedFilters == filters, !loaded.isEmpty {
           try await followed(query, in: inbox)
         } else {
           try await inbox.entries(query)
         }
+      let count = filters.openOnly ? list.count : try await inbox.count(query)
       configuredTopics = stored.extraTopics
       topics = summaries
       urgentTopics = Set(waiting.keys)
-      pendingCount = waiting.values.reduce(0, +)
-      pendingByTopic = waiting
+      openCount = recentOpen
+      clearableByTopic = clearable
       resultCount = count
       loadedFilters = filters
       show(list)

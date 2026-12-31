@@ -177,7 +177,7 @@ public enum SettingsCatalog {
       key: "topicSettings.<topic>.hideFromAll", command: "config topic set",
       example: "ntfy-mac config topic set updates --hide-from-all",
       note: "Its messages still notify (unless muted) and show in the topic's own view and in "
-        + "Unacknowledged; they leave All messages, its unread count and the menu bar. "
+        + "Open; they leave All messages, its unread count and the menu bar. "
         + "`--show-in-all` undoes it. Muted topics are always hidden."),
     SettingEntry(
       .sounds, .sounds, "Sound per priority", key: "sounds", command: "config sounds set",
