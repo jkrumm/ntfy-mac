@@ -60,6 +60,19 @@ struct HistoryList: View {
   }
 
   private var list: some View {
+    ScrollViewReader { proxy in
+      rows
+        // The message pane takes height from the list: keep the selected row in view. New messages
+        // change no height, so they never scroll.
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in
+          guard let row = model.rows.first(where: { $0.key == model.selection }) else { return }
+          // The table behind the list has its new height only after this layout pass.
+          Task { @MainActor in proxy.scrollTo(row.id) }
+        }
+    }
+  }
+
+  private var rows: some View {
     List(selection: Binding(get: { model.selection }, set: { model.setSelection($0) })) {
       ForEach(model.days) { group in
         Section {

@@ -4,12 +4,15 @@ import NtfyCore
 import Testing
 
 @Suite struct HistoryRowPreviewTests {
-  private func row(title: String?, body: String, click: String? = nil) -> MessageRow {
+  private func row(
+    title: String?, body: String, click: String? = nil, isMarkdown: Bool = false
+  ) -> MessageRow {
     MessageRow(
       StoredMessage(
         message: NtfyMessage(
           id: "m", topic: "alerts", time: .distantPast, title: title, body: body,
-          click: click.flatMap(URL.init(string:)))))
+          click: click.flatMap(URL.init(string:)),
+          contentType: isMarkdown ? "text/markdown" : nil)))
   }
 
   @Test func aTitledMessagePreviewsItsBody() {
@@ -24,6 +27,15 @@ import Testing
     #expect(untitled.title == "headline")
     #expect(untitled.preview == "second third")
     #expect(row(title: "  ", body: "only line").preview.isEmpty)
+  }
+
+  @Test func aHeadingThatServesAsTitleLosesItsHashesOnlyInMarkdown() {
+    let markdown = row(title: nil, body: "## Head\n### Next\ntext", isMarkdown: true)
+    #expect(markdown.title == "Head")
+    #expect(markdown.preview == "Next text")
+    let plain = row(title: nil, body: "## Head\n### Next")
+    #expect(plain.title == "## Head")
+    #expect(plain.preview == "### Next")
   }
 
   @Test func onlyOpenableClickURLsSurvive() {

@@ -16,7 +16,8 @@ struct SettingsWindow: View {
   }
 
   var body: some View {
-    NavigationSplitView {
+    // Always shown: with the toggle gone, a collapsed sidebar could not be brought back.
+    NavigationSplitView(columnVisibility: .constant(.all)) {
       List(selection: $section) {
         ForEach(SettingsSection.allCases) { section in
           Label(section.title, systemImage: section.symbol)
@@ -26,6 +27,7 @@ struct SettingsWindow: View {
         }
       }
       .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 220)
+      .toolbar(removing: .sidebarToggle)
     } detail: {
       VStack(spacing: 0) {
         if let notice = model.notice {
