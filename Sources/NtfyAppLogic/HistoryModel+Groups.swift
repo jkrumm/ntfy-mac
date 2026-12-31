@@ -63,13 +63,26 @@ extension HistoryModel {
     }
   }
 
+  /// A selection that the delete removes moves to the next row, else to the one before.
   public func delete(_ deletion: HistoryDeletion) async {
+    let chosen = selection.flatMap { deletion.keys.contains($0) ? $0 : nil }
+    let neighbours = chosen.map(rowsAround) ?? []
     await record("Not deleted") { handles throws(NtfyError) in
       try await each(deletion.keys) { key throws(NtfyError) in
         _ = try await handles.messages.delete(topic: key.topic, id: key.id)
         if key == selection { clearSelection() }
       }
     }
+    // Still empty: the chosen message is gone and nothing else was picked meanwhile.
+    guard chosen != nil, selection == nil else { return }
+    let next = neighbours.first { key in groups.contains { $0.holds(key) } }
+    if let next { await select(next) }
+  }
+
+  /// The rows after the one that holds `key`, then the ones before it, nearest first.
+  private func rowsAround(_ key: MessageKey) -> [MessageKey] {
+    guard let index = groups.firstIndex(where: { $0.holds(key) }) else { return [] }
+    return (groups[(index + 1)...] + groups[..<index].reversed()).map(\.key)
   }
 
   /// Every item is tried: one failure must not leave the rest of a group undone. Throws the first.

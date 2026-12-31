@@ -43,6 +43,28 @@ The menu bar panel says whether something needs you, and you settle it there wit
 
 The panel's bell button holds notifications for an hour, until 8:00, until you resume, or an hour while presenting. Other lengths: `ntfy-mac pause --for 30m`.
 
+## The History window
+
+You can use the History window from the keyboard alone, and the same actions are in the Message menu.
+
+| Key | What it does |
+|-|-|
+| Cmd-Y | Open History (also in the Window menu) |
+| Up, Down | Choose a message |
+| Return | Move the keyboard to the message text, never to a button |
+| 1, 2, 3 | Answer the shown question, from the list |
+| Escape | Go from the text back to the list; in the list, drop the selection |
+| Cmd-F | Search; Escape clears it, a second Escape returns to the list |
+| Cmd-D | Done |
+| Cmd-K | Clear everything in the shown view |
+| Shift-Cmd-U | Mark as read or unread |
+| Cmd-R | Remind in an hour |
+| Shift-Cmd-C | Copy text |
+| Cmd-O | Open link |
+| Cmd-Delete | Delete, after asking you first |
+
+Menu entries are grey when they cannot act, and every message action is off while a field, popover, sheet or question has the keyboard. After a delete, the next message is selected, or the previous one if you deleted the last. Closing a search, popover or question returns the keyboard to where it was.
+
 ## Shortcuts, Spotlight and launchers
 
 ntfy-mac offers four actions, with no setup, to the Shortcuts app, Spotlight and launchers that run shortcuts. None opens a window, and the app starts in the background if it is not running.

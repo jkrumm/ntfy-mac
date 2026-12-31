@@ -9,51 +9,78 @@ import SwiftUI
 struct HistoryWindow: View {
   @Bindable var model: HistoryModel
   let windows: WindowRouter
-  @State private var deleting: HistoryDeletion?
-  @State private var quickLook: URL?
-  @State private var notice: String?
+  @State private var state: HistoryWindowState
+  @FocusState private var focus: HistoryFocus?
+
+  init(model: HistoryModel, windows: WindowRouter, state: HistoryWindowState? = nil) {
+    self.model = model
+    self.windows = windows
+    _state = State(initialValue: state ?? HistoryWindowState())
+  }
 
   var body: some View {
     NavigationSplitView {
-      HistorySidebar(model: model, windows: windows)
+      HistorySidebar(model: model, windows: windows, state: state, focus: $focus)
         .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 230)
     } detail: {
       HistoryPaneSplit(showsBottom: model.selection != nil) {
-        HistoryList(model: model, deleting: $deleting)
+        HistoryList(model: model, deleting: $state.deleting, focus: $focus)
       } bottom: {
         detail
       }
     }
     .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search messages")
-    .toolbar { HistoryToolbar(model: model) }
+    .searchFocused($focus, equals: .search)
+    .toolbar { HistoryToolbar(model: model, state: state) }
     .navigationTitle(model.scopeTitle)
     .navigationSubtitle(model.resultCountTitle)
     .focusedSceneValue(\.historyExport, HistoryExportAction(run: export))
+    .focusedSceneValue(\.historyCommands, HistoryCommandTarget(model: model, state: state))
+    // Escape in the search field clears it and takes the field's focus with it: the first Escape
+    // goes back into the field, the second gives the list the keyboard.
+    .onChange(of: model.searchText) { old, new in
+      state.clearedSearch = new.isEmpty && !old.isEmpty && focus == .search
+      // An Escape that empties the field drops the focus at once; a Backspace does not.
+      if state.clearedSearch { Task { @MainActor in state.clearedSearch = false } }
+    }
+    .onChange(of: focus) { old, new in
+      if old == .search, new == nil, !state.isCovered {
+        focus = state.clearedSearch ? .search : .list
+        state.clearedSearch = false
+      }
+      state.moved(to: focus)
+    }
+    .onChange(of: state.requestedFocus) {
+      guard let place = state.requestedFocus else { return }
+      focus = place
+      state.requestedFocus = nil
+    }
     .frame(
       minWidth: CGFloat(AppWindow.history.minimumSize.width),
       minHeight: CGFloat(AppWindow.history.minimumSize.height)
     )
-    .fileQuickLook($quickLook)
+    .fileQuickLook($state.quickLook)
     .environment(\.openURL, OpenURLAction(handler: Self.open))
     .confirmationDialog(
-      deleting?.question ?? "",
-      isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+      state.deleting?.question ?? "",
+      isPresented: Binding(
+        get: { state.deleting != nil }, set: { if !$0 { state.deleting = nil } }),
       titleVisibility: .visible
     ) {
       Button("Delete", role: .destructive) {
-        if let deletion = deleting { Task { await model.delete(deletion) } }
-        deleting = nil
+        if let deletion = state.deleting { Task { await model.delete(deletion) } }
+        state.deleting = nil
       }
     } message: {
       Text("This cannot be undone.")
     }
     .alert(
       "Something went wrong",
-      isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })
+      isPresented: Binding(get: { state.notice != nil }, set: { if !$0 { state.notice = nil } })
     ) {
-      Button("OK") { notice = nil }
+      Button("OK") { state.notice = nil }
     } message: {
-      Text(verbatim: notice ?? "")
+      Text(verbatim: state.notice ?? "")
     }
     .onAppear {
       if model.publisher == nil { model.publisher = ConfiguredPublisherProvider.live() }
@@ -67,12 +94,13 @@ struct HistoryWindow: View {
     .onChange(of: model.isAvailable) { applyPendingSelection() }
     .onChange(of: model.topicFailure, initial: true) {
       guard let failure = model.topicFailure else { return }
-      notice = failure
+      state.notice = failure
       model.clearTopicFailure()
     }
   }
 
   /// The selected message. The one before it stays, out of reach, until the selected one is read.
+  /// Return in the list puts the keyboard on the pane, never on one of the sender's buttons.
   private var detail: some View {
     ZStack {
       if let failure = model.detailFailure {
@@ -85,8 +113,8 @@ struct HistoryWindow: View {
         }
       } else if let shown = model.detail, let group = model.shownGroup {
         HistoryDetail(
-          model: model, detail: shown, group: group, quickLook: $quickLook, deleting: $deleting,
-          report: { notice = $0 }
+          model: model, detail: shown, group: group, quickLook: $state.quickLook,
+          deleting: $state.deleting, report: { state.notice = $0 }
         )
         .id(shown.key)
         .allowsHitTesting(model.isDetailCurrent)
@@ -97,6 +125,12 @@ struct HistoryWindow: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .focusable(interactions: .edit)
+    .focused($focus, equals: .message)
+    .onKeyPress(.escape) {
+      focus = .list
+      return .handled
+    }
   }
 
   /// Applies the router's selection or digest once the history is readable, and clears it.
@@ -113,12 +147,14 @@ struct HistoryWindow: View {
     Task {
       do {
         guard let result = try await model.export(format) else {
-          notice = "There are no messages to export for the current filters."
+          state.notice = "There are no messages to export for the current filters."
           return
         }
+        state.saving = true
+        defer { state.saving = false }
         try await HistoryFiles.save(result)
       } catch {
-        notice = "The export failed: \(error.localizedDescription)"
+        state.notice = "The export failed: \(error.localizedDescription)"
       }
     }
   }

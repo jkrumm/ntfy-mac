@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The History content column: the message list on top and the selected message below it, with a
-/// draggable divider. The bottom pane is gone while `showsBottom` is false, so the list fills the
+/// draggable divider. While `showsBottom` is false the bottom pane has no height, so the list fills the
 /// column. The bottom pane's share of the height is kept in AppStorage, so it survives closing and
 /// reopening the window.
 private let paneMinHeight: CGFloat = 160
@@ -22,12 +22,12 @@ struct HistoryPaneSplit<Top: View, Bottom: View>: View {
       VStack(spacing: 0) {
         top()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-        if showsBottom {
-          divider(total: total)
-          bottom()
-            .frame(maxWidth: .infinity)
-            .frame(height: paneHeight(total))
-        }
+        if showsBottom { divider(total: total) }
+        // Always in the tree, at no height without a selection: a pane put in later can't take the
+        // keyboard focus.
+        bottom()
+          .frame(maxWidth: .infinity)
+          .frame(height: showsBottom ? paneHeight(total) : 0)
       }
     }
   }

@@ -8,7 +8,9 @@
   /// state the entry names.
   @MainActor
   enum SnapshotViews {
-    static func content(for target: SnapshotSpec.Target, world: SnapshotWorld) -> AnyView {
+    static func content(
+      for target: SnapshotSpec.Target, world: SnapshotWorld, history: HistoryWindowState? = nil
+    ) -> AnyView {
       switch target {
       case .popover(let scenario):
         AnyView(
@@ -20,7 +22,7 @@
           .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
       case .history(let scenario):
         AnyView(
-          HistoryWindow(model: world.history, windows: world.windows)
+          HistoryWindow(model: world.history, windows: world.windows, state: history)
             .overlay(alignment: .topTrailing) { newMessage(for: scenario, world: world) })
       case .settings(let section):
         AnyView(SettingsWindow(model: world.settings, section: section))

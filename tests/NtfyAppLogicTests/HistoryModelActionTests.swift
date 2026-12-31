@@ -222,7 +222,7 @@ import Testing
 }
 
 extension MessageKey {
-  fileprivate func withID(_ id: String) -> MessageKey { MessageKey(topic: topic, id: id) }
+  func withID(_ id: String) -> MessageKey { MessageKey(topic: topic, id: id) }
 }
 
 @MainActor @Suite struct HistoryModelAttachmentTests {

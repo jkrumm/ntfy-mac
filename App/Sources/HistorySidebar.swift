@@ -14,8 +14,8 @@ struct HistorySidebar: View {
 
   @Bindable var model: HistoryModel
   let windows: WindowRouter
-  @State private var deleting: Item?
-  @State private var emojiTopic: EmojiTarget?
+  @Bindable var state: HistoryWindowState
+  let focus: FocusState<HistoryFocus?>.Binding
   @State private var showsMuted = false
 
   private struct EmojiTarget: Identifiable {
@@ -55,19 +55,21 @@ struct HistorySidebar: View {
       }
     }
     .listStyle(.sidebar)
+    .focused(focus, equals: .sidebar)
     .confirmationDialog(
-      deleting.map(prompt) ?? "",
-      isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+      state.deletingAll.map(prompt) ?? "",
+      isPresented: Binding(
+        get: { state.deletingAll != nil }, set: { if !$0 { state.deletingAll = nil } }),
       titleVisibility: .visible
     ) {
       Button("Delete All Messages", role: .destructive) {
-        if let item = deleting { Task { await delete(item) } }
-        deleting = nil
+        if let scope = state.deletingAll { Task { await delete(scope) } }
+        state.deletingAll = nil
       }
     } message: {
       Text("This cannot be undone.")
     }
-    .sheet(item: $emojiTopic) { target in
+    .sheet(item: emojiTarget) { target in
       TopicEmojiSheet(model: model, topic: target.topic)
     }
   }
@@ -130,7 +132,7 @@ struct HistorySidebar: View {
         .disabled(!model.canClear(scope(of: item)))
       if item != .open {
         Divider()
-        Button("Delete All Messages…", role: .destructive) { deleting = item }
+        Button("Delete All Messages…", role: .destructive) { state.deletingAll = scope(of: item) }
       }
     }
   }
@@ -167,7 +169,7 @@ struct HistorySidebar: View {
       }
       .pickerStyle(.inline)
     }
-    Button("Set Emoji…") { emojiTopic = EmojiTarget(topic: topic) }
+    Button("Set Emoji…") { state.emojiTopic = topic }
     Button("Topic Settings…") { windows.showSettings(section: .topics) }
     Divider()
   }
@@ -204,13 +206,19 @@ struct HistorySidebar: View {
     if case .topic(let name) = item { name } else { nil }
   }
 
-  private func prompt(_ item: Item) -> String {
-    name(item).map { "Delete all messages in \($0)?" }
-      ?? "Delete all messages listed in All messages?"
+  private var emojiTarget: Binding<EmojiTarget?> {
+    Binding(
+      get: { state.emojiTopic.map { EmojiTarget(topic: $0) } },
+      set: { state.emojiTopic = $0?.topic })
   }
 
-  private func delete(_ item: Item) async {
-    if let topic = name(item) {
+  private func prompt(_ scope: HistoryModel.Scope) -> String {
+    if case .topic(let topic) = scope { return "Delete all messages in \(topic)?" }
+    return "Delete all messages listed in All messages?"
+  }
+
+  private func delete(_ scope: HistoryModel.Scope) async {
+    if case .topic(let topic) = scope {
       await model.deleteAll(topic: topic)
       return
     }

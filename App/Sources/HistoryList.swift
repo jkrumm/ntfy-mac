@@ -3,12 +3,12 @@ import NtfyAppLogic
 import SwiftUI
 
 /// The top of the content column: what is filtered while a filter is on, then the messages as a log
-/// grouped by day, or what stands in for it. Up and down move the selection, Return opens the link, Escape clears the
-/// selection, Delete asks to remove it,
-/// 1 to 3 answer the shown question.
+/// grouped by day, or what stands in for it. Up and down move the selection, Return goes to the message's text,
+/// Escape clears the selection, Delete asks to remove it, 1 to 3 answer the shown question.
 struct HistoryList: View {
   @Bindable var model: HistoryModel
   @Binding var deleting: HistoryDeletion?
+  let focus: FocusState<HistoryFocus?>.Binding
 
   var body: some View {
     VStack(spacing: 0) {
@@ -107,6 +107,7 @@ struct HistoryList: View {
       }
     }
     .listStyle(.inset)
+    .focused(focus, equals: .list)
     .onDeleteCommand {
       guard let key = model.shownKey else { return }
       Task { deleting = await model.deletion(of: key) }
@@ -118,8 +119,9 @@ struct HistoryList: View {
       return .handled
     }
     .onKeyPress(.return) {
-      guard model.isDetailCurrent, model.detail?.clickURL != nil else { return .ignored }
-      Task { _ = await model.openClickURL() }
+      guard model.isDetailCurrent else { return .ignored }
+      // Set in this key press, the focus stays on the list.
+      Task { @MainActor in focus.wrappedValue = .message }
       return .handled
     }
     .onKeyPress(.escape) {
