@@ -164,12 +164,15 @@ jobs:
       - name: Build the snapshot app
         run: bash scripts/ci-cold-retry.sh make snapshots-build
 
-      # Never retried, unlike a build.
-      - name: Test the views
-        run: make view-tests
+      # Side by side: the drawing mostly waits on SwiftUI, and runs the app built above, which the view tests leave
+      # alone.
+      - parallel:
+          # Never retried, unlike a build.
+          - name: Test the views
+            run: make view-tests
 
-      - name: Draw the windows
-        run: make snapshots-draw
+          - name: Draw the windows
+            run: make snapshots-draw
 
       # Also after a failed draw: the pictures drawn so far show which one is missing.
       - name: Upload the pictures
