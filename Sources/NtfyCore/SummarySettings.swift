@@ -18,6 +18,8 @@ public struct SummarySettings: Sendable, Hashable {
   public static let defaultModel = "claude-haiku-5-5"
   public static let defaultMinAwayMinutes = 60
   public static let defaultMinMessages = 3
+  /// A week. Seconds are counted from it, so a huge value would overflow.
+  public static let minAwayMinutesRange = 0...10_080
 
   public var enabled: Bool
   public var engine: SummaryEngine
@@ -28,7 +30,9 @@ public struct SummarySettings: Sendable, Hashable {
   /// Empty: the first model the server lists (`SummaryProvider.presetModel`).
   public var model: String
   /// Away for at least this long, then the digest.
-  public var minAwayMinutes: Int
+  public var minAwayMinutes: Int {
+    didSet { minAwayMinutes = Self.capped(minAway: minAwayMinutes) }
+  }
   /// Ignored since a digest is posted only for something open; kept so a written value survives.
   public var minMessages: Int
 
@@ -43,8 +47,12 @@ public struct SummarySettings: Sendable, Hashable {
     self.provider = provider
     self.endpoint = endpoint
     self.model = model ?? provider.presetModel
-    self.minAwayMinutes = max(0, minAwayMinutes)
+    self.minAwayMinutes = Self.capped(minAway: minAwayMinutes)
     self.minMessages = max(1, minMessages)
+  }
+
+  private static func capped(minAway minutes: Int) -> Int {
+    min(max(minutes, minAwayMinutesRange.lowerBound), minAwayMinutesRange.upperBound)
   }
 
   private enum Key {

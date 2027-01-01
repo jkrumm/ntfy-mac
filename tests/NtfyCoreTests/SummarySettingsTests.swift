@@ -52,6 +52,12 @@ import Testing
     let settings = SummarySettings(minAwayMinutes: -4, minMessages: 0)
     #expect(settings.minAwayMinutes == 0)
     #expect(settings.minMessages == 1)
+    #expect(SummarySettings(minAwayMinutes: .max).minAwayMinutes == 10_080)
+  }
+
+  @Test func aHugeStoredThresholdIsCapped() throws {
+    let config = try parse(#"{"summary":{"minAwayMinutes":\#(Int.max)}}"#)
+    #expect(config.summary.minAwayMinutes == 10_080)
   }
 
   @Test(arguments: [

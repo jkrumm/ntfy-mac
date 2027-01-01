@@ -224,7 +224,7 @@ import Testing
   @Test(arguments: [
     ("summary.enabled", "maybe"), ("summary.engine", "cloud"), ("summary.endpoint", "gateway"),
     ("summary.model", " "),
-    ("summary.minAwayMinutes", "-1"),
+    ("summary.minAwayMinutes", "-1"), ("summary.minAwayMinutes", "10081"),
   ]) func badValuesAreUsageErrors(key: String, value: String) async {
     let rig = CLIRig()
     let result = await rig.run("config", "set", key, value)
