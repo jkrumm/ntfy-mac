@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# view-tests.sh <derived-data-dir> — `make view-tests`: builds App/Tests once, then runs them in two processes side by
-# side. A view test runs on the main thread, so one process has one at a time however many cores there are. The second
-# process skips exactly what the first one runs, so a new suite lands there without being listed. Run it from the repo root.
+# view-tests.sh <derived-data-dir> — `make view-tests`: builds App/Tests once, then runs them in several processes side
+# by side. A view test runs on the main thread, so one process has one at a time however many cores there are. The last
+# process skips exactly the suites the others run, so a new suite lands there without being listed. Run it from the
+# repo root.
 set -euo pipefail
 
 derived="${1:?usage: view-tests.sh <derived-data-dir>}"
 destination=platform=macOS,arch=arm64
-# The largest suite, which has a process of its own.
-alone=NtfyMacViewTests/HistoryAccessTests
+# The two large suites. The first is shared out between several processes, the second has one of its own.
+access=NtfyMacViewTests/HistoryAccessTests
+keys=NtfyMacViewTests/HistoryKeysTests
+shares=2
 
 # A restored build cache may hold the file of another SDK.
 rm -f "$derived"/Build/Products/NtfyMacViewTests_*.xctestrun
@@ -15,18 +18,28 @@ APP_SCHEME=NtfyMacViewTests APP_CONFIGURATION=Debug APP_ACTION=build-for-testing
   scripts/build-app.sh "$derived" -destination "$destination"
 runs=("$derived"/Build/Products/NtfyMacViewTests_*.xctestrun)
 
+# run <label> <xcodebuild selection>...
 run() {
-  xcodebuild test-without-building -xctestrun "${runs[0]}" -destination "$destination" "$2" 2>&1 |
-    sed -l "s/^/[$1] /"
+  local label=$1
+  shift
+  xcodebuild test-without-building -xctestrun "${runs[0]}" -destination "$destination" "$@" 2>&1 |
+    sed -l "s/^/[$label] /"
 }
 
 SECONDS=0
-run alone "-only-testing:$alone" &
-first=$!
-run rest "-skip-testing:$alone" &
-second=$!
+pids=()
+for ((share = 1; share <= shares; share++)); do
+  # xcodebuild hands a TEST_RUNNER_ variable to the test process without the prefix.
+  TEST_RUNNER_VIEW_TESTS_SHARD=$share/$shares run "access $share" "-only-testing:$access" &
+  pids+=($!)
+done
+run keys "-only-testing:$keys" &
+pids+=($!)
+run rest "-skip-testing:$access" "-skip-testing:$keys" &
+pids+=($!)
 status=0
-wait "$first" || status=$?
-wait "$second" || status=$?
-echo "view tests: both runs ended after ${SECONDS} s"
+for pid in "${pids[@]}"; do
+  wait "$pid" || status=$?
+done
+echo "view tests: all runs ended after ${SECONDS} s"
 exit "$status"
