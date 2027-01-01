@@ -1,0 +1,117 @@
+---
+import { getCollection, render } from 'astro:content'
+import 'basalt-ui/prose.css'
+import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
+import SiteHead from 'basalt-ui/astro/SiteHead.astro'
+import { GUIDES, REPO } from '../../words.ts'
+
+export async function getStaticPaths() {
+  const guides = await getCollection('guides')
+  return guides.map((entry) => ({ params: { slug: entry.id }, props: { entry } }))
+}
+
+const { entry } = Astro.props
+const { Content } = await render(entry)
+const date = entry.data.date.toISOString().slice(0, 10)
+const label = entry.data.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead
+      title={entry.data.title}
+      description={entry.data.description}
+      siteName="ntfy-mac"
+      locale="en_US"
+      icons={{ appleTouch: '/icon.png' }}
+    >
+      <link rel="icon" type="image/png" href="/favicon.png" />
+    </SiteHead>
+    <BasaltFonts />
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <header class="frame">
+      <a class="brand focus-ring" href="/"><img src="/favicon.png" alt="" width="32" height="32" />ntfy-mac</a>
+      <a class="focus-ring" href={REPO}>GitHub</a>
+    </header>
+
+    <main>
+      <article>
+        <h1 class="text-display">{entry.data.title}</h1>
+        <p class="lead">{entry.data.description}</p>
+        <p class="meta"><time datetime={date}>{label}</time></p>
+        <div class="basalt-prose">
+          <Content />
+        </div>
+      </article>
+    </main>
+
+    <footer class="frame">
+      <nav aria-label="Guides">
+        <ul>
+          {GUIDES.links.map(({ label, href }) => (
+            <li><a class="focus-ring" href={href}>{label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <a class="focus-ring" href="/">Home</a>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .frame {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding-inline: calc(var(--basalt-space) * 4);
+  }
+
+  header,
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--basalt-space) * 4);
+    padding-block: calc(var(--basalt-space) * 4);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--basalt-space) * 2);
+    font-weight: var(--basalt-weight-strong);
+    text-decoration: none;
+  }
+
+  article {
+    max-inline-size: 42rem;
+    margin-inline: auto;
+    padding-block: calc(var(--basalt-space) * 8);
+  }
+
+  .lead,
+  .meta,
+  footer {
+    color: var(--basalt-ink-muted);
+  }
+
+  .meta {
+    font-size: var(--basalt-text-sm);
+  }
+
+  footer {
+    font-size: var(--basalt-text-sm);
+    padding-block: calc(var(--basalt-space) * 12);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--basalt-space) * 2) calc(var(--basalt-space) * 6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

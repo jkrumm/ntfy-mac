@@ -115,6 +115,14 @@ export const INSTALL = {
   ],
 }
 
+export const GUIDES = {
+  title: 'Guides',
+  links: [
+    { label: 'How to get ntfy notifications on a Mac', href: '/guides/ntfy-on-mac' },
+    { label: 'Claude Code notifications with ntfy', href: '/guides/claude-code-ntfy' },
+  ],
+}
+
 export const FOOTER = {
   text: 'Not affiliated with ntfy LLC.',
   links: [

@@ -27,3 +27,7 @@
 # Preview deployments answer on workers.dev; keep them out of search.
 https://:worker.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
+
+# The guides' Markdown twins (basaltAstro writes them for coding agents): served as Markdown.
+/guides/*.md
+  Content-Type: text/markdown; charset=utf-8
