@@ -9,7 +9,7 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
 BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
-.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook gui-check
+.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook gui-check
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -42,8 +42,11 @@ SCRIPT_TESTS := ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-te
 # The linters come first: they need no build and fail most red runs.
 check-fast-run: preflight check-fragment $(SCRIPT_TESTS) check-compile
 
-# CI splits the gate into jobs (docs/gate.md): `ci-lint` is everything but the compile, `check-compile` the compile.
-ci-lint: preflight check-fragment $(SCRIPT_TESTS) installer-check
+# CI splits the gate into jobs (docs/gate.md): everything but the compile is `ci-lint` (no Mac: job `lint`, on Linux) and
+# `ci-lint-mac` (job `check`, before its build), `check-compile` is the compile.
+ci-lint: lint-sh check-fragment $(SCRIPT_TESTS)
+
+ci-lint-mac: lint-format lint installer-check
 
 check-compile: toolchain build docs-check test
 

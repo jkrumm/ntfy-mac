@@ -40,15 +40,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bunx --package basalt-config@2.6.1 basalt-changed select --workflow ci.yml | tee -a "$GITHUB_OUTPUT"
 
-  # Everything that compiles nothing. It also runs on its own part (`lint`): a red run here stays selected until it is
-  # green, whatever `check` proved. The full history is what the release-note gate compares against.
+  # The checks that need no Mac: shellcheck, the release-note gate and the script tests. It also runs on its own part
+  # (`lint`): a red run here stays selected until it is green, whatever `check` proved. The full history is what the
+  # release-note gate compares against. The Mac linters and the installer test are in `check`: a pull request holds at
+  # most two macOS runners (docs/gate.md).
   lint:
     needs: select
     if: ${{ !cancelled() && (needs.select.result != 'success' || needs.select.outputs.check != 'false' || needs.select.outputs.app != 'false' || needs.select.outputs.lint != 'false') }}
-    runs-on: macos-26 # pinned image; macos-latest drifts
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
-    env:
-      MACOSX_DEPLOYMENT_TARGET: "15.0"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,9 +57,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.5.0
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Cache the pinned tools
         uses: actions/cache@v6
@@ -107,6 +104,10 @@ jobs:
           restore-keys: |
             spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}-
             spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
+
+      # First: a red linter or installer test ends the job before it compiles.
+      - name: Lint (Mac)
+        run: make ci-lint-mac
 
       # The build alone is retried cold: a red test never is.
       - name: Build
@@ -279,6 +280,7 @@ jobs:
         run: |
           bash scripts/ci-cold-retry.sh make build-tests
           make check-compile
+          bash scripts/swift-standard.sh tool swiftlint # for the cache: `check` lints with it
 
       - name: App
         if: matrix.leg == 'app'
