@@ -13,66 +13,66 @@ Native ntfy client for Mac. Menu bar app, searchable history, and a CLI for scri
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://ntfy-mac.jkrumm.com/shots/panel-dark.png">
-    <img src="https://ntfy-mac.jkrumm.com/shots/panel-light.png" alt="The menu bar panel: what is open with its buttons, what is new, and a count of the rest" width="340">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ntfy-mac.jkrumm.com/shots/history-dark.png">
-    <img src="https://ntfy-mac.jkrumm.com/shots/history-light.png" alt="The History window: topics on the left, messages by day beside them" width="640">
+    <img src="https://ntfy-mac.jkrumm.com/shots/panel-light.png" alt="The menu bar panel: what is open with its buttons, what is new, and a count of the rest" width="360">
   </picture>
 </p>
 
-ntfy-mac is a native ntfy client for the Mac: a menu bar app with history, and a CLI for scripts and agents.
-
-It is a Swift menu bar app for macOS 15 or later on Apple Silicon.
+Alerts from ntfy.sh or your own server show in the panel with their sender's buttons and stay open until you press Done. Requires macOS 15 or later on Apple Silicon.
 
 ## Install
 
-```bash
+```sh
 brew install --cask jkrumm/tap/ntfy-mac
 ntfy-mac setup
 ```
 
-`ntfy-mac setup` asks you to enter your server URL and an access token.
+`ntfy-mac setup` asks for your server's address and an access token; public topics need no account. The app is notarized and updates itself. Other routes are in [Install](docs/install.md).
 
-Public topics, on ntfy.sh for example, need no account:
+## Alerts with buttons
 
-```bash
-ntfy-mac setup --anonymous --url https://ntfy.sh --topic <topic>
+This request makes the first row in the picture above.
+
+```sh
+curl https://ntfy.example.com/alerts \
+  -H "Title: Disk almost full on nas-01" \
+  -H "Priority: urgent" \
+  -H "Actions: view, Dashboard, https://nas.example.com; http, Prune, https://nas.example.com/prune; copy, Copy path, /mnt/tank" \
+  -d "/mnt/tank is at 96%"
 ```
 
-The app is notarized and updates itself. [Install](docs/install.md) has the other routes.
+Repeats of an alert share one row. Quiet hours can hold alerts back overnight and still let urgent ones through ([Settings](docs/settings.md)).
 
 ## Use from agents and scripts
 
-Every command takes `--json`, exit codes are stable.
-
-A script asks, you press a button, and the command prints your answer.
+This command shows the question with buttons on this Mac, waits, and prints the button you pressed.
 
 ```sh
-ntfy-mac ask "Deploy v2 to production?" --option Yes --option No
+ntfy-mac ask "Deploy v2 to production?" --detail "14 commits, tests green"
 ```
 
-Wait until a matching message arrives.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://ntfy-mac.jkrumm.com/shots/question-dark.png">
+    <img src="https://ntfy-mac.jkrumm.com/shots/question-light.png" alt="The question in the menu bar panel, with the buttons Yes and No" width="360">
+  </picture>
+</p>
+
+Every command takes `--json`, and exit codes are stable. Agents start with the [ntfy-mac skill](skills/ntfy-mac/SKILL.md) or [llms.txt](llms.txt); all commands are in the [CLI reference](docs/cli.md).
+
+## Searchable history
+
+Messages stay on your Mac for 90 days, up to 1,000 per topic. What arrived while it was offline is fetched later, without duplicates.
 
 ```sh
-ntfy-mac wait --topic builds --match approve --timeout 600
+ntfy-mac search deploy --since 1d
 ```
 
-For agents: the [ntfy-mac skill](skills/ntfy-mac/SKILL.md), [llms.txt](llms.txt) and the [CLI reference](docs/cli.md).
-
-## What it does
-
-- The app keeps the stream open, recovers messages missed offline and drops duplicates.
-- The menu bar panel says whether something needs you.
-- Open messages stay until you press Done, and repeats share a row.
-- Buttons a sender attached work right there.
-- Messages stay searchable on your Mac for 90 days, up to 1,000 per topic.
-- The priority of a message sets its sound and how long it stays on screen.
-- Urgent and high alerts can repeat until you acknowledge them.
-- Quiet hours hold alerts back overnight and can let urgent ones through.
-- Show a notification on this Mac, without a server.
-
-It connects to one server at a time.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://ntfy-mac.jkrumm.com/shots/history-dark.png">
+    <img src="https://ntfy-mac.jkrumm.com/shots/history-light.png" alt="The History window: topics on the left, messages by day beside them" width="800">
+  </picture>
+</p>
 
 ## Documentation
 
