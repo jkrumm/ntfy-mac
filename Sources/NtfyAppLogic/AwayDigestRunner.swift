@@ -256,13 +256,16 @@ public actor AwayDigestRunner: MissedSummaryOwner {
       log("digest held back while it waited for its line")
       return false
     }
+    let taken = await gap?.take()
     var body = digest.text
-    if let sentence = await gap?.take() { body = "\(sentence)\n\(body)" }
+    if let taken { body = "\(GapNotice.sentence(taken, calendar: calendar))\n\(body)" }
     do throws(NtfyError) {
       try await poster.postDigest(title: AwayDigest.title, body: body, messages: digest.messages)
       return true
     } catch {
       log("digest not posted: \(error)")
+      // A refused digest hands its gap back, so the notice still says it.
+      if let taken { await gap?.restore(taken) }
       return false
     }
   }

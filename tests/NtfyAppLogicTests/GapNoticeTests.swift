@@ -35,6 +35,21 @@ private struct Rig {
       calendar: calendar, log: { [logged] in logged.add($0) })
   }
 
+  /// A digest runner that reads the same notice and history as the rig.
+  func digestRunner(poster: any NotificationPoster, history: InMemoryHistoryStore)
+    -> AwayDigestRunner
+  {
+    AwayDigestRunner(
+      events: ManualSystemEvents(),
+      config: InMemoryConfigStore(Config(summary: SummarySettings(enabled: true))),
+      inbox: history, poster: poster, record: FakeDigestRecord(), status: nil,
+      clock: clock,
+      summarizers: SummarizerProvider(
+        keys: InMemorySecretStore(), make: { _, _, _, _, _ in nil }, device: { nil }),
+      gap: notice,
+      calendar: utc)
+  }
+
   func run() async -> HealthRecorder {
     let recorder = HealthRecorder(
       store: FileHealthStore(url: url), usage: ProcessUsageReader(), clock: clock,
@@ -163,16 +178,7 @@ private struct Rig {
   @Test func aDueDigestCarriesTheSentenceAsItsFirstLine() async {
     let rig = Rig()
     let history = InMemoryHistoryStore(clock: rig.clock)
-    let digest = AwayDigestRunner(
-      events: ManualSystemEvents(),
-      config: InMemoryConfigStore(
-        Config(summary: SummarySettings(enabled: true))),
-      inbox: history, poster: rig.poster, record: FakeDigestRecord(), status: nil,
-      clock: rig.clock,
-      summarizers: SummarizerProvider(
-        keys: InMemorySecretStore(), make: { _, _, _, _, _ in nil }, device: { nil }),
-      gap: rig.notice,
-      calendar: rig.utc)
+    let digest = rig.digestRunner(poster: rig.poster, history: history)
     await rig.earlierRun()
     rig.pass(minutes: 120)
     // Away long enough for a digest to be due, and over before the connection: a longer wait after
@@ -195,6 +201,30 @@ private struct Rig {
     #expect(await rig.poster.notices.isEmpty)
   }
 
+  @Test func aRefusedDigestHandsTheSentenceBackToTheNotice() async {
+    let rig = Rig()
+    let history = InMemoryHistoryStore(clock: rig.clock)
+    let digest = rig.digestRunner(poster: RefusingDigestPoster(), history: history)
+    await rig.earlierRun()
+    rig.pass(minutes: 120)
+    await digest.process(.screenLocked)
+    rig.pass(minutes: 70)
+    for id in ["a", "b", "c"] {
+      let message = rig.message(id, priority: .high)
+      _ = try? await history.append(message)
+      await history.markNotified(topic: message.topic, id: id, at: rig.clock.now())
+    }
+    await rig.status(await rig.run(), .connected)
+    rig.pass(minutes: 0.5)
+    await digest.process(.screenUnlocked)
+    // The digest was refused, so the sentence counts down again and is posted on its own.
+    await rig.waitOut()
+    #expect(await eventually { await rig.poster.notices.count == 1 })
+    #expect(
+      await rig.poster.notices.first?.body.hasPrefix("ntfy-mac was not receiving for 3 hours,")
+        == true)
+  }
+
   @Test func aPausePostsNothingAndKeepsTheGap() async throws {
     let rig = Rig()
     await rig.config.update { $0.pausedUntil = PauseWindow.indefinite }
@@ -206,4 +236,18 @@ private struct Rig {
     #expect(await rig.poster.notices.isEmpty)
     #expect(try rig.lastGap != nil)
   }
+}
+
+/// Refuses every digest; the notices are not needed here.
+private struct RefusingDigestPoster: NotificationPoster {
+  func post(_ content: NotificationContent) async throws(NtfyError) {}
+  func postMissedSummary(count: Int, oldestTopic: String, cause: MissedSummaryCause)
+    async throws(NtfyError)
+  {}
+  func postDigest(title: String, body: String, messages: [MessageRef]) async throws(NtfyError) {
+    throw .permissionDenied
+  }
+  func postNotice(title: String, body: String) async throws(NtfyError) {}
+  func remove(identifiers: [String]) async {}
+  func deliveredIdentifiers() async -> Set<String> { [] }
 }
