@@ -88,11 +88,10 @@ struct DeliveryRig {
     await settle()
   }
 
-  /// Waits until some task sleeps on the clock, then lets one interval pass. It settles first, which
-  /// gives the drain loop a chance to arm its pacing sleep; a wake timer may be the sleeper this sees.
-  func nextSlot() async {
-    await settle()
-    #expect(await finishes { await clock.waitForSleepers(atLeast: 1) })
+  /// Waits for the drain loop to be sleeping on the pacing, then lets one interval pass. A caller
+  /// with a wake timer on the clock passes 2, or the timer alone would end the wait.
+  func nextSlot(sleepers: Int = 1) async {
+    #expect(await finishes { await clock.waitForSleepers(atLeast: sleepers) })
     await advance(1.5)
   }
 
