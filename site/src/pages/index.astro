@@ -4,25 +4,10 @@ import SiteHead from 'basalt-ui/astro/SiteHead.astro'
 import { buttonVariants } from 'basalt-ui/ui/button'
 import Command from '../components/Command.astro'
 import Copy from '../components/Copy.astro'
+import Desk from '../components/Desk.astro'
 import Shot from '../components/Shot.astro'
 import { DATE, DATE_TEXT, VERSION } from '../release.ts'
-import {
-  ALERTS,
-  ASK,
-  BREW,
-  FOOTER,
-  GUIDES,
-  HERO,
-  HISTORY,
-  INSTALL,
-  LABELS,
-  META,
-  NEEDS,
-  PANEL_ALT,
-  PROMPT,
-  REPO,
-  SCRIPTS,
-} from '../words.ts'
+import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META, PROMPT, REPO, SCRIPTS } from '../words.ts'
 ---
 
 <!doctype html>
@@ -56,99 +41,101 @@ import {
       <section class="frame hero">
         <div>
           <h1 class="text-display @wide:text-hero">{HERO.title}</h1>
-          <p class="lead">{HERO.text}</p>
+          <p class="lead">{HERO.text.join(' ')}</p>
+          <div class="install">
+            <Copy text={BREW} label={LABELS.copy} name="Copy the install command" variant="primary" shown />
+          </div>
           <div class="actions">
-            <Copy text={BREW} label={LABELS.copy} name="Copy the install command" shown />
             <a
-              class:list={[buttonVariants({ variant: 'primary', size: 'md' }), 'focus-ring']}
+              class:list={[buttonVariants({ variant: 'quiet', size: 'md' }), 'focus-ring']}
               href={`${REPO}/releases/latest`}>{LABELS.download}</a
             >
-            <Copy text={PROMPT} label={LABELS.prompt} />
+            <Copy text={PROMPT} label={LABELS.prompt} variant="quiet" />
           </div>
           <p class="terms">
             {HERO.terms}
             <span>{VERSION}, <time datetime={DATE}>{DATE_TEXT}</time></span>
           </p>
-          <figure class="ask">
+        </div>
+        <Desk count={2}><Shot name="panel" alt={HERO.alt} sizes="360px" first /></Desk>
+      </section>
+
+      <section class="frame alert" aria-labelledby="alert">
+        <div class="text">
+          <h2 id="alert" class="text-title">{ALERT.title}</h2>
+          {ALERT.text.map((text) => <p>{text}</p>)}
+        </div>
+        <pre><code>{ALERT.command.split('\n').map((line) => <span>{line}</span>)}</code></pre>
+      </section>
+
+      <section class="ask" aria-labelledby="ask">
+        <div class="frame">
+          <div class="text">
+            <h2 id="ask" class="text-title @wide:text-display">{ASK.title}</h2>
+            <p>{ASK.text}</p>
             <pre><Command text={ASK.command} /><samp>{ASK.answer}</samp></pre>
-            <figcaption>{ASK.text}</figcaption>
-          </figure>
-        </div>
-        <div class="panel">
-          <Shot name="panel" alt={PANEL_ALT} sizes="360px" first />
+            <p>{ASK.use}</p>
+            <pre><code>{ASK.script}</code></pre>
+            <p class="quiet">{ASK.limit}</p>
+          </div>
+          <Desk count={3} cut><Shot name="question" alt={ASK.alt} sizes="360px" /></Desk>
         </div>
       </section>
 
-      <section class="frame row" aria-labelledby="needs">
-        <h2 id="needs" class="text-title">{NEEDS.title}</h2>
-        <div>{NEEDS.text.map((text) => <p>{text}</p>)}</div>
-      </section>
-
-      <section class="frame row" aria-labelledby="history">
-        <h2 id="history" class="text-title">{HISTORY.title}</h2>
-        <div>
+      <section class="frame history" aria-labelledby="history">
+        <div class="text">
+          <h2 id="history" class="text-title">{HISTORY.title}</h2>
           {HISTORY.text.map((text) => <p>{text}</p>)}
-          <pre><Command text={HISTORY.command} /></pre>
         </div>
+        <pre><Command text={HISTORY.command} /></pre>
         <div class="window">
           <Shot
             name="history"
             alt={HISTORY.alt}
-            sizes="(min-width: 72rem) 68rem, (min-width: 48rem) 94vw, 400px"
+            sizes="(min-width: 72rem) 68rem, (min-width: 48rem) 94vw, 600px"
           />
         </div>
       </section>
 
-      <section class="frame row" aria-labelledby="alerts">
-        <h2 id="alerts" class="text-title">{ALERTS.title}</h2>
-        <div>
-          {ALERTS.text.map((text) => <p>{text}</p>)}
-          <pre><Command text={ALERTS.command} /></pre>
-        </div>
-      </section>
-
-      <section class="frame row" aria-labelledby="scripts">
+      <section class="frame scripts" aria-labelledby="scripts">
         <h2 id="scripts" class="text-title">{SCRIPTS.title}</h2>
-        <div>
+        <ul>
           {
-            SCRIPTS.commands.map(({ text, command }) => (
-              <div class="command">
+            SCRIPTS.commands.map(({ title, text, command }) => (
+              <li>
+                <h3>{title}</h3>
                 <p>{text}</p>
                 <pre><Command text={command} /></pre>
-              </div>
+              </li>
             ))
           }
-          <p>{SCRIPTS.text}</p>
-          <p class="links">
-            {SCRIPTS.links.map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
-          </p>
-        </div>
-      </section>
-
-      <section class="frame row" aria-labelledby="install">
-        <h2 id="install" class="text-title">{INSTALL.title}</h2>
-        <div>
-          <ol>
-            {
-              INSTALL.steps.map(({ title, command }) => (
-                <li>
-                  <h3>{title}</h3>
-                  <Copy text={command} label={LABELS.copy} name={`Copy the command: ${title}`} shown />
-                </li>
-              ))
-            }
-          </ol>
-          <ul>{INSTALL.facts.map((fact) => <li>{fact}</li>)}</ul>
-        </div>
-      </section>
-
-      <section class="frame row" aria-labelledby="guides">
-        <h2 id="guides" class="text-title">{GUIDES.title}</h2>
-        <ul>
-          {GUIDES.links.map(({ label, href }) => (
-            <li><a class="focus-ring" href={href}>{label}</a></li>
-          ))}
         </ul>
+        <div class="links">
+          <p>{SCRIPTS.text}</p>
+          {SCRIPTS.links.map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
+        </div>
+      </section>
+
+      <section class="frame setup" aria-labelledby="install">
+        <h2 id="install" class="text-title">{INSTALL.title}</h2>
+        <ol>
+          {
+            INSTALL.steps.map(({ title, command }) => (
+              <li>
+                <h3>{title}</h3>
+                <Copy text={command} label={LABELS.copy} name={`Copy the command: ${title}`} shown />
+              </li>
+            ))
+          }
+        </ol>
+        <ul class="facts">{INSTALL.facts.map((fact) => <li>{fact}</li>)}</ul>
+      </section>
+
+      <section class="frame guides" aria-labelledby="guides">
+        <h2 id="guides" class="text-title">{GUIDES.title}</h2>
+        <div class="links">
+          {GUIDES.links.map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
+        </div>
       </section>
     </main>
 
@@ -227,37 +214,85 @@ import {
 
   pre {
     margin: 0;
-    padding: calc(var(--basalt-space) * 3);
+    padding: calc(var(--basalt-space) * 4);
+    border: 1px solid var(--basalt-input);
     border-radius: var(--basalt-radius-card);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    background: var(--basalt-inset);
+    background: var(--basalt-field, var(--basalt-card));
+    box-shadow: var(--basalt-shadow-raised);
     /* The reader's own terminal face: a third web font would take the phone load over 300 KB. */
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: var(--basalt-text-sm);
     line-height: var(--basalt-text-sm-lh);
   }
 
-  .hero {
+  pre code {
+    font: inherit;
+  }
+
+  /* A long line of the request goes on under its own start. */
+  .alert pre span {
+    display: block;
+    padding-inline-start: 4ch;
+    text-indent: -4ch;
+  }
+
+  samp {
+    display: block;
+    margin-block-start: calc(var(--basalt-space) * 2);
+    font-family: inherit;
+    font-weight: var(--basalt-weight-strong);
+  }
+
+  .hero,
+  .alert,
+  .ask .frame,
+  .history,
+  .scripts,
+  .setup {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: calc(var(--basalt-space) * 12);
-    padding-block: calc(var(--basalt-space) * 8) calc(var(--basalt-space) * 16);
+    gap: calc(var(--basalt-space) * 8) calc(var(--basalt-space) * 16);
+  }
+
+  .alert,
+  .ask .frame,
+  .history,
+  .scripts,
+  .setup {
+    padding-block: calc(var(--basalt-space) * 14);
+  }
+
+  .hero {
+    padding-block: calc(var(--basalt-space) * 8) calc(var(--basalt-space) * 10);
   }
 
   .lead {
     margin-block-start: calc(var(--basalt-space) * 4);
+    max-inline-size: 30rem;
     font-size: var(--basalt-text-lg);
     line-height: var(--basalt-text-lg-lh);
     color: var(--basalt-ink-muted);
   }
 
+  .install {
+    margin-block-start: calc(var(--basalt-space) * 8);
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: calc(var(--basalt-space) * 3);
-    margin-block-start: calc(var(--basalt-space) * 8);
+    gap: calc(var(--basalt-space) * 1);
+    /* The words of the quiet buttons start on the text's edge. */
+    margin: calc(var(--basalt-space) * 2) calc(var(--basalt-space) * -3) 0;
+  }
+
+  .actions a,
+  .actions :global(button) {
+    text-decoration-line: underline;
+    text-decoration-color: var(--basalt-ink-faint);
+    text-underline-offset: 0.25em;
   }
 
   .terms {
@@ -269,48 +304,30 @@ import {
     color: var(--basalt-ink-muted);
   }
 
-  .ask {
-    margin: calc(var(--basalt-space) * 10) 0 0;
+  .text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: calc(var(--basalt-space) * 3);
   }
 
-  .ask samp {
-    display: block;
-    margin-block-start: calc(var(--basalt-space) * 1);
-    font-family: inherit;
-    font-weight: var(--basalt-weight-strong);
-  }
-
-  figcaption {
-    margin-block-start: calc(var(--basalt-space) * 3);
+  .text p {
     color: var(--basalt-ink-muted);
   }
 
-  .panel {
-    inline-size: 100%;
-    max-inline-size: 360px;
-    justify-self: center;
+  /* The one part no other client has: a band of its own over the whole width. */
+  .ask {
+    border-block: 1px solid var(--basalt-hairline);
+    background: var(--basalt-card);
   }
 
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: calc(var(--basalt-space) * 6) calc(var(--basalt-space) * 12);
-    padding-block: calc(var(--basalt-space) * 12);
-  }
-
-  .row > div:not(.window) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: calc(var(--basalt-space) * 3);
-    min-inline-size: 0;
-  }
-
-  .row > div > pre {
-    margin-block-start: calc(var(--basalt-space) * 2);
-  }
-
-  .window {
+  .ask pre + p {
     margin-block-start: calc(var(--basalt-space) * 4);
+  }
+
+  .ask .quiet {
+    margin-block-start: 0;
+    font-size: var(--basalt-text-sm);
   }
 
   /* The radius is the window's own. A phone sees its left part, at a size it can read. */
@@ -319,54 +336,83 @@ import {
     aspect-ratio: 3 / 4;
     object-fit: cover;
     object-position: left top;
-  }
-
-  .command {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: calc(var(--basalt-space) * 2);
-    margin-block-end: calc(var(--basalt-space) * 4);
+    box-shadow:
+      0 0 0 1px var(--basalt-input),
+      var(--basalt-shadow-overlay);
   }
 
   .links {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: calc(var(--basalt-space) * 2) calc(var(--basalt-space) * 6);
   }
 
   ol,
   ul {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--basalt-space) * 8) calc(var(--basalt-space) * 16);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  ol {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: calc(var(--basalt-space) * 6);
-    counter-reset: step;
-  }
-
-  ol li {
-    counter-increment: step;
-  }
-
   h3 {
-    margin: 0 0 calc(var(--basalt-space) * 2);
+    margin: 0;
     font-size: inherit;
     font-weight: var(--basalt-weight-strong);
   }
 
-  h3::before {
+  .scripts li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: calc(var(--basalt-space) * 1);
+  }
+
+  .scripts li p {
+    color: var(--basalt-ink-muted);
+  }
+
+  .scripts li pre {
+    margin-block-start: calc(var(--basalt-space) * 2);
+  }
+
+  ol {
+    gap: calc(var(--basalt-space) * 6) calc(var(--basalt-space) * 8);
+    counter-reset: step;
+  }
+
+  ol li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    counter-increment: step;
+  }
+
+  ol h3 {
+    margin-block-end: calc(var(--basalt-space) * 2);
+  }
+
+  ol h3::before {
     content: counter(step) '. ';
   }
 
-  ul {
-    display: grid;
-    gap: calc(var(--basalt-space) * 1);
-    margin-block-start: calc(var(--basalt-space) * 6);
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--basalt-space) * 1) calc(var(--basalt-space) * 6);
+    font-size: var(--basalt-text-sm);
     color: var(--basalt-ink-muted);
+  }
+
+  .guides {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: calc(var(--basalt-space) * 4) calc(var(--basalt-space) * 12);
+    padding-block: calc(var(--basalt-space) * 4) calc(var(--basalt-space) * 8);
   }
 
   @container (min-width: 48rem) {
@@ -374,9 +420,9 @@ import {
       padding-inline: calc(var(--basalt-space) * 8);
     }
 
-    .row {
-      grid-template-columns: 16rem minmax(0, 1fr);
-      padding-block: calc(var(--basalt-space) * 14);
+    .history {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
     }
 
     .window {
@@ -386,12 +432,30 @@ import {
     .window :global(img) {
       aspect-ratio: auto;
     }
+
+    .scripts ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   @container (min-width: 60rem) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr) 360px;
+    .hero,
+    .ask .frame {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: center;
+    }
+
+    .alert {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: center;
+    }
+
+    .ask .frame {
+      padding-block: calc(var(--basalt-space) * 20);
+    }
+
+    ol {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

@@ -11,16 +11,18 @@ interface Props {
   shown?: boolean
   /** What a screen reader hears where several buttons say "Copy". */
   name?: string
+  /** How much the button stands out: the page has one primary. */
+  variant?: 'primary' | 'secondary' | 'quiet'
 }
 
-const { text, label, shown = false, name } = Astro.props
+const { text, label, shown = false, name, variant = 'secondary' } = Astro.props
 ---
 
 <span class:list={['copy', { shown }]} data-basalt-code>
   <pre hidden={!shown}>{shown ? <Command text={text} /> : text}</pre>
   <button
     type="button"
-    class:list={[buttonVariants({ variant: 'secondary', size: 'md' }), 'focus-ring']}
+    class:list={[buttonVariants({ variant, size: 'md' }), 'focus-ring', { edge: variant === 'secondary' }]}
     data-basalt-copy
     data-copied-label={LABELS.copied}
     aria-label={name}
@@ -40,10 +42,13 @@ const { text, label, shown = false, name } = Astro.props
 
   .shown {
     gap: calc(var(--basalt-space) * 2);
-    padding: calc(var(--basalt-space) * 1);
+    justify-content: space-between;
+    padding: calc(var(--basalt-space) * 1.5);
     padding-inline-start: 0;
+    border: 1px solid var(--basalt-input);
     border-radius: var(--basalt-radius-card);
-    background: var(--basalt-inset);
+    background: var(--basalt-field, var(--basalt-card));
+    box-shadow: var(--basalt-shadow-raised);
   }
 
   pre:not([hidden]) {
@@ -64,6 +69,10 @@ const { text, label, shown = false, name } = Astro.props
     flex: none;
     place-items: center;
     cursor: pointer;
+  }
+
+  .edge {
+    border: 1px solid var(--basalt-input);
   }
 
   button > span {
