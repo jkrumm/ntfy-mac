@@ -6,7 +6,6 @@ import Command from '../components/Command.astro'
 import Copy from '../components/Copy.astro'
 import Shot from '../components/Shot.astro'
 import { DATE, DATE_TEXT, VERSION } from '../release.ts'
-import shots from '../shots/sizes.json'
 import {
   ALERTS,
   ASK,
@@ -34,13 +33,8 @@ import {
       description={META.description}
       siteName="ntfy-mac"
       locale="en_US"
-      icons={{ appleTouch: '/icon.png' }}
-      image={{
-        src: '/shots/history-light.png',
-        alt: HISTORY.alt,
-        width: shots['history-light'].width,
-        height: shots['history-light'].height,
-      }}
+      icons={{ ico: '/favicon.ico', svg: '/favicon.svg', appleTouch: '/apple-touch-icon.png' }}
+      image={{ src: '/og.png', alt: `ntfy-mac: ${HERO.title}`, width: 1200, height: 630 }}
       site={{
         name: 'ntfy-mac',
         type: 'SoftwareApplication',
@@ -49,14 +43,12 @@ import {
         operatingSystem: 'macOS 15',
         sameAs: [REPO],
       }}
-    >
-      <link rel="icon" type="image/png" href="/favicon.png" />
-    </SiteHead>
+    />
     <BasaltFonts />
   </head>
   <body class="bg-background text-foreground antialiased">
     <header class="frame">
-      <span><img src="/favicon.png" alt="" width="32" height="32" />ntfy-mac</span>
+      <span><img src="/favicon.svg" alt="" width="32" height="32" />ntfy-mac</span>
       <a class="focus-ring" href={REPO}>{LABELS.github}</a>
     </header>
 
