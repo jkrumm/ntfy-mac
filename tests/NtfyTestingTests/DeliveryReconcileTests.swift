@@ -230,6 +230,9 @@ private let hour: TimeInterval = 3600
     await rig.service.reconcile()
     #expect(await rig.waitForAttempts(1))
     await rig.service.start()
+    // The pacing sleep is armed after the failed post: time moved before it never wakes it.
+    let clock = rig.clock
+    #expect(await finishes { await clock.waitForSleepers(atLeast: 1) })
     await rig.advance(30)
     #expect(await rig.waitForPosts(1))
     await rig.settle()
