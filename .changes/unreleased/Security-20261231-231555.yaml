@@ -1,3 +1,0 @@
-kind: Security
-body: ntfy-mac sends your access token only to the server you saved it for, and asks for a new one when the server address changes.
-time: 2026-12-31T23:15:55.024934+01:00

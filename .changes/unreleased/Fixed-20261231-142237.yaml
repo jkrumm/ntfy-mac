@@ -1,3 +1,0 @@
-kind: Fixed
-body: A reminder now appears when it is due instead of up to 30 seconds late, and the app no longer wakes up while nothing is pending.
-time: 2026-12-31T14:22:37.387272+01:00

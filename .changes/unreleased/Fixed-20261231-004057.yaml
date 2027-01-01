@@ -1,3 +1,0 @@
-kind: Fixed
-body: A message button that calls your own ntfy server on a private address now asks you first instead of failing.
-time: 2026-12-31T00:40:57.530296+01:00

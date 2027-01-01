@@ -1,3 +1,0 @@
-kind: Fixed
-body: VoiceOver and the keyboard reach every menu bar panel button, including Done, which VoiceOver reads with its notification's title; Tab needs Keyboard navigation on in System Settings.
-time: 2026-12-31T17:00:37.327518+01:00

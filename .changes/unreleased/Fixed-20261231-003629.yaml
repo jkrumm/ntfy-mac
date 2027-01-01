@@ -1,3 +1,0 @@
-kind: Fixed
-body: wait --after <id> counts a reply that came before it started, and wait now starts the app and says when the app does not follow the topic.
-time: 2026-12-31T00:36:29.378206+01:00
