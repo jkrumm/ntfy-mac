@@ -52,6 +52,12 @@
       return selection
     }
 
+    /// History opens on Open; the states of the plan, and what they pick, start from All messages.
+    /// Every host calls this once the view is on screen.
+    static func startFromAll(_ target: SnapshotSpec.Target, world: SnapshotWorld) {
+      if target.window == .history { world.history.show(.all) }
+    }
+
     /// Runs once the view is on screen (the windows reset themselves when they appear).
     static func prepare(_ target: SnapshotSpec.Target, world: SnapshotWorld) async {
       switch target {

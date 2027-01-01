@@ -129,6 +129,7 @@
           content: SnapshotViews.content(for: spec.target, world: world), width: spec.width,
           height: spec.height, isPopover: spec.target.window == nil, appearance: appearance)
         await renderer.settle()
+        SnapshotViews.startFromAll(spec.target, world: world)
         // A release's History has nothing selected, unlike the reviewed state of the same name.
         if shot == nil || spec.target.window != .history {
           await SnapshotViews.prepare(spec.target, world: world)

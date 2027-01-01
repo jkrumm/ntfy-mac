@@ -24,6 +24,7 @@ struct WindowHost {
     defer { host.hosted.close() }
     do {
       try await host.hosted.settle()
+      SnapshotViews.startFromAll(target, world: world)
       await SnapshotViews.prepare(target, world: world)
       try await host.hosted.settle()
       try await body(host)

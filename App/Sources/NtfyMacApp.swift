@@ -277,6 +277,7 @@ struct NtfyMacApp: App {
     Window(AppWindow.history.title, id: AppWindow.history.rawValue) {
       HistoryWindow(model: delegate.historyModel, windows: delegate.windows)
         .onOwnWindowKey { Task { await delegate.model.historyOpened() } }
+        .keepsWindowLayout(AppWindow.history.rawValue)
     }
     .defaultSize(AppWindow.history.defaultSize)
     // Its entry in the Window menu.

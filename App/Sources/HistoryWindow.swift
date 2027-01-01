@@ -84,6 +84,7 @@ struct HistoryWindow: View {
     }
     .onAppear {
       if model.publisher == nil { model.publisher = ConfiguredPublisherProvider.live() }
+      model.opened()
       model.start()
       Task { await model.noteOpened() }
       applyPendingSelection()

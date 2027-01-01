@@ -20,6 +20,14 @@ extension HistoryModel {
       unreadOnly: unreadOnly, openOnly: openOnly, digest: digest)
   }
 
+  /// The History window opened: it starts at what is still open, without the search, the filters
+  /// and the selection of before. What the window was asked to show is applied after this.
+  public func opened() {
+    resetFilters()
+    show(.open)
+    clearSelection()
+  }
+
   /// The window was asked to show a digest's messages: All messages without search or filters,
   /// only those, and nothing selected.
   public func apply(digest messages: [MessageRef]) async {
