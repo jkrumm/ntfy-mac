@@ -20,7 +20,7 @@ export default defineConfig({
   trailingSlash: 'never',
   integrations: [
     // `llms: false`: the copy above is llms.txt.
-    basaltAstro({ crawl: { llms: false } }),
+    basaltAstro({ crawl: { llms: false, twins: { 'src/guides': '/guides/' } } }),
     sitemap(),
     // Last: it hashes the inline scripts of the finished pages.
     cspHashes(),

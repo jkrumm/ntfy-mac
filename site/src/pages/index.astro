@@ -12,6 +12,7 @@ import {
   ASK,
   BREW,
   FOOTER,
+  GUIDES,
   HERO,
   HISTORY,
   INSTALL,
@@ -147,6 +148,15 @@ import {
           </ol>
           <ul>{INSTALL.facts.map((fact) => <li>{fact}</li>)}</ul>
         </div>
+      </section>
+
+      <section class="frame row" aria-labelledby="guides">
+        <h2 id="guides" class="text-title">{GUIDES.title}</h2>
+        <ul>
+          {GUIDES.links.map(({ label, href }) => (
+            <li><a class="focus-ring" href={href}>{label}</a></li>
+          ))}
+        </ul>
       </section>
     </main>
 
