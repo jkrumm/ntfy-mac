@@ -1,3 +1,0 @@
-kind: Fixed
-body: A downloaded attachment no longer sometimes loses the record that ntfy-mac fetched it from the web.
-time: 2027-01-01T02:35:15.593094+01:00

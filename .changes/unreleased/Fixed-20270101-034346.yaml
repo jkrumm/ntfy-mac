@@ -1,3 +1,0 @@
-kind: Fixed
-body: A reminder reset just before its earlier notification appears now comes back at the new time instead of being silently lost.
-time: 2027-01-01T03:43:46.849242+01:00

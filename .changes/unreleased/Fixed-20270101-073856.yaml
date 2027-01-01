@@ -1,3 +1,0 @@
-kind: Fixed
-body: ntfy-mac doctor, and commands run without a terminal, report a Keychain refusal instead of waiting forever on its dialog.
-time: 2027-01-01T07:38:56.154352+01:00

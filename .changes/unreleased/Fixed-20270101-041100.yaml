@@ -1,3 +1,0 @@
-kind: Fixed
-body: A very large number of minutes away before a digest no longer makes the app quit at unlock; the setting now takes at most 10080 (a week).
-time: 2027-01-01T04:11:00.919942+01:00
