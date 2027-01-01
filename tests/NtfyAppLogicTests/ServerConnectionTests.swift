@@ -80,7 +80,7 @@ private actor OneWaySecretStore: SecretStore {
     let secrets = InMemorySecretStore(token: "tk_old")
     let result = await connection(config: config, secrets: secrets)
       .testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
-    guard case .invalid(let reason) = result else {
+    guard case .finished(.invalid(let reason)) = result else {
       Issue.record("expected invalid, got \(result)")
       return
     }
@@ -101,7 +101,7 @@ private actor OneWaySecretStore: SecretStore {
     let config = FlakyConfigStore(anonymous, updatesBeforeFailure: nil)
     let result = await connection(config: config, secrets: FailingSecretStore())
       .testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
-    guard case .invalid = result else {
+    guard case .finished(.invalid) = result else {
       Issue.record("expected invalid, got \(result)")
       return
     }
@@ -112,7 +112,7 @@ private actor OneWaySecretStore: SecretStore {
     let config = UnreadableConfigStore()
     let result = await connection(config: config, secrets: FailingSecretStore())
       .testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
-    guard case .invalid = result else {
+    guard case .finished(.invalid) = result else {
       Issue.record("expected invalid, got \(result)")
       return
     }
@@ -123,11 +123,50 @@ private actor OneWaySecretStore: SecretStore {
     let config = FlakyConfigStore(old, updatesBeforeFailure: 0)
     let result = await connection(config: config, secrets: OnceSecretStore())
       .testAndSave(urlText: "https://new.example.com", tokenText: "tk_new")
-    guard case .invalid(let reason) = result else {
+    guard case .finished(.invalid(let reason)) = result else {
       Issue.record("expected invalid, got \(result)")
       return
     }
     #expect(reason.contains("previous token could not be restored"))
+  }
+
+  @Test(arguments: [
+    ("https://old.example.com", ["private-a"], []),
+    ("https://new.example.com", [], ["private-a"]),
+  ])
+  func aTokenSaveTakesTopicsOnlyToTheirOwnServer(
+    typed: String, kept: [String], dropped: [String]
+  ) async {
+    let config = InMemoryConfigStore(
+      Config(url: "https://old.example.com", extraTopics: ["private-a"]))
+    let state = await connection(config: config, secrets: InMemorySecretStore(token: "tk_old"))
+      .testAndSave(urlText: typed, tokenText: "tk_new")
+    #expect(state.isSaved)
+    #expect((state.droppedTopicsNote != nil) == !dropped.isEmpty)
+    #expect(await config.load().extraTopics == kept)
+  }
+
+  @Test func aPublicSaveNeverAsksAnotherServerForTheOldTopics() async {
+    let config = InMemoryConfigStore(
+      Config(url: "https://old.example.com", extraTopics: ["private-a"]))
+    let tester = ScriptedServerTester(.ok(topics: ["builds"]))
+    let connection = ServerConnection(
+      config: config, secrets: InMemorySecretStore(), tester: tester)
+
+    let none = await connection.testAndSavePublic(
+      urlText: "ntfy.sh", topicText: "", removeToken: false)
+    guard case .finished(.invalid(let reason)) = none else {
+      Issue.record("expected invalid, got \(none)")
+      return
+    }
+    #expect(reason.contains("private-a"))
+    #expect(await tester.publicCalls.isEmpty)
+
+    let outcome = await connection.testAndSavePublic(
+      urlText: "ntfy.sh", topicText: "builds", removeToken: false)
+    #expect(outcome == .saved(topics: ["builds"], dropped: ["private-a"]))
+    #expect(await tester.publicCalls == [.init(url: "https://ntfy.sh", topics: ["builds"])])
+    #expect(await config.load().extraTopics == ["builds"])
   }
 
   @Test func aPublicTopicNeedsNoToken() async {
@@ -136,7 +175,7 @@ private actor OneWaySecretStore: SecretStore {
     let outcome = await ServerConnection(
       config: config, secrets: InMemorySecretStore(), tester: tester
     ).testAndSavePublic(urlText: "ntfy.sh", topicText: " builds ", removeToken: false)
-    #expect(outcome == .finished(.ok(topics: ["builds"])))
+    #expect(outcome == .saved(topics: ["builds"], dropped: []))
     #expect(
       await config.load()
         == Config(url: "https://ntfy.sh", extraTopics: ["builds"], anonymous: true))
@@ -164,7 +203,7 @@ private actor OneWaySecretStore: SecretStore {
     let secrets = InMemorySecretStore(token: "tk_old")
     let outcome = await connection(config: config, secrets: secrets)
       .testAndSavePublic(urlText: "ntfy.sh", topicText: "builds", removeToken: true)
-    #expect(outcome == .finished(.ok(topics: [])))
+    #expect(outcome == .saved(topics: [], dropped: []))
     #expect(await secrets.token() == nil)
     #expect(await config.load().anonymous)
   }
@@ -229,7 +268,7 @@ private actor OneWaySecretStore: SecretStore {
     let tester = ScriptedServerTester(.ok(topics: []))
     let result = await ServerConnection(config: config, secrets: secrets, tester: tester)
       .testAndSave(urlText: "https://old.example.com", tokenText: "  ")
-    #expect(result == .ok(topics: []))
+    #expect(result == .finished(.ok(topics: [])))
     #expect(await tester.calls.map(\.token) == ["tk_old"])
     #expect(await secrets.token() == "tk_old\nhttps://old.example.com")
     #expect(await config.load().url == "https://old.example.com")
@@ -249,7 +288,8 @@ private actor OneWaySecretStore: SecretStore {
     let result = await ServerConnection(
       config: config, secrets: InMemorySecretStore(token: "tk_old"), tester: tester
     ).testAndSave(urlText: typed, tokenText: "")
-    #expect(result == .invalid(reason: "This is another server. Enter its access token."))
+    #expect(
+      result == .finished(.invalid(reason: "This is another server. Enter its access token.")))
     #expect(await tester.calls.isEmpty)
     #expect(await config.load().url == saved)
   }
@@ -264,7 +304,7 @@ private actor OneWaySecretStore: SecretStore {
   func theSavedTokenStaysWithItsServer(saved: String, typed: String) async {
     let tester = ScriptedServerTester(.ok(topics: []))
     let result = await connectionResult(saved: saved, typed: typed, tester: tester)
-    #expect(result == .ok(topics: []))
+    #expect(result == .finished(.ok(topics: [])))
     #expect(await tester.calls.map(\.token) == ["tk_old"])
   }
 
@@ -273,13 +313,13 @@ private actor OneWaySecretStore: SecretStore {
     let result = await connectionResult(
       saved: "https://old.example.com", typed: "https://new.example.com", token: "tk_new",
       tester: tester)
-    #expect(result == .ok(topics: []))
+    #expect(result == .finished(.ok(topics: [])))
     #expect(await tester.calls.map(\.token) == ["tk_new"])
   }
 
   private func connectionResult(
     saved: String, typed: String, token: String = "", tester: ScriptedServerTester
-  ) async -> ServerTestResult {
+  ) async -> ServerTestState {
     await ServerConnection(
       config: InMemoryConfigStore(Config(url: saved)),
       secrets: InMemorySecretStore(token: "tk_old"), tester: tester

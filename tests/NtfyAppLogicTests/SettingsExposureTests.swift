@@ -27,12 +27,13 @@ private enum Exposure {
   }
 
   static let changes: [SettingID: Change] = [
+    // The same server at another address: a move to another one also drops the local topics.
     .serverURL: Change(
       apply: {
-        $0.urlText = "https://new.example.com"
+        $0.urlText = "https://old.example.com/ntfy"
         $0.tokenText = "tk_new"
         await $0.testAndSave()
-      }, verify: { $0.url == "https://new.example.com" && $0.token == nil }),
+      }, verify: { $0.url == "https://old.example.com/ntfy" && $0.token == nil }),
     .token: Change(
       apply: {
         $0.tokenText = "tk_new"

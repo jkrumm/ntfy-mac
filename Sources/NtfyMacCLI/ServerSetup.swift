@@ -10,6 +10,8 @@ struct ServerSetup {
   struct Report: Encodable, Sendable {
     let url: String
     let topics: [String]
+    /// Topics of the previous server that were not carried over to this one.
+    let droppedTopics: [String]
     /// Whether the app answered after the config was saved.
     let appRunning: Bool
   }
@@ -17,19 +19,20 @@ struct ServerSetup {
   /// - Throws: the server's `NtfyError` (unauthorized, unreachable, ...) or a `storage` one for a
   ///   config that cannot be read, both before anything is saved. When the config cannot be
   ///   written, the Keychain gets its previous token back.
-  func connect(url: URL, token: String) async throws -> Report {
+  func connect(url: URL, token: String, keepTopics: Bool) async throws -> Report {
     let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
     let stored = try await environment.config.loadChecked()
     let previous = try await environment.secrets.token()
     out.note("Testing connection...")
     let source = environment.topicSource(url, token, stored.allowInsecure)
     let topics = try await source.subscribedTopics()
+    let dropped = keepTopics ? [] : stored.topicsLeftBehind(by: url)
     // Keychain first: the running app reloads on the file and reads the token then.
     let address = url.absoluteString
     try await environment.secrets.setToken(token, for: address)
     do {
       try await environment.config.update { config in
-        config.url = address
+        config.move(to: url, keepingTopics: keepTopics)
         config.token = nil
         config.anonymous = false
       }
@@ -37,23 +40,28 @@ struct ServerSetup {
       await restore(previous)
       throw error
     }
-    return Report(url: address, topics: topics, appRunning: await startApp())
+    return Report(
+      url: address, topics: topics, droppedTopics: dropped, appRunning: await startApp())
   }
 
   /// Connects without an account (`PublicServerSetup`), in the command line's words.
-  func connectPublic(url: URL, topics: [String], forgetToken: Bool) async throws -> Report {
+  func connectPublic(
+    url: URL, topics: [String], forgetToken: Bool, keepTopics: Bool
+  ) async throws -> Report {
     let setup = PublicServerSetup(
       config: environment.config, secrets: environment.secrets, tester: environment.serverTester())
-    let readable: [String]
+    let connected: PublicServerSetup.Connected
     do throws(PublicServerSetup.Refusal) {
-      readable = try await setup.connect(
+      connected = try await setup.connect(
         url: url, adding: topics, removeToken: forgetToken,
-        environmentToken: environment.variables["NTFY_TOKEN"],
+        environmentToken: environment.variables["NTFY_TOKEN"], keepTopics: keepTopics,
         willTest: { [out] in out.note("Testing connection...") })
     } catch {
       throw failure(for: error)
     }
-    return Report(url: url.absoluteString, topics: readable, appRunning: await startApp())
+    return Report(
+      url: url.absoluteString, topics: connected.topics, droppedTopics: connected.dropped,
+      appRunning: await startApp())
   }
 
   private func failure(for refusal: PublicServerSetup.Refusal) -> any Error {
@@ -64,7 +72,13 @@ struct ServerSetup {
     case .tokenStored:
       return CLIFailure.tokenPresent(
         "A token is stored and would be sent to the server. Add --forget-token to delete it.")
-    case .noTopic: return CLIFailure.usage("Name a topic to read: --topic <topic>.")
+    case .noTopic(let dropped):
+      guard !dropped.isEmpty else {
+        return CLIFailure.usage("Name a topic to read: --topic <topic>.")
+      }
+      return CLIFailure.usage(
+        "Topics of the previous server are not carried over: \(dropped.joined(separator: ", ")). "
+          + "Name one with --topic <topic>, or add --keep-topics.")
     case .testFailed(let result):
       return result.failure ?? CLIFailure.runtime("invalid-response", "The test failed.")
     case .unreadable(let error), .tokenNotRemoved(let error): return error
@@ -133,6 +147,7 @@ struct SetupWizard {
   let setup: ServerSetup
   let prompter: any Prompting
   let out: Output
+  var keepTopics = false
 
   func run() async throws -> ServerSetup.Report {
     out.note("ntfy-mac setup\nConfigure your ntfy server credentials.\n")
@@ -158,12 +173,15 @@ struct SetupWizard {
           out.note("Token is required.\n")
           continue
         }
-        guard let asked = try await askTopics() else { continue }
+        guard let asked = try await askTopics(for: url) else { continue }
         topics = asked
       }
       do {
-        if let token, !token.isEmpty { return try await setup.connect(url: url, token: token) }
-        return try await setup.connectPublic(url: url, topics: topics, forgetToken: false)
+        if let token, !token.isEmpty {
+          return try await setup.connect(url: url, token: token, keepTopics: keepTopics)
+        }
+        return try await setup.connectPublic(
+          url: url, topics: topics, forgetToken: false, keepTopics: keepTopics)
       } catch let error as NtfyError {
         // Local state is broken; asking the server again would not help.
         if case .storage = error { throw error }
@@ -186,10 +204,12 @@ struct SetupWizard {
     guard confirm("Retry? (y/n)", default: "y") else { throw error }
   }
 
-  /// The topics to read without an account; the ones already typed are the default. Nil after
-  /// saying why the answer cannot be used.
-  private func askTopics() async throws(NtfyError) -> [String]? {
-    let typed = try await setup.environment.config.loadChecked().extraTopics
+  /// The topics to read without an account; the ones already typed for this server are the
+  /// default. Nil after saying why the answer cannot be used.
+  private func askTopics(for url: URL) async throws(NtfyError) -> [String]? {
+    let config = try await setup.environment.config.loadChecked()
+    let left = keepTopics ? [] : config.topicsLeftBehind(by: url)
+    let typed = config.extraTopics.filter { !left.contains($0) }
     let answer = prompter.ask(
       "Topics to read (comma separated)",
       default: typed.isEmpty ? nil : typed.joined(separator: ", "))

@@ -28,6 +28,31 @@ import Testing
     #expect(await rig.config.load().token == nil)
   }
 
+  @Test(arguments: [
+    ("https://a.example.com", false, ["private-a"], []),
+    ("https://b.example.com", false, [], ["private-a"]),
+    ("https://b.example.com", true, ["private-a"], []),
+  ])
+  func addedTopicsFollowOnlyToTheirServerOrByChoice(
+    url: String, keep: Bool, kept: [String], dropped: [String]
+  ) async throws {
+    let rig = CLIRig(configured: false)
+    await rig.config.save(Config(url: "https://a.example.com", extraTopics: ["private-a"]))
+    let flags = keep ? ["--keep-topics"] : []
+    let result = await rig.run(
+      ["setup", "--url", url, "--token", "tk_x", "--json"] + flags)
+    #expect(result.exit == .success)
+    #expect(try result.json()["droppedTopics"] as? [String] == dropped)
+    #expect(await rig.config.load().extraTopics == kept)
+  }
+
+  @Test func theTextOutputNamesTheTopicsLeftBehind() async {
+    let rig = CLIRig(configured: false)
+    await rig.config.save(Config(url: "https://a.example.com", extraTopics: ["private-a"]))
+    let result = await rig.run("setup", "--url", "https://b.example.com", "--token", "tk_x")
+    #expect(result.stdout.contains("Not carried over from the previous server: private-a."))
+  }
+
   @Test(arguments: [["--url", "https://x.example.com"], ["--token", "tk_x"]])
   func oneFlagWithoutTheOtherIsAUsageError(flags: [String]) async {
     #expect(await CLIRig(configured: false).run(["setup"] + flags).exit == .usage)
