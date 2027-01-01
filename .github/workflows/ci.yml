@@ -65,7 +65,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .tools
-          key: tools-lint-${{ runner.os }}-${{ hashFiles('scripts/tools.sh') }}
+          key: tools-lint-${{ runner.os }}-${{ hashFiles('scripts/tools.sh', 'scripts/swift-standard.sh') }}
 
       - name: Lint
         run: make ci-lint
@@ -103,9 +103,9 @@ jobs:
           path: |
             .build
             .tools
-          key: spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-${{ github.sha }}
+          key: spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}-${{ github.sha }}
           restore-keys: |
-            spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
+            spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}-
             spm-check-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
 
       # The build alone is retried cold: a red test never is.
@@ -152,9 +152,9 @@ jobs:
           path: |
             .build
             .tools
-          key: spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-${{ github.sha }}
+          key: spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}-${{ github.sha }}
           restore-keys: |
-            spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
+            spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}-
             spm-app-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
 
       # Xcode otherwise takes a restored file's new inode for a change.
@@ -227,9 +227,9 @@ jobs:
           path: |
             .build
             .tools
-          key: spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-${{ github.sha }}
+          key: spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}-${{ github.sha }}
           restore-keys: |
-            spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh') }}-
+            spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}-
             spm-${{ matrix.leg }}-${{ runner.os }}-xcode-26.6-${{ steps.week.outputs.week }}-
 
       - name: Ignore file system identity

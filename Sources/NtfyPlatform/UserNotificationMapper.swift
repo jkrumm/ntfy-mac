@@ -97,6 +97,7 @@ public enum UserNotificationMapper {
   /// Empty without messages, so a click is then one on a summary.
   static func userInfo(forDigest messages: [MessageRef]) -> [String: String] {
     guard !messages.isEmpty,
+      // swiftlint:disable:next silent_write - an array of strings always encodes
       let data = try? JSONEncoder().encode(messages.map { [$0.topic, $0.id] }),
       let text = String(bytes: data, encoding: .utf8)
     else { return [:] }

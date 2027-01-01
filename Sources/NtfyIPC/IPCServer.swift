@@ -198,6 +198,7 @@ public final class IPCServer: Sendable {
       guard let rejection = Self.rejection(for: error) else { return }
       response = rejection
     }
+    // swiftlint:disable:next silent_write - the client sees the closed connection
     guard let frame = try? NDJSON.encode(response) else { return }
     do throws(IPCError) {
       try await POSIXSocket.writeAll(descriptor, frame, timeout: limits.writeTimeout)

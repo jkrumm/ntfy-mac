@@ -211,7 +211,11 @@
       let file = directory.appending(path: "attachment.png")
       if !FileManager.default.fileExists(atPath: file.path) {
         guard let data = await SnapshotChart.pngData() else { throw .invalidResponse("no image") }
-        try? data.write(to: file)
+        do {
+          try data.write(to: file)
+        } catch {
+          throw .invalidResponse("cannot write \(file.path): \(error)")
+        }
       }
       return file
     }

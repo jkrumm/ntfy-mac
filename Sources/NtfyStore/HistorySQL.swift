@@ -42,6 +42,7 @@ struct HistorySelect: Sendable {
   /// 1,000 messages, and a parameter per value its variable limit at 16,000.
   mutating func among(_ messages: [MessageRef]) {
     let pairs = messages.map { [$0.topic, $0.id] }
+    // swiftlint:disable:next silent_write - an array of strings always encodes
     let json = (try? JSONEncoder().encode(pairs)).flatMap { String(bytes: $0, encoding: .utf8) }
     and(
       "(m.topic, m.id) IN (SELECT value ->> 0, value ->> 1 FROM json_each(?))", json ?? "[]")

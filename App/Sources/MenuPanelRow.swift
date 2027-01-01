@@ -117,17 +117,20 @@ struct MenuPanelRow: View {
     return event.clickCount > 1
   }
 
+  /// Hidden from VoiceOver: `PanelRow.spoken` says what the mark shows.
   @ViewBuilder private var mark: some View {
     switch row.mark {
     case .alarm:
       Image(systemName: "exclamationmark.circle.fill")
         .font(.system(size: 13))
         .foregroundStyle(Theme.Status.bad)
+        .accessibilityHidden(true)
     case .open:
       Image(systemName: "circle.fill")
         .font(.system(size: 7))
         .baselineOffset(2)
         .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
     case .none:
       Color.clear.frame(height: 1)
     }

@@ -1,0 +1,77 @@
+# Written by "basalt-swift-standard write" from basalt-config. Do not edit it: "basalt-swift-standard check" compares it.
+# This repo's paths, limits and exceptions go into .swiftlint.yml, which names this file as its parent_config. A rule
+# switched off there needs "# basalt: <reason>" on its line or on the line above.
+# Run SwiftLint with --strict (warnings fail). swift-format owns layout, SwiftLint correctness and complexity.
+
+# Layout rules that swift-format already enforces: left on, the two tools would fight over the same lines. line_length
+# is among them because the repo's lineLength in .swift-format is the one limit.
+disabled_rules:
+  - attribute_name_spacing
+  - closing_brace
+  - colon
+  - comma
+  - control_statement
+  - function_name_whitespace
+  - leading_whitespace
+  - line_length
+  - no_space_in_method_call
+  - opening_brace
+  - return_arrow_whitespace
+  - statement_position
+  - switch_case_alignment
+  - trailing_comma
+  - trailing_newline
+  - trailing_whitespace
+  - vertical_parameter_alignment
+  - vertical_whitespace
+  - void_return
+
+opt_in_rules:
+  - accessibility_label_for_image
+  - accessibility_trait_for_button
+  - cyclomatic_complexity
+  - discarded_notification_center_observer
+  - discouraged_optional_boolean
+  - fatal_error_message
+  - file_length
+  - force_try
+  - force_unwrapping
+  - function_body_length
+  - implicitly_unwrapped_optional
+  - nesting
+  - optional_data_string_conversion
+  - type_body_length
+  - unowned_variable_capture
+  - weak_delegate
+
+file_length: 800
+type_body_length: 500
+
+# The patterns run with the flags "s" and "m".
+custom_rules:
+  # try? on a call chain that ends in a write. The chain may hold calls, subscripts and line breaks before a dot.
+  silent_write:
+    name: Silent write
+    regex: '\btry\?\s+(?:await\s+)?(?:\w|[.?!]|\((?:[^()]|\([^()]*\))*\)|\[[^\[\]]*\]|\s+(?=\.))*?\b(?:write|encode|save|move|copy|createDirectory)(?:[A-Z]\w*)?\s*\('
+    excluded_match_kinds: [comment, doccomment]
+    message: 'A failed write goes unnoticed. Use try and let the caller show the failure, or catch it and log which file.'
+    severity: error
+  # The declaration's first line follows a line that is no comment, and no comment stands inside it.
+  unchecked_sendable:
+    name: Unchecked Sendable without a reason
+    regex: '(?:(?<![\s\S])|^(?![ \t]*(?://(?!\s*MARK\b)|/\*|\*|@))[^\n]*\n)(?:[ \t]*@[^\n]*\n)*(?:(?!//|/\*)[^{}\n])*\b(?:actor|class|enum|extension|struct)\b(?:(?!//|/\*)[^{}]){0,600}?(@unchecked\s+Sendable)\b(?:(?!//|/\*)[^\n])*$'
+    capture_group: 1
+    message: 'Say in a comment on this line or above the declaration what guards the state (which lock or queue), or use a Mutex or an actor.'
+    severity: error
+  yield_loop:
+    name: Loop over Task.yield()
+    regex: '(?:^|[{;])[ \t]*(?:\w+:[ \t]*)?(?:while\b[^{}]*|repeat\s*)\{[^{}]*\bTask\.yield\(\)'
+    message: 'This loop burns a core and may never end. Await the event itself, or poll with a sleep and a deadline.'
+    severity: error
+  # Keep it last: "write" leaves it out where nothing names BasaltUI. The lookahead spares TimelineView's schedule.
+  raw_animation:
+    name: Raw animation
+    regex: '\bwithAnimation\s*[({]|\.animation\s*\((?!\s*(?:minimumInterval|paused)\s*:)'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: 'Use basaltAnimation'
+    severity: error

@@ -36,4 +36,15 @@ import Testing
     #expect(spoken.last?.hasSuffix(", 4 min") == true)
     rig.model.stop()
   }
+
+  @Test func anUrgentRowIsReadAsUrgent() async throws {
+    let rig = ModelRig()
+    try await rig.pipeline.history.append(
+      rig.pipeline.message("m", topic: "web", age: 5, title: "Web", priority: .max))
+    rig.model.start()
+    #expect(await rig.eventually { rig.model.glance != nil })
+    let row = try #require(rig.model.panel?.rows.first)
+    #expect(row.spoken(age: "4 min").hasSuffix(", 4 min, urgent, open"))
+    rig.model.stop()
+  }
 }

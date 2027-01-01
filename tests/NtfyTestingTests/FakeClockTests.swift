@@ -6,7 +6,7 @@ import Testing
 
 @Suite struct FakeClockTests {
   private func waitForSleepers(_ clock: FakeClock, count: Int) async {
-    while clock.sleeperCount < count { await Task.yield() }
+    #expect(await eventually { clock.sleeperCount >= count })
   }
 
   @Test func advanceMovesNow() {

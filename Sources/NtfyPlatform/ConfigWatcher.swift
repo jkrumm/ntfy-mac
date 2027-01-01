@@ -78,8 +78,13 @@ private final class DirectoryWatch: @unchecked Sendable {
     didRelease: @escaping @Sendable () -> Void, schedule: @escaping ConfigWatcher.Schedule
   ) {
     let directory = file.deletingLastPathComponent()
-    try? FileManager.default.createDirectory(
-      at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    do {
+      try FileManager.default.createDirectory(
+        at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    } catch {
+      Log.logger(.store).error(
+        "cannot create \(directory.path, privacy: .private): \(error.localizedDescription)")
+    }
     let descriptor = open(directory.path, O_EVTONLY)
     guard descriptor >= 0 else { return nil }
 

@@ -5,6 +5,7 @@
 - macOS on Apple Silicon with Xcode and Swift 6.2 or later
 - Bun (CI pins 1.5.0): the `Makefile` runs the `basalt-config` package with `bunx`, which downloads it on first use
 - The pinned tools (SwiftLint, shellcheck, Periphery, XcodeGen) download into `.tools/` on first use, SHA-256 verified; do not install them with Homebrew
+- SwiftLint, Periphery, XcodeGen and the lint base come from `basalt-config` (`scripts/swift-standard.sh` pins its version); `.swiftlint.base.yml` is written by it, so change rules in `.swiftlint.yml`
 
 ```bash
 git clone https://github.com/jkrumm/ntfy-mac.git

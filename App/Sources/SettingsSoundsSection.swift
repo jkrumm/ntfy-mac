@@ -83,6 +83,7 @@ private struct PriorityRow: View {
       }
       .buttonStyle(.borderless)
       .help("Preview the sound")
+      .accessibilityLabel("Preview the \(SettingsModel.priorityTitle(priority)) sound")
       Toggle(compact ? "Keep" : "Keep until I act", isOn: keep)
         .toggleStyle(.checkbox)
         .fixedSize()
@@ -96,6 +97,7 @@ private struct PriorityRow: View {
       }
       .buttonStyle(.borderless)
       .help("Back to the default for this priority")
+      .accessibilityLabel("Reset \(SettingsModel.priorityTitle(priority)) to the default")
       .opacity(model.isCustomized(priority) ? 1 : 0)
       .disabled(!model.isCustomized(priority))
       .frame(width: 20)

@@ -1,6 +1,8 @@
 APP := .build/xcode/Build/Products/Release/NtfyMac.app
 SWIFT_FILES := Sources tests App/Sources App/Tests Package.swift
 TOOLS := scripts/tools.sh
+# SwiftLint, XcodeGen and Periphery, with the shared lint base: the version is pinned in the script (needs bun).
+SWIFT_STANDARD := $(CURDIR)/scripts/swift-standard.sh
 APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessageIntent
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
@@ -91,14 +93,15 @@ lint-format:
 
 lint:
 	$(TOOLS) --self-test
-	"$$($(TOOLS) swiftlint)" lint --strict --no-cache
+	$(SWIFT_STANDARD) check
+	"$$($(SWIFT_STANDARD) tool swiftlint)" lint --strict --no-cache
 
 lint-sh:
 	"$$($(TOOLS) shellcheck)" install.sh scripts/*.sh scripts/clean-machine/*.sh
 
 # Not part of `check` yet: joins once the tree is clean.
 analyze:
-	"$$($(TOOLS) periphery)" scan
+	"$$($(SWIFT_STANDARD) tool periphery)" scan
 
 # A factory native step (project.yaml `native: true`; only there is FACTORY_SOCKET_DIR set) runs on the MacBook in a
 # sandbox, with the command line tools and no Xcode. SwiftPM's own sandbox cannot nest in it, the build goes to the step
@@ -144,7 +147,7 @@ docs-check: build
 		{ echo "docs are stale: run 'make docs' and commit the result"; exit 1; }
 
 app: apple-guard
-	cd App && "$$(../$(TOOLS) xcodegen)" generate
+	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
 	$(APPLE_SLOT) --name ntfy-mac-app-apple scripts/build-app.sh .build/xcode
 	scripts/sign.sh $(APP)
 	@# Shortcuts and Spotlight read this file, which only xcodebuild writes: an intent missing here is never offered.
@@ -165,7 +168,7 @@ SNAP_APP := .build/xcode-snap/Build/Products/Debug/NtfyMacSnapshots.app
 SNAP_DIR ?= .build/snapshots
 
 snapshots-build: apple-guard
-	cd App && "$$(../$(TOOLS) xcodegen)" generate
+	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
 	APP_SCHEME=NtfyMacSnapshots APP_CONFIGURATION=Debug \
 		$(APPLE_SLOT) --name ntfy-mac-snapshots-apple scripts/build-app.sh .build/xcode-snap
 	scripts/sign.sh $(SNAP_APP)
@@ -180,7 +183,7 @@ snapshots-draw:
 # key events. No host app, and the snapshot fixtures instead of real config, Keychain or network. It shares the snapshot
 # build's derived data.
 view-tests: apple-guard
-	cd App && "$$(../$(TOOLS) xcodegen)" generate
+	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
 	APP_SCHEME=NtfyMacViewTests APP_CONFIGURATION=Debug APP_ACTION=test \
 		$(APPLE_SLOT) --name ntfy-mac-view-tests-apple scripts/build-app.sh .build/xcode-snap \
 		-destination platform=macOS,arch=arm64

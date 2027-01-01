@@ -38,7 +38,8 @@ struct MenuPanelHeader: View {
 
   private var status: some View {
     HStack(spacing: 4) {
-      if model.isHolding { Image(systemName: "bell.slash.fill") }
+      // The line beside it says what holds.
+      if model.isHolding { Image(systemName: "bell.slash.fill").accessibilityHidden(true) }
       Text(verbatim: model.statusLine(now: now)).lineLimit(1)
       if model.canEndHold {
         Button {

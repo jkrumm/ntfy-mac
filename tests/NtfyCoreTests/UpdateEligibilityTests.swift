@@ -58,6 +58,7 @@ import Testing
     #expect(result.teamToRecord == nil)
   }
 
+  // Unchecked: each test reads and writes its own instance from one task.
   private final class Pins: TeamPinStoring, @unchecked Sendable {
     var team: String?
     let readError: NtfyError?
