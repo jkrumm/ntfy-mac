@@ -12,11 +12,11 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     # Exact: scripts/tools.sh pins the matching generate_appcast and sign_update; bump both together.
     exactVersion: 2.10.1
-  # The status colours, labels and notice strip; linked into the app only, like Sparkle. No release
-  # tags yet, so a commit.
+  # The status colours, labels and notice strip, and the window and Dock rule (BasaltApp); linked into
+  # the app only, like Sparkle. No release tags yet, so a commit.
   basalt-swift:
     url: https://github.com/jkrumm/basalt-swift
-    revision: b7fd4ba25f1387ef5b81e898e90ff262055f90b6
+    revision: 5367ad8569407c385a1b9441ce6ac5f627fb6d9e
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -47,6 +47,8 @@ targetTemplates:
       - package: Sparkle
       - package: basalt-swift
         product: BasaltUI
+      - package: basalt-swift
+        product: BasaltApp
   # What the app and the snapshot build share: the same sources, packages and accent colour.
   App:
     templates: [Linked]
