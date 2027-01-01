@@ -99,6 +99,10 @@ jobs:
             exit 1
           fi
 
+      # Before anything is tagged: the `tap` job styles the cask only once the release is public.
+      - name: Style the cask
+        run: make cask-check
+
       - name: Check
         run: make check
 
