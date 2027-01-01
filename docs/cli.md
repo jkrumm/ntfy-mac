@@ -770,7 +770,7 @@ For scripts and agents that need a decision from the user of this Mac. Needs no 
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
-| `question` | positional | string |  | yes | The question. |
+| `question` | positional | string |  | yes | The question, on one line; more goes in --detail. |
 | `--option` | option | string |  | no | An answer to offer; give two or three (default Yes and No). Repeatable. |
 | `--detail` | option | string |  | no | More text below the question. |
 | `--from` | option | string |  | no | Who asks, shown under the question (default ntfy-mac). |

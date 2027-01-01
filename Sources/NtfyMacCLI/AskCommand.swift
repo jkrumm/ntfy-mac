@@ -16,7 +16,7 @@ struct AskCommand: CLICommand {
       holds notifications back nothing is asked, and it exits 1 with held.
       """)
 
-  @Argument(help: "The question.") var question: String
+  @Argument(help: "The question, on one line; more goes in --detail.") var question: String
   @Option(name: .long, help: "An answer to offer; give two or three (default Yes and No).")
   var option: [String] = []
   @Option(name: .long, help: "More text below the question.") var detail: String?

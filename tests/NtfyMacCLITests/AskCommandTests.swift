@@ -29,6 +29,13 @@ import Testing
         == AskPayload(question: "Deploy v2?", detail: "now", from: "CI", timeoutSeconds: 300))
   }
 
+  @Test func aQuestionOnTwoLinesIsRefusedBeforeItIsAsked() async throws {
+    let rig = CLIRig()
+    let result = await rig.run(["ask", "Deploy?\nProd or staging?"])
+    #expect(result.exit == .usage)
+    #expect(await rig.app.calls.isEmpty)
+  }
+
   @Test func jsonCarriesTheQuestionAndBothTimes() async throws {
     let rig = CLIRig()
     let result = await rig.runAdvancing([

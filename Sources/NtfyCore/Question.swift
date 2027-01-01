@@ -38,6 +38,9 @@ public struct Question: Sendable, Hashable {
   /// Why this cannot be asked, as a sentence for the asker; nil when it can.
   public var problem: String? {
     if text.isEmpty { return "The question is empty." }
+    if text.contains(where: \.isNewline) {
+      return "The question must be one line; put more in the detail."
+    }
     if body.count > Self.maxBodyLength {
       return "The question and its detail are over \(Self.maxBodyLength) characters."
     }
