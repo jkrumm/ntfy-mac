@@ -1,6 +1,7 @@
 import Foundation
 import NtfyCore
 import NtfyTesting
+import Testing
 
 /// A delivery service wired to fakes, with a hand-driven clock and helpers that wait for it,
 /// up to a wall-clock deadline.
@@ -87,9 +88,11 @@ struct DeliveryRig {
     await settle()
   }
 
-  /// Waits for the drain loop to be sleeping on the pacing, then lets one interval pass.
+  /// Waits until some task sleeps on the clock, then lets one interval pass. It settles first, which
+  /// gives the drain loop a chance to arm its pacing sleep; a wake timer may be the sleeper this sees.
   func nextSlot() async {
-    _ = await waitForSleepers(1)
+    await settle()
+    #expect(await finishes { await clock.waitForSleepers(atLeast: 1) })
     await advance(1.5)
   }
 
