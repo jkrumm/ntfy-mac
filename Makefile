@@ -128,17 +128,23 @@ endif
 # budget is 2 GiB); 4 jobs peak near 1.9 GiB for about 13 s more on a cold tree. Override with SWIFT_JOBS=n.
 SWIFT_JOBS ?= 4
 
+# A local build carries no index store and no debug info: they were 0.15 of a worktree's 0.89 GiB, and every live lead
+# holds such a tree. CI keeps both, so its build cache is unchanged. For a debugger: make build SWIFT_LEAN_FLAGS=
+ifneq ($(CI),true)
+SWIFT_LEAN_FLAGS := --disable-index-store -debug-info-format none
+endif
+
 build:
-	$(SWIFT) build -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS)
+	$(SWIFT) build -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) $(SWIFT_LEAN_FLAGS)
 
 # Everything `test` compiles, without running it: the step CI may retry cold (scripts/ci-cold-retry.sh).
 build-tests:
-	$(SWIFT) build -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) --build-tests
+	$(SWIFT) build -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) $(SWIFT_LEAN_FLAGS) --build-tests
 
 # test-watch.sh prints the thread stacks of a test run that stands still. FILTER=<regex> runs part of the suite under the
 # same job cap. The factory sets FACTORY_JUNIT_DIR to read the name of a failed test from the XML written there.
 test:
-	scripts/test-watch.sh $(SWIFT) test -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) $(if $(FILTER),--filter '$(FILTER)') \
+	scripts/test-watch.sh $(SWIFT) test -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) $(SWIFT_LEAN_FLAGS) $(if $(FILTER),--filter '$(FILTER)') \
 		$${FACTORY_JUNIT_DIR:+--parallel --xunit-output "$$FACTORY_JUNIT_DIR/test.xml"}
 
 # Regenerates docs/cli.md, docs/settings.md and llms.txt from the debug CLI's `schema --json`. Offline: temp config and
