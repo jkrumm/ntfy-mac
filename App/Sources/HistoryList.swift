@@ -107,6 +107,7 @@ struct HistoryList: View {
       }
     }
     .listStyle(.inset)
+    .accessibilityLabel("Messages")
     .focused(focus, equals: .list)
     .onDeleteCommand {
       guard let key = model.shownKey else { return }
