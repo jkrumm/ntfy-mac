@@ -31,6 +31,7 @@
     var composer = SnapshotPublisher.Mode.fail
     var welcomePublisher = SnapshotPublisher.Mode.deliver
     var accountTopics = ["home", "ci", "alerts"]
+    var rejectsToken = false
     var config: @Sendable (inout Config, Date) -> Void = { _, _ in }
 
     private static let damagedHistory = NtfyError.storage(
@@ -60,6 +61,11 @@
 
     private mutating func prepare(onboarding scenario: OnboardingScenario) {
       if scenario == .refused { welcomePublisher = .refuse }
+      if scenario == .connectFailed { rejectsToken = true }
+      if scenario == .denied {
+        permission = NotificationPermission(authorization: .denied)
+        welcomePublisher = .garble
+      }
       if scenario == .noTopics {
         accountTopics = []
         config = { config, _ in config.extraTopics = [] }
@@ -273,7 +279,8 @@
     ) -> OnboardingModel.Dependencies {
       OnboardingModel.Dependencies(
         config: config, secrets: secrets,
-        tester: SnapshotServerTester(topics: options.accountTopics),
+        tester: SnapshotServerTester(
+          topics: options.accountTopics, rejects: options.rejectsToken),
         loginItem: SnapshotLoginItem(current: .enabled), source: source,
         publisher: SnapshotPublisherProvider(mode: options.welcomePublisher), clock: clock)
     }

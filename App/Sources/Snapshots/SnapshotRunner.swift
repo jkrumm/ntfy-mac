@@ -125,7 +125,7 @@
       var written = 0
       for appearance in SnapshotAppearance.allCases {
         let world = try await SnapshotWorld(SnapshotWorldOptions(for: spec.target), root: root)
-        let renderer = SnapshotRenderer(
+        var renderer = SnapshotRenderer(
           content: SnapshotViews.content(for: spec.target, world: world), width: spec.width,
           height: spec.height, isPopover: spec.target.window == nil, appearance: appearance)
         await renderer.settle()
@@ -135,6 +135,7 @@
           await SnapshotViews.prepare(spec.target, world: world)
         }
         await renderer.settle(700)
+        if spec.height == nil { renderer.refit() }
         renderer.revealSelection()
         await renderer.settle(100)
         defer { renderer.close() }
