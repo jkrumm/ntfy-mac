@@ -2,6 +2,17 @@
 
 What changed in each ntfy-mac release. This file is rebuilt on release from `.changes/` and never edited by hand.
 
+## 2.7.0 - 2027-01-01
+ntfy-mac now has its own icon, a desk bell on teal. You can select a message's title and text together, make the text bigger or smaller, and find words in it.
+
+
+### Added
+
+* Select a message's title and text together, make the text bigger or smaller, and find words in it.
+
+### Changed
+
+* The app has its own icon, a desk bell on teal.
 ## 2.6.0 - 2027-01-01
 ntfy-mac 2.6.0 brings the messages back into the menu bar panel, replacing the empty space. Setting up another server no longer takes the topics you added for the previous one with it.
 
