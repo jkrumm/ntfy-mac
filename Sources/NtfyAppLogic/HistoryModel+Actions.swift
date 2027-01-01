@@ -26,7 +26,9 @@ public enum SenderActionState: Sendable, Hashable {
 extension HistoryModel: SenderActionReporting {
   /// The Acknowledge button belongs on this message: its priority needs one and it has none yet.
   public func canAcknowledge(_ detail: MessageDetail) -> Bool {
-    acknowledgePolicy.isPending(priority: detail.priority, isAcknowledged: detail.isAcknowledged)
+    acknowledgePolicy.isPending(
+      priority: detail.priority, isAcknowledged: detail.isAcknowledged,
+      isQuestion: detail.question != nil)
   }
 
   /// Runs the sender's action at `index` of the message `key`, which the view takes from the
