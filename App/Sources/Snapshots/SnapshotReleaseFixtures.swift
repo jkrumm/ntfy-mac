@@ -41,12 +41,13 @@
 
     private static func releaseNew(now: Date) -> [Entry] {
       func entry(
-        _ id: String, _ topic: String, minutes: Double, title: String, body: String
+        _ id: String, _ topic: String, minutes: Double, title: String, body: String,
+        priority: Priority = .default
       ) -> Entry {
         Entry(
           message: NtfyMessage(
             id: id, topic: topic, time: now.addingTimeInterval(-minutes * 60), title: title,
-            body: body, priority: .default),
+            body: body, priority: priority),
           isRead: false, isAcknowledged: false)
       }
       return [
@@ -57,6 +58,10 @@
         entry(
           "bk-1", "backups", minutes: 120, title: "Snapshot verified", body: "All files are intact."
         ),
+        // Low priority: the panel does not list it, and so shows its count of the rest.
+        entry(
+          "ho-3", "home", minutes: 180, title: "Vacuum finished", body: "The floors are clean.",
+          priority: .low),
       ]
     }
 
