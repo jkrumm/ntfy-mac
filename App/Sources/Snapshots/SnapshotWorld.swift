@@ -10,6 +10,8 @@
     var seeded = true
     /// The busy week (`SnapshotFixtures.busy`) instead of the plain set.
     var busy = false
+    /// The messages of the release pictures (`SnapshotFixtures.release`) instead of the plain set.
+    var release = false
     /// Every message is read and done.
     var settled = false
     /// One more message, three days old and still open.
@@ -100,6 +102,11 @@
           from: now.addingTimeInterval(-$0 * 3600 - 300), to: now.addingTimeInterval(-300),
           caughtUp: 12)
       }
+    }
+
+    mutating func useReleaseSet() {
+      release = true
+      config = { config, _ in config.extraTopics = SnapshotFixtures.releaseTopics }
     }
 
     /// Ten topics in the settings, the deploys topic muted.
@@ -308,7 +315,9 @@
       -> [SnapshotFixtures.Entry]
     {
       var entries =
-        options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
+        options.release
+        ? SnapshotFixtures.release(now: now)
+        : options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
       if options.older { entries.append(SnapshotFixtures.forgotten(now: now)) }
       if options.asking { entries.append(SnapshotFixtures.asked(now: now)) }
       if options.formatted { entries.append(SnapshotFixtures.formatted(now: now)) }
