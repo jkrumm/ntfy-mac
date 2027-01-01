@@ -112,7 +112,7 @@ extension DeliveryService {
   private func discard(_ message: NtfyMessage, ref: MessageRef, repeating: Bool) async {
     let identifier = message.notificationIdentifier
     log("notification \(identifier) suppressed by the topic settings")
-    let isUpdate = !repeating && !queuedReminders.contains(ref)
+    let isUpdate = !repeating && queuedReminders[ref] == nil
     if !repeating { await markNotified(ref) }
     await settleReminder(ref)
     guard isUpdate, !queue.contains(where: { $0.identifier == identifier }) else { return }

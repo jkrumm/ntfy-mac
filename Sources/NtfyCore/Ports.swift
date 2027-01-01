@@ -166,7 +166,8 @@ public protocol HistoryInbox: Sendable {
   func unacknowledgedCounts(minPriority: Priority) async throws(NtfyError) -> [String: Int]
 
   func snooze(topic: String, id: String, until: Date) async throws(NtfyError)
-  func clearReminder(topic: String, id: String) async throws(NtfyError)
+  /// Drops the reminder that is set for `time` or earlier; one set for later stays.
+  func clearReminder(topic: String, id: String, through time: Date) async throws(NtfyError)
   /// Snoozed messages whose time has come, earliest first.
   func dueReminders(now: Date) async throws(NtfyError) -> [StoredMessage]
   /// The earliest reminder later than `after`, nil when there is none.
