@@ -45,7 +45,7 @@ struct MenuBarContent: View {
               selection.closeMenu()
               perform(.choose(option))
             })
-          MenuPanelNotices(model: model, updates: updates, windows: windows)
+          MenuPanelNotices(model: model, updates: updates, windows: windows, close: close)
           Divider().padding(.horizontal, 14)
           if let content {
             ViewThatFits(in: .vertical) {
@@ -204,7 +204,9 @@ struct MenuBarContent: View {
       guard let row = row(id) else { return }
       Task { await model.done(row.group) }
     case .clear: Task { await model.clear() }
-    case .history: coordinator.show(.history)
+    case .history:
+      close()
+      coordinator.show(.history)
     case .choose(let option): choose(option)
     case .press(let button): Task { await model.run(button) }
     case .close: close()
@@ -213,6 +215,7 @@ struct MenuBarContent: View {
 
   private func open(_ id: String) {
     guard let row = row(id) else { return }
+    close()
     windows.showHistory(selecting: row.newest)
     Task { await model.markRead(row.group) }
   }
@@ -223,9 +226,15 @@ struct MenuBarContent: View {
     case .untilMorning: Task { await model.pause(.untilMorning) }
     case .untilResume: Task { await model.pause(.indefinitely) }
     case .presenting: Task { await model.setPresenting(true) }
-    case .settings: coordinator.show(.settings)
-    case .updates: updates.check()
-    case .quit: NSApp.terminate(nil)
+    case .settings:
+      close()
+      coordinator.show(.settings)
+    case .updates:
+      close()
+      updates.check()
+    case .quit:
+      close()
+      NSApp.terminate(nil)
     }
   }
 

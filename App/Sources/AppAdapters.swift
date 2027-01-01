@@ -23,7 +23,7 @@ struct PasteboardWriter: ClipboardWriting {
 struct AlertConfirmer: ActionConfirming {
   func confirm(_ reason: String, action label: String) async -> Bool {
     await MainActor.run {
-      NSApp.activate()
+      NSApp.comeForward()
       let alert = NSAlert()
       alert.messageText = "Run \u{201C}\(label)\u{201D}?"
       alert.informativeText = reason

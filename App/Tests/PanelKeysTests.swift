@@ -13,6 +13,15 @@ struct PanelKeysTests {
       #expect(panel.world.windows.request?.serial == 1)
       try await panel.wait { panel.calls.opened == [.history] }
       #expect(panel.world.windows.takeSelection() == first.newest)
+      #expect(panel.calls.closed == 1)
+    }
+  }
+
+  @Test func commandCommaOpensSettingsAndClosesThePanel() async throws {
+    try await PanelHost.run(.open) { panel in
+      try panel.press(.settings)
+      #expect(panel.calls.opened == [.settings])
+      #expect(panel.calls.closed == 1)
     }
   }
 

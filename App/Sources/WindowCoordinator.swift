@@ -3,6 +3,13 @@ import BasaltApp
 import NtfyAppLogic
 import SwiftUI
 
+extension NSApplication {
+  /// Brings the app in front of the one the user is in, for a window or a question they asked for.
+  /// With the menu bar panel open by keyboard, AppKit calls the app active while another is in front,
+  /// and `activate()`, BasaltApp's too, then does nothing.
+  func comeForward() { activate(ignoringOtherApps: true) }
+}
+
 /// ntfy-mac's side of its windows: the requests from outside SwiftUI (a notification click, a
 /// second launch) that come through `WindowRouter`, and what closing a window means here.
 ///
@@ -46,6 +53,7 @@ final class WindowCoordinator {
   func show(_ window: AppWindow) {
     if let opening { return opening(window) }
     windows.open(id: window.rawValue)
+    NSApp.comeForward()
   }
 
   private func willClose(_ window: NSWindow?) {
