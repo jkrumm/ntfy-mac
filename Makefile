@@ -9,9 +9,9 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
 BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
-.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests view-tests-build package installer-check docs docs-check install-macbook gui-check
+.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test ci-cold-retry-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests view-tests-build package installer-check docs docs-check install-macbook gui-check
 
-check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment ci-cold-retry-test ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) and `snapshots` are CI's job; a lead that changed a window also runs `snapshots` (AGENTS.md
 # "Gate"): an xcodebuild is heavy, and the mini's test slots are shared. A pull
@@ -37,7 +37,7 @@ check-fast:
 	fi
 
 # Tests of the scripts; none of them builds the package.
-SCRIPT_TESTS := ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test
+SCRIPT_TESTS := ci-cold-retry-test ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test
 
 # The linters come first: they need no build and fail most red runs.
 check-fast-run: preflight check-fragment $(SCRIPT_TESTS) check-compile
@@ -58,6 +58,10 @@ preflight: lint-format lint lint-sh
 check-fragment:
 	bash scripts/check-fragment.test.sh
 	bash scripts/check-fragment.sh origin/master
+
+# What a retried CI build removes before it runs again (docs/gate.md).
+ci-cold-retry-test:
+	bash scripts/ci-cold-retry.test.sh
 
 # The file times CI sets so that a restored build cache counts (docs/gate.md).
 ci-mtimes-test:
