@@ -207,9 +207,7 @@ snapshots-draw:
 # build's derived data.
 view-tests: apple-guard
 	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
-	APP_SCHEME=NtfyMacViewTests APP_CONFIGURATION=Debug APP_ACTION=test \
-		$(BUILD_SLOT) --name ntfy-mac-view-tests scripts/build-app.sh .build/xcode-snap \
-		-destination platform=macOS,arch=arm64
+	$(BUILD_SLOT) --name ntfy-mac-view-tests scripts/view-tests.sh .build/xcode-snap
 
 # Checks an app's signature: make verify-signature [APP=path] [MODE=--developer-id|--release].
 verify-signature:

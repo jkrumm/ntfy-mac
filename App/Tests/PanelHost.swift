@@ -34,7 +34,7 @@ struct PanelHost {
     let panel = PanelHost(world: world, content: content)
     defer { panel.hosted.close() }
     do {
-      try await panel.hosted.settle()
+      try await panel.hosted.settleUntilStill()
       try await body(panel)
     } catch {
       await world.stop()
@@ -117,12 +117,5 @@ struct PanelHost {
     }
     if let content = hosted.window.contentView { walk(content) }
     return found
-  }
-}
-
-extension NSObject {
-  /// SwiftUI's accessibility elements answer the selectors without declaring the protocol.
-  fileprivate func answer(_ key: String) -> Any? {
-    responds(to: Selector(key)) ? value(forKey: key) : nil
   }
 }

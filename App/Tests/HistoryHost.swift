@@ -23,10 +23,10 @@ struct WindowHost {
     let host = WindowHost(world: world, target: target)
     defer { host.hosted.close() }
     do {
-      try await host.hosted.settle()
+      try await host.hosted.settleUntilStill()
       SnapshotViews.startFromAll(target, world: world)
       await SnapshotViews.prepare(target, world: world)
-      try await host.hosted.settle()
+      try await host.hosted.settleUntilStill()
       try await body(host)
     } catch {
       await world.stop()
