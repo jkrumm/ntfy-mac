@@ -36,7 +36,7 @@ steps:
   test: { make: test, needs: [mac, network, git], native: true }
   docs-check: { make: docs-check, needs: [mac, network, git], native: true }
   site-check: { make: site-check, needs: [network], remote: true, bun: "1.5.0" }
-# No lead cap: the only shared resource is xcodebuild, and `basalt-apple-slot` already serialises it (a factory slot of the apple class) for `app` and `snapshots`; a pull request's CI runs `snapshots` and `warm` builds `app`; a lead runs `snapshots` when it changed a window (AGENTS.md "Gate").
+# No lead cap: `basalt-apple-slot --build` runs each xcodebuild in a factory test slot (no apple class: it needs nothing of the host); a pull request's CI runs `snapshots` and `warm` builds `app`; a lead runs `snapshots` when it changed a window (AGENTS.md "Gate").
 # The weekly hygiene pass cannot run `make check` here: apple-guard refuses xcodebuild outside CI. It runs the lead tier
 # instead; CI runs the gate's parts that the changed paths call for (basalt-changed.json).
 hygiene:

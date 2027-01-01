@@ -13,7 +13,7 @@
 #   matrix.sh clean <15|26|all>             delete every VM of that macOS and the IPSW cache
 #
 # Results: $CM_OUT (default .build/clean-machine/<timestamp>): <os>-<cell>.log per cell and summary.txt.
-# Each VM unit (a base, a cell) runs inside the shared Apple slot (basalt-apple-slot), so it does not compete with builds.
+# Each VM unit (a base, a cell) runs inside the shared Apple slot (basalt-apple-slot), one Apple job at a time.
 # Disk: the mini panicked at 94% full (2026-11-13). The driver refuses to start a VM below CM_MIN_FREE_GIB (40) free on
 # the Data volume, keeps one macOS at a time and deletes the IPSW cache once a base exists.
 # Env: CM_OLD / CM_NEW = the two published releases to install and upgrade between; `run` requires both. CM_NEW must be
@@ -55,7 +55,7 @@ die() {
   exit 1
 }
 
-# A unit that boots a VM (a base, one cell) runs in the Apple slot, so builds of other repos wait at most one unit:
+# A unit that boots a VM (a base, one cell) runs in the Apple slot, so Apple jobs of other repos wait at most one unit:
 # the driver calls itself with an internal verb under that wrapper. The VM is gone again when the unit ends.
 export CM_OUT="$OUT" CM_OLD="$OLD" CM_NEW="$NEW"
 slot() { bunx --package basalt-config@2.2.0 basalt-apple-slot --name ntfy-mac-apple "${BASH_SOURCE[0]}" "$@"; }

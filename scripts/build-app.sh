@@ -14,6 +14,13 @@
 set -euo pipefail
 
 derived="${1:?usage: build-app.sh <derived-data-dir> [xcodebuild settings…]}"
+
+# One build at a time per checkout: two share .build/cli, and the Package.resolved copy below would save the other
+# one's edit and put it back.
+if [ -z "${BUILD_APP_LOCKED:-}" ]; then
+  mkdir -p .build
+  exec env BUILD_APP_LOCKED=1 lockf -k .build/build-app.lock "$0" "$@"
+fi
 shift
 scheme="${APP_SCHEME:-NtfyMac}"
 configuration="${APP_CONFIGURATION:-Release}"

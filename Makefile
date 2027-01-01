@@ -4,15 +4,17 @@ TOOLS := scripts/tools.sh
 # SwiftLint, XcodeGen and Periphery, with the shared lint base: the version is pinned in the script (needs bun).
 SWIFT_STANDARD := $(CURDIR)/scripts/swift-standard.sh
 APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessageIntent
-# Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
-APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
+# These xcodebuilds only compile, or test offscreen views: no simulator, signing identity, Keychain or window on screen.
+# So each takes an ordinary test slot on the mini (--build), not the one Apple slot; bare where there is no factory.
+# A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
+BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
 .PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) and `snapshots` are CI's job; a lead that changed a window also runs `snapshots` (AGENTS.md
-# "Gate"): an xcodebuild holds the mini's one Apple slot (the factory's apple class), which iris waits on too. A pull
+# "Gate"): an xcodebuild is heavy, and the mini's test slots are shared. A pull
 # request's CI builds the snapshot harness (App/Sources/Snapshots, target NtfyMacSnapshots, Debug), draws it and offers
 # the pictures for download; the Release app is built after the merge (job `warm`). These targets run when CI=true
 # (GitHub Actions sets it) or FORCE=1; `package` and `install-macbook` set it for the `app` they need. `check` lists the guard
@@ -166,7 +168,7 @@ docs-check: build
 
 app: apple-guard
 	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
-	$(APPLE_SLOT) --name ntfy-mac-app-apple scripts/build-app.sh .build/xcode
+	$(BUILD_SLOT) --name ntfy-mac-app scripts/build-app.sh .build/xcode
 	scripts/sign.sh $(APP)
 	@# Shortcuts and Spotlight read this file, which only xcodebuild writes: an intent missing here is never offered.
 	@data=$(APP)/Contents/Resources/Metadata.appintents/extract.actionsdata; \
@@ -188,7 +190,7 @@ SNAP_DIR ?= .build/snapshots
 snapshots-build: apple-guard
 	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
 	APP_SCHEME=NtfyMacSnapshots APP_CONFIGURATION=Debug \
-		$(APPLE_SLOT) --name ntfy-mac-snapshots-apple scripts/build-app.sh .build/xcode-snap
+		$(BUILD_SLOT) --name ntfy-mac-snapshots scripts/build-app.sh .build/xcode-snap
 	scripts/sign.sh $(SNAP_APP)
 
 snapshots: snapshots-build snapshots-draw
@@ -203,7 +205,7 @@ snapshots-draw:
 view-tests: apple-guard
 	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
 	APP_SCHEME=NtfyMacViewTests APP_CONFIGURATION=Debug APP_ACTION=test \
-		$(APPLE_SLOT) --name ntfy-mac-view-tests-apple scripts/build-app.sh .build/xcode-snap \
+		$(BUILD_SLOT) --name ntfy-mac-view-tests scripts/build-app.sh .build/xcode-snap \
 		-destination platform=macOS,arch=arm64
 
 # Checks an app's signature: make verify-signature [APP=path] [MODE=--developer-id|--release].
