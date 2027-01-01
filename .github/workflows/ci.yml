@@ -185,19 +185,57 @@ jobs:
           retention-days: 7
           include-hidden-files: true
 
-  # Builds what `check` and `app` build on every merge and saves the caches, which only this job does. It does not wait
-  # for `select`: the merged tree's jobs are skipped as proven, and the next pull request needs the merged build.
-  warm:
+  # Which `warm` legs this push needs, decided before a Mac runner starts (scripts/ci-warm-plan.sh). When this job
+  # fails, both legs run.
+  warm-plan:
     if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the cache list
+    outputs:
+      legs: ${{ steps.plan.outputs.legs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the commit before the push has to be there to diff against
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Plan the warm legs
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          PINS: ${{ hashFiles('Package.resolved', 'App/project.yml', 'scripts/tools.sh', 'scripts/swift-standard.sh') }}
+          XCODE_VERSION: "26.6"
+        run: |
+          # an empty list stands for everything
+          if ! changed="$(git diff --name-only --no-renames "$BEFORE" "$GITHUB_SHA")"; then
+            echo "the diff since $BEFORE cannot be read: taking everything as changed"
+            changed=""
+          fi
+          bash scripts/ci-warm-plan.sh <<< "$changed" | tee -a "$GITHUB_OUTPUT"
+
+  # Builds what `check` and `app` build and saves the caches, which only this job does: at most every 3 hours while the
+  # pins hold. It does not wait for `select`: the merged tree's jobs are skipped as proven, and the next pull request
+  # needs the merged build.
+  warm:
+    needs: warm-plan
+    if: ${{ !cancelled() && github.event_name == 'push' && (needs.warm-plan.result != 'success' || needs.warm-plan.outputs.legs != '[]') }}
     strategy:
       fail-fast: false
       matrix:
-        leg: [check, app]
+        leg: ${{ fromJSON(needs.warm-plan.outputs.legs || '["check","app"]') }}
     concurrency:
       group: warm-${{ matrix.leg }}
       cancel-in-progress: true
     runs-on: macos-26
-    timeout-minutes: 30 # a cold build, once a week
+    timeout-minutes: 18 # three times a cold build, which takes 5-6 minutes
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
       APPLE_JOBS: "0"
