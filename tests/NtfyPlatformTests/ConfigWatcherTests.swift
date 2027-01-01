@@ -45,13 +45,6 @@ private struct Watch {
   }
 }
 
-/// Polls `condition`; false once `cap` has passed.
-private func eventually(
-  within cap: Duration = .seconds(10), _ condition: () async -> Bool
-) async -> Bool {
-  await NtfyTesting.eventually(timeout: cap, condition)
-}
-
 @Suite(.serialized) struct ConfigWatcherTests {
   @Test func signalsAfterAnAtomicSave() async throws {
     let dir = TempDirectory()
