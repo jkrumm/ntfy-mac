@@ -1,0 +1,53 @@
+---
+import sizesOf from '../shots/sizes.json'
+
+// A picture of the app, light or dark as the reader's system is. The files come from the newest release
+// (integrations/shots.ts).
+interface Props {
+  name: 'panel' | 'history'
+  alt: string
+  sizes: string
+  /** In the first window: load it at once. */
+  first?: boolean
+}
+
+const { name, alt, sizes, first = false } = Astro.props
+const urls = import.meta.glob<string>('../shots/*.avif', { query: '?url', import: 'default', eager: true })
+
+const srcset = (shot: string) =>
+  Object.entries(urls)
+    .flatMap(([path, url]) => {
+      const [, of, width] = /([a-z-]+)-(\d+)\.avif$/.exec(path) ?? []
+      return of === shot ? [`${url} ${width}w`] : []
+    })
+    .join(', ')
+
+const { width, height } = sizesOf[`${name}-light`]
+---
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset={srcset(`${name}-dark`)} sizes={sizes} />
+  <img
+    src={`/shots/${name}-light.png`}
+    srcset={srcset(`${name}-light`)}
+    sizes={sizes}
+    width={width}
+    height={height}
+    alt={alt}
+    loading={first ? 'eager' : 'lazy'}
+    fetchpriority={first ? 'high' : undefined}
+    decoding="async"
+  />
+</picture>
+
+<style>
+  picture {
+    display: contents;
+  }
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+</style>

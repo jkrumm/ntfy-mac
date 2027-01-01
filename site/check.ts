@@ -1,0 +1,95 @@
+// The facts of the built page, run by `make site-check` after the build: every `ntfy-mac` command in dist/index.html is
+// in docs/cli.md with its flags, and every sentence of src/words.ts has a row in docs/claims.md whose source says so.
+import { readFileSync } from 'node:fs'
+import * as words from './src/words.ts'
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const faults: string[] = []
+
+// Commands
+
+/** The sections of docs/cli.md by command, such as `config quiet-hours set`. */
+const sections = new Map(
+  read('../docs/cli.md')
+    .split(/^#{2,4} (?=`ntfy-mac )/m)
+    .slice(1)
+    .map((section) => [/^`ntfy-mac ([^`]+)`/.exec(section)?.[1] ?? '', section]),
+)
+
+const decode = (html: string) =>
+  html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+
+function commandFault(command: string): string | undefined {
+  // Quoted text is an argument, never a command word or a flag.
+  const parts = command.replace(/"[^"]*"/g, '_').split(/\s+/).slice(1)
+  const names = parts.slice(0, parts.findIndex((part) => !/^[a-z][a-z-]*$/.test(part)) >>> 0)
+  while (names.length > 0 && !sections.has(names.join(' '))) names.pop()
+  const section = sections.get(names.join(' '))
+  if (section === undefined) return 'no such command in docs/cli.md'
+  // A group is documented, its bare name is not a way to call one of its commands.
+  const next = parts[names.length]
+  if (next !== undefined && [...sections.keys()].some((name) => name.startsWith(names.join(' ') + ' ')))
+    return `no command "${[...names, next].join(' ')}" in docs/cli.md`
+  const flag = parts.find((part) => /^--?[a-z]/.test(part) && !section.includes(`\`${part}\``))
+  return flag && `no flag ${flag} in its section of docs/cli.md`
+}
+
+const html = read('./dist/index.html')
+const commands = [...html.matchAll(/<(code|pre)\b[^>]*>([\s\S]*?)<\/\1>/g)]
+  .map(([, , body = '']) => decode(body))
+  // A text with code spans (the setup prompt) has its commands in them.
+  .flatMap((text) =>
+    text.includes('`') ? [...text.matchAll(/`([^`]+)`/g)].map(([, span = '']) => span) : text.split('\n'),
+  )
+  .map((line) => line.trim())
+  .filter((line) => /^ntfy-mac(\s|$)/.test(line))
+if (commands.length === 0) faults.push('the page shows no ntfy-mac command')
+for (const command of new Set(commands)) {
+  const fault = commandFault(command)
+  if (fault) faults.push(`${command}: ${fault}`)
+}
+
+// Claims
+
+const sentences = new Set<string>()
+const collect = (value: unknown): void => {
+  if (typeof value === 'string') {
+    if (value.endsWith('.')) sentences.add(value)
+  } else if (value !== null && typeof value === 'object') Object.values(value).forEach(collect)
+}
+const { PROMPT: _instructions, ...claims } = words
+collect(claims)
+
+const rows = read('./docs/claims.md')
+  .split('\n')
+  .filter((line) => line.startsWith('| '))
+  .slice(1)
+  .map((line) =>
+    line
+      .split(/(?<!\\)\|/)
+      .slice(1, -1)
+      .map((cell) => cell.trim().replaceAll('\\|', '|')),
+  )
+for (const sentence of sentences)
+  if (!rows.some(([claim]) => claim === sentence)) faults.push(`no row in docs/claims.md: ${sentence}`)
+const workflow = read('../.github/workflows/site.yml')
+for (const source of new Set(rows.map(([, source = '']) => source)))
+  if (!workflow.includes(`\n      - ${source}\n`))
+    faults.push(`docs/claims.md: .github/workflows/site.yml does not run when ${source} changes, add it to its paths`)
+for (const [claim = '', source = '', quote = ''] of rows) {
+  if (!sentences.has(claim)) faults.push(`docs/claims.md: the page does not say: ${claim}`)
+  if (quote === '' || !read(`../${source}`).includes(quote))
+    faults.push(`docs/claims.md: ${source} does not say: ${quote}`)
+}
+
+if (faults.length > 0) {
+  console.error(faults.map((fault) => `site-check: ${fault}`).join('\n'))
+  process.exit(1)
+}
+console.log(`site-check: ${new Set(commands).size} commands and ${sentences.size} claims have a source`)

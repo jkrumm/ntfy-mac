@@ -1,11 +1,19 @@
 // @ts-check
 import { copyFileSync } from 'node:fs'
+import sitemap from '@astrojs/sitemap'
 import { defineConfig } from 'astro/config'
 import { basaltAstro } from 'basalt-ui/astro'
 import { cspHashes } from './integrations/csp-hashes.ts'
+import { fetchShots } from './integrations/shots.ts'
 
 // The one llms.txt is the repo's, generated from the CLI (`make docs`); the site serves a copy.
 copyFileSync(new URL('../llms.txt', import.meta.url), new URL('./public/llms.txt', import.meta.url))
+
+// The app's pictures: AVIFs for the page, and the PNGs served as they are (/shots/panel-light.png).
+await fetchShots({
+  pngs: new URL('./public/shots/', import.meta.url),
+  avifs: new URL('./src/shots/', import.meta.url),
+})
 
 export default defineConfig({
   site: 'https://ntfy-mac.jkrumm.com',
@@ -13,6 +21,7 @@ export default defineConfig({
   integrations: [
     // `llms: false`: the copy above is llms.txt.
     basaltAstro({ crawl: { llms: false } }),
+    sitemap(),
     // Last: it hashes the inline scripts of the finished pages.
     cspHashes(),
   ],

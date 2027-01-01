@@ -204,6 +204,21 @@ jobs:
             echo "::warning::v${VERSION} has no pictures: see docs/release.md"
           fi
 
+  # The release commit skips CI, so the website is deployed from here: it shows the version and the pictures.
+  # After `pictures`, whatever its result: without new ones the page keeps those of an older release.
+  site:
+    needs: [release, pictures]
+    if: ${{ !cancelled() && needs.release.outputs.new_release_published == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Deploy the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref master --repo "$GITHUB_REPOSITORY"
+
   # Runs only after the release is published with its assets, so the cask never points at a missing file.
   # The tap ships a cask (the app is notarized, so brew's quarantine passes Gatekeeper). `tap_migrations.json`
   # moves an installed 2.0 formula to it: `brew update` unlinks the keg and installs the cask.
