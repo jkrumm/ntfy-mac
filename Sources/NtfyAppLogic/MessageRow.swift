@@ -28,6 +28,8 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
   public let time: Date
   public let isRead: Bool
   public let isAcknowledged: Bool
+  /// A question has answer buttons instead of an Acknowledge, and never re-alerts.
+  public let isQuestion: Bool
 
   public var id: String { "\(key.topic)/\(key.id)" }
   public var topic: String { key.topic }
@@ -46,6 +48,7 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
     time = message.time
     isRead = stored.isRead
     isAcknowledged = stored.isAcknowledged
+    isQuestion = message.isQuestion
   }
 
   /// What a list shows under the title: the body, or the rest of it when its first line already

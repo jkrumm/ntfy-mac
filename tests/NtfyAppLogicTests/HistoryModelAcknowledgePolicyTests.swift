@@ -27,4 +27,33 @@ import Testing
     #expect(rig.model.canAcknowledge(rig.model.rows[0]))
     rig.model.stop()
   }
+
+  @Test func aPriorityFiveQuestionIsPendingInHistoryExactlyWhereItsNotificationOffersAcknowledge()
+    async throws
+  {
+    let rig = HistoryModelRig()
+    let now = rig.pipeline.clock.now()
+    let question = NtfyMessage(
+      id: "asked", topic: "ask", time: now, title: "Deploy?", body: "Ship it?", priority: .max,
+      tags: ["question"],
+      actions: [
+        MessageAction(kind: .answer, label: "Yes"), MessageAction(kind: .answer, label: "No"),
+      ],
+      expires: now.addingTimeInterval(600))
+    try await rig.pipeline.history.append(question)
+    let urgent = await rig.add("urgent", topic: "ask", priority: .max)
+    await rig.start()
+    let config = Config()
+    func offersAcknowledge(_ message: NtfyMessage) -> Bool {
+      DeliveryPolicy.content(for: message, config: config).buttons
+        .contains { $0.action == .acknowledge }
+    }
+    let pending = Dictionary(
+      uniqueKeysWithValues: rig.model.rows.map { ($0.key.id, rig.model.canAcknowledge($0)) })
+    #expect(pending["asked"] == false)
+    #expect(pending["asked"] == offersAcknowledge(question))
+    #expect(pending["urgent"] == true)
+    #expect(pending["urgent"] == offersAcknowledge(urgent))
+    rig.model.stop()
+  }
 }

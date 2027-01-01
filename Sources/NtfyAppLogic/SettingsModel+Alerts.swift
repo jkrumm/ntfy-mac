@@ -47,7 +47,7 @@ extension SettingsModel {
     let repeats = config.reAlertMaxRepeats == 1 ? "once" : "\(config.reAlertMaxRepeats) times"
     return "\(scope) notify again every \(every), up to \(repeats), "
       + "until you press Done in the menu or Acknowledge on the notification or in History. "
-      + "Lower priorities never re-alert, and only these messages have those buttons."
+      + "Lower priorities never re-alert, and neither do questions; only these messages have Acknowledge."
   }
 
   /// `300` is "5 minutes", `90` is "90 seconds".

@@ -11,6 +11,7 @@ import Testing
     #expect(text.contains("every 5 minutes"))
     #expect(text.contains("up to 12 times"))
     #expect(text.contains("Lower priorities never re-alert"))
+    #expect(text.contains("neither do questions"))
   }
 
   @Test func aLowerMinimumNamesItsPriorityAndTheDefaultOneCanBeIncluded() async {

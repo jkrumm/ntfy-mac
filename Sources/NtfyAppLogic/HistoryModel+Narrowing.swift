@@ -108,6 +108,7 @@ extension HistoryModel {
 
   /// The Acknowledge action belongs on this row: its priority needs one and it has none yet.
   public func canAcknowledge(_ row: MessageRow) -> Bool {
-    acknowledgePolicy.isPending(priority: row.priority, isAcknowledged: row.isAcknowledged)
+    acknowledgePolicy.isPending(
+      priority: row.priority, isAcknowledged: row.isAcknowledged, isQuestion: row.isQuestion)
   }
 }
