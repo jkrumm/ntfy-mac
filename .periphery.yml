@@ -1,4 +1,4 @@
-# Periphery 3.8.0, pinned by scripts/tools.sh. Run via `make analyze`.
+# Periphery, pinned through scripts/swift-standard.sh. Run via `make analyze`.
 # Scans the SwiftPM package (all library targets, the CLI and the test targets).
 #
 # retain_public stays off (the default) on purpose: every module here is internal to this
