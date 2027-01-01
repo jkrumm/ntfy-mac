@@ -14,7 +14,7 @@ The disk budget of the dev host caps this repo's path, and every live lead's wor
 
 ## Off the mini
 
-`project.yaml` `steps` lets `check-fast`, `test` and `docs-check` run natively on the MacBook step host (command line tools, no Xcode, in a sandbox) and `site-check` on a Linux one. Only there is `FACTORY_SOCKET_DIR` set, and the Makefile then passes SwiftPM `--disable-sandbox`, a scratch path in the step's cache and the Testing macro plugin path. Two things differ in a step: a unix socket in a test goes under `socketRoot` (`NtfyTesting`), since `/tmp` is shut, and `URLSessionAttachmentFetcherTests` does not run, since reading a quarantine record back there can block for ever and hang the whole test process. `app`, `snapshots` and everything else that needs Xcode stay where they were.
+`project.yaml` `steps` lets `check-fast`, `test` and `docs-check` run natively on the MacBook step host (command line tools, no Xcode, in a sandbox) and `site-check` on a Linux one. Only there is `FACTORY_SOCKET_DIR` set, and the Makefile then passes SwiftPM `--disable-sandbox`, a scratch path in the step's cache and the Testing macro plugin path. Two things differ in a step: a unix socket in a test goes under `socketRoot` (`NtfyTesting`), since `/tmp` is shut, and `aFetchedFileCarriesTheQuarantineMark` checks only the extended attribute, since the quarantine database is in the user's home. `app`, `snapshots` and everything else that needs Xcode stay where they were.
 
 ## CI caches
 
