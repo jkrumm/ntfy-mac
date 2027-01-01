@@ -45,13 +45,21 @@ public actor GapNotice {
     }
   }
 
-  /// The sentence that waits, handed out once: no notification of its own follows.
-  public func take() -> String? {
+  /// The gap that waits, handed out once: no notification of its own follows unless it is handed
+  /// back with `restore`.
+  public func take() -> HealthGap? {
     guard let gap = pending else { return nil }
     pending = nil
     countdown?.cancel()
     countdown = nil
-    return Self.sentence(gap, calendar: calendar)
+    return gap
+  }
+
+  /// Hands back a gap that `take` gave out and no digest posted. It counts down again, unless a
+  /// newer gap waits meanwhile.
+  public func restore(_ gap: HealthGap) {
+    guard pending == nil else { return }
+    note(gap)
   }
 
   public func stop() {

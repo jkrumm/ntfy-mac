@@ -106,7 +106,7 @@ The file sits beside the history database in the app support directory (mode 600
 
 After more than an hour without receiving, ntfy-mac says so once, with a silent notification: "ntfy-mac was off" (no sound, no banner), sent a minute after reconnecting. It gives the hours, start and end, and messages caught up. Above 12 hours, it adds that older ones may be gone from the server.
 
-The gap runs from the end of the last run that had connected to this run's first connection (the threshold is 2 hours after a crash or kill), or from a dropped connection to the next, counting only time awake. Sleep alone never counts, and a never-connected Mac reports nothing. If the away digest is due within that minute, the sentence becomes its first line, with no separate notification. During a pause, quiet hours or a meeting, nothing is posted. `health.json` keeps the gap, and `ntfy-mac glance --json` reports it as `gap` if it ended inside the requested window.
+The gap runs from the end of the last run that had connected to this run's first connection (the threshold is 2 hours after a crash or kill), or from a dropped connection to the next, counting only time awake. Sleep alone never counts, and a never-connected Mac reports nothing. If the away digest is posted within that minute, the sentence becomes its first line, with no separate notification. A digest that cannot be posted hands the sentence back, and it follows as its own notification a minute later. During a pause, quiet hours or a meeting, nothing is posted. `health.json` keeps the gap, and `ntfy-mac glance --json` reports it as `gap` if it ended inside the requested window.
 
 ## Actions and attachments
 
