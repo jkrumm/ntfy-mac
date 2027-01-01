@@ -88,10 +88,13 @@ draw() {
   step "$look panel: Escape closes the panel" key escape
   step "$look panel: closed" expect-closed
 
-  # By click: macOS lets the app come to the front for a click in the panel, not for Cmd-Y.
   step "$look history: open the panel" open-panel
-  step "$look history: click History" click History
-  step "$look history: close the panel" close-panel
+  step "$look history: Cmd-Y" key cmd-y
+  step "$look history: the panel closed" expect-closed
+  # Before any click: only an active History takes Cmd-F straight from the key that opened it.
+  step "$look history: Cmd-F at once" key cmd-f
+  step "$look history: the search has the focus at once" expect-focus AXSearchField
+  step "$look history: Escape leaves the search" key escape
   # History opens on Open: the two messages the panel left open.
   step "$look history: opens on what is open" expect-rows 2
   step "$look history: All messages" click "All messages"

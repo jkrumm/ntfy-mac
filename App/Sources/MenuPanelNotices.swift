@@ -8,6 +8,8 @@ struct MenuPanelNotices: View {
   let model: AppModel
   let updates: UpdateMenuModel
   let windows: WindowRouter
+  /// Closes the panel, before a window opens from it.
+  let close: @MainActor () -> Void
 
   var body: some View {
     VStack(spacing: 6) {
@@ -15,7 +17,7 @@ struct MenuPanelNotices: View {
       if let problem = model.permission?.problems.first {
         strip(
           NoticeStrip(.warn, problem.hint) {
-            Button("Settings") { windows.showSettings(section: .general) }
+            Button("Settings") { open { windows.showSettings(section: .general) } }
           })
       }
       if let failure = model.actionFailure ?? model.presentingError {
@@ -34,7 +36,7 @@ struct MenuPanelNotices: View {
       if case .available(let version) = updates.state {
         strip(
           NoticeStrip(.neutral, "Version \(version) is available.") {
-            Button("Update") { updates.check() }
+            Button("Update") { open { updates.check() } }
           })
       }
     }
@@ -46,16 +48,21 @@ struct MenuPanelNotices: View {
         NoticeStrip(.bad, problem.text) {
           switch problem.remedy {
           case .reconnect: Button("Reconnect") { Task { await model.reconnect() } }
-          case .settings: Button("Settings") { windows.showSettings(section: .server) }
+          case .settings: Button("Settings") { open { windows.showSettings(section: .server) } }
           case nil: EmptyView()
           }
         })
     } else if model.connection == .notConfigured {
       strip(
         NoticeStrip(.neutral, "Connect a server to get its messages.") {
-          Button("Set Up…") { windows.showOnboarding() }
+          Button("Set Up…") { open { windows.showOnboarding() } }
         })
     }
+  }
+
+  private func open(_ window: () -> Void) {
+    close()
+    window()
   }
 
   private func strip(_ notice: some View) -> some View {

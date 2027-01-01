@@ -51,7 +51,7 @@ final class SparkleUpdater: NSObject, UpdateControlling {
   /// The row's action and `ntfy-mac update`: Sparkle's own window, in front.
   func checkInteractively() {
     guard let controller else { return }
-    NSApp.activate()
+    NSApp.comeForward()
     controller.updater.checkForUpdates()
   }
 

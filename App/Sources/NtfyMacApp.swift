@@ -225,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     alert.addButton(withTitle: "Pause until 8:00")
     alert.addButton(withTitle: "Quit")
     alert.addButton(withTitle: "Cancel")
-    NSApp.activate()
+    NSApp.comeForward()
     switch alert.runModal() {
     case .alertFirstButtonReturn: return .pause
     case .alertSecondButtonReturn: return .quit
@@ -239,7 +239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     let alert = NSAlert()
     alert.messageText = "The pause was not saved."
-    NSApp.activate()
+    NSApp.comeForward()
     alert.runModal()
   }
 
