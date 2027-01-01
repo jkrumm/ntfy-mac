@@ -316,7 +316,7 @@
     {
       var entries =
         options.release
-        ? SnapshotFixtures.release(now: now)
+        ? SnapshotFixtures.release(now: now, asking: options.asking)
         : options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
       if options.older { entries.append(SnapshotFixtures.forgotten(now: now)) }
       if options.asking { entries.append(SnapshotFixtures.asked(now: now)) }

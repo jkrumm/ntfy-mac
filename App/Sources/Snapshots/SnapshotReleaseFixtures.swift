@@ -8,8 +8,11 @@
 
     /// What the pictures of a release show: few messages, every text short enough to be drawn
     /// whole, none twice.
-    static func release(now: Date) -> [Entry] {
-      releaseOpen(now: now) + releaseNew(now: now) + releaseRead(now: now)
+    static func release(now: Date, asking: Bool) -> [Entry] {
+      var new = releaseNew(now: now)
+      // The question takes a row's room: two messages fewer, so the panel does not scroll.
+      if asking { new.removeAll { ["ho-1", "bk-1"].contains($0.message.id) } }
+      return releaseOpen(now: now) + new + releaseRead(now: now)
     }
 
     private static func releaseOpen(now: Date) -> [Entry] {
