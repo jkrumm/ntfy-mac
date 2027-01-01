@@ -85,7 +85,8 @@ struct DoctorChecks {
     do {
       settings = try await environment.settings(adopting: false)
     } catch {
-      let skipped = "Skipped (not configured)"
+      let refused = error as? NtfyError == .permissionDenied
+      let skipped = refused ? "Skipped (token not readable)" : "Skipped (not configured)"
       return ["server", "auth", "topics"].map { DoctorCheck($0, .skipped, skipped) }
     }
     guard let token = settings.token else { return await publicServerChecks(settings) }

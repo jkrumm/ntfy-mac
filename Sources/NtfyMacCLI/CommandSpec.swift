@@ -90,7 +90,8 @@ extension CommandSpec {
         "ntfy-mac setup --url https://ntfy.example.com --token tk_... --keep-topics",
       ]),
     CommandSpec(
-      "doctor", app: .optional, server: true, files: true, errors: serverErrors,
+      "doctor", app: .optional, server: true, files: true,
+      errors: serverErrors + ["permission-denied"],
       examples: ["ntfy-mac doctor", "ntfy-mac doctor --json", "ntfy-mac doctor --send-test"]),
     CommandSpec(
       "subscribe", server: true, files: true,
@@ -127,7 +128,7 @@ extension CommandSpec {
       note: "Reads the history read-only; never starts the app and never posts.",
       errors: history + [
         "summary-not-configured", "unauthorized", "server-unreachable", "rate-limited",
-        "redirected", "insecure-server", "invalid-response",
+        "redirected", "insecure-server", "invalid-response", "permission-denied",
       ],
       domains: ["--since": .durationOrTimestamp],
       examples: ["ntfy-mac summary --since 1h", "ntfy-mac summary --test --json"]),

@@ -18,8 +18,10 @@ enum CLIEntry {
       return await runBuiltIn(command, out: makeOutput(false))
     }
     let out = makeOutput(runnable.output.json)
+    // A dialog only where a person ran this at a terminal; doctor reports instead of asking.
+    let asks = environment.terminal.isInteractive && !(runnable is DoctorCommand)
     do {
-      try await runnable.execute(environment, out)
+      try await runnable.execute(asks ? environment : environment.unattended(), out)
       return .success
     } catch let request as ExitRequest {
       return request.exit

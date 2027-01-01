@@ -96,7 +96,11 @@ extension NtfyError {
     case .appUnavailable: "The ntfy-mac app is not running. Start it with: ntfy-mac start"
     case .appTimedOut:
       "The ntfy-mac app did not answer in time. It is busy or hung; try again, or quit and reopen it."
-    case .permissionDenied: "A system permission is missing. Run: ntfy-mac doctor"
+    // In the CLI only the Keychain throws this; the app's refusals carry their own text.
+    case .permissionDenied:
+      "The Keychain would not hand over the saved secret without a dialog, so none was shown. "
+        + "In a terminal on this Mac, run ntfy-mac subscribe (for the summary key: ntfy-mac "
+        + "config summary-key) and choose Always Allow. Over SSH, unlock the login keychain first."
     case .invalidResponse(let detail): "Unexpected response: \(detail)"
     case .storage(let detail): detail
     }
