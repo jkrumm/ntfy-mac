@@ -37,6 +37,7 @@ SH
 cat >"$work/bin/make" <<'SH'
 #!/bin/sh
 git rev-parse HEAD >>"$WORK/checks"
+echo "$*" >>"$WORK/goals"
 [ -z "${GITHUB_TOKEN:-}${SIGN_IDENTITY:-}" ] || echo leaked >>"$WORK/leaks"
 [ -z "${MAKE_FAILS:-}" ]
 SH
@@ -58,7 +59,7 @@ count() { if [[ -f "$1" ]]; then wc -l <"$1" | tr -d ' '; else echo 0; fi; }
 expect() {
   local name="$1" status="$2" releases="$3" checks="$4" text="$5" stale="$6" plan="$7" got tagged
   shift 7
-  rm -rf "$work/origin.git" "$work/repo" "$work/other" "$work/releases" "$work/checks" "$work/leaks" "$work/output" "$work/listed"
+  rm -rf "$work/origin.git" "$work/repo" "$work/other" "$work/releases" "$work/checks" "$work/goals" "$work/leaks" "$work/output" "$work/listed"
   git init -q --bare -b master "$work/origin.git"
   git clone -q "$work/origin.git" "$work/repo" 2>/dev/null
   git -C "$work/repo" commit -q --allow-empty -m "fix: waiting"
@@ -73,6 +74,7 @@ expect() {
   [[ "$(count "$work/releases")" == "$releases" ]] || problem="$problem; $(count "$work/releases") releases, want $releases"
   [[ "$(count "$work/checks")" == "$checks" ]] || problem="$problem; $(count "$work/checks") checks, want $checks"
   grep -qF -- "$text" "$work/log" || problem="$problem; output lacks '$text'"
+  [[ ! -f "$work/goals" ]] || ! grep -qvx "cask-check check" "$work/goals" || problem="$problem; checked without 'cask-check check'"
   [[ ! -f "$work/leaks" ]] || problem="$problem; make check saw a release secret"
   if [[ $status -eq 0 ]]; then
     grep -qx "new_release_version=1.1.0" "$work/output" || problem="$problem; no version in GITHUB_OUTPUT"
