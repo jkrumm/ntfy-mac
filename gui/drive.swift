@@ -14,7 +14,7 @@
 //   expect-open <text>        the front window shows this text outside its lists
 //   expect-rows <n>           the front window lists n messages
 //   expect-closed             the menu bar panel is gone
-//   expect-front              the app is the one in front, where the keys go
+//   expect-front              the app is the one in front and one of its windows (not the panel) has the keyboard
 //   expect-no-window          the app shows no window
 //   shot <file>               captures the screen where the front window is; with GUI_LOOK set, fails when
 //                             the picture is not that light or dark
@@ -314,11 +314,17 @@ case "expect-closed":
   waitFor("the panel closed", "it is still there") { panel() == nil }
 
 case "expect-front":
+  // Frontmost alone is not enough: it stays true from the panel while the window it opens is not
+  // there yet, and a key pressed then reaches no window.
   var seen = "another app is in front"
-  waitFor("the app in front", seen) {
-    let front = value(application(), kAXFrontmostAttribute) as? Bool
+  waitFor("the app in front, with a window that has the keyboard", seen) {
+    let app = application()
+    let front = value(app, kAXFrontmostAttribute) as? Bool
     if front == nil { seen = "accessibility does not say which app is in front" }
-    return front == true
+    guard front == true else { return false }
+    let focused = element(app, kAXFocusedWindowAttribute)
+    seen = "the app is in front, its focused window is \(focused.map { "\(names($0))" } ?? "none")"
+    return focused.flatMap { string($0, kAXSubroleAttribute) } == "AXStandardWindow"
   }
 
 case "expect-no-window":
