@@ -136,10 +136,11 @@ public actor DeliveryService: Delivering {
   /// identifier. Like `localIdentifiers` they stay for the process lifetime: a retry, a repeat and
   /// `reconcile` need them again.
   var dismissOverrides: [String: TimeInterval] = [:]
-  /// Reminders handed to the queue and not yet shown or given up on.
-  var queuedReminders: Set<MessageRef> = []
-  /// Reminders that were shown but could not be cleared in the history; never shown again.
-  var unclearedReminders: Set<MessageRef> = []
+  /// Reminders handed to the queue and not yet shown or given up on, each with the time it shows.
+  var queuedReminders: [MessageRef: Date] = [:]
+  /// Reminders that were shown but could not be cleared in the history, each with the time that
+  /// was shown; that time is never shown again.
+  var unclearedReminders: [MessageRef: Date] = [:]
   /// Messages that need no notification any more: shown, alone or in a summary, or suppressed. The
   /// history keeps this too, except for a message it could not store (`stored`).
   var settled = RecentRefs()

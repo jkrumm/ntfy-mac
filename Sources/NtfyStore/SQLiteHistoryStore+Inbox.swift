@@ -86,8 +86,11 @@ extension SQLiteHistoryStore: HistoryInbox {
     try await update("remind_at = ?", where: "topic = ? AND id = ?", [until, topic, id])
   }
 
-  public func clearReminder(topic: String, id: String) async throws(NtfyError) {
-    try await update("remind_at = NULL", where: "topic = ? AND id = ?", [topic, id])
+  public func clearReminder(topic: String, id: String, through time: Date)
+    async throws(NtfyError)
+  {
+    try await update(
+      "remind_at = NULL", where: "topic = ? AND id = ? AND remind_at <= ?", [topic, id, time])
   }
 
   public func dueReminders(now: Date) async throws(NtfyError) -> [StoredMessage] {

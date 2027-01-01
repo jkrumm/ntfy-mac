@@ -44,7 +44,10 @@ import Testing
       ("markAllRead", { try await rig.store.markAllRead(topic: "alerts") }),
       ("acknowledge", { try await rig.store.acknowledge(topic: "alerts", id: "2") }),
       ("snooze", { try await rig.store.snooze(topic: "alerts", id: "2", until: .now) }),
-      ("clearReminder", { try await rig.store.clearReminder(topic: "alerts", id: "2") }),
+      (
+        "clearReminder",
+        { try await rig.store.clearReminder(topic: "alerts", id: "2", through: .distantFuture) }
+      ),
       ("markCleared", { try await rig.store.markCleared(topic: "alerts", sequenceID: "seq") }),
       ("withdraw", { try await rig.store.withdraw(topic: "alerts", sequenceID: "seq") }),
       (

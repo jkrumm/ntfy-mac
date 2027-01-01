@@ -58,6 +58,46 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func aReminderSetAgainWhileItsPostWaitsStillFires() async throws {
+    let rig = await started()
+    try await remind("first", in: 0, rig)
+    #expect(await rig.waitForPosts(1))
+    // Due, and behind the pacing of the queue.
+    try await remind("a", in: 0, rig)
+    try await rig.service.remind(topic: "t", id: "a", until: rig.clock.now() + 600)
+    await rig.nextSlot()
+    #expect(await rig.waitForPosts(2))
+    await rig.settle()
+    await rig.advance(600)
+    #expect(await rig.waitForPosts(3))
+    #expect(await rig.poster.postedIDs == ["first", "a", "a"])
+    await rig.service.shutdown()
+  }
+
+  @Test func aReminderSetAgainAfterItWasReadAsDueStillFires() async throws {
+    let rig = await started()
+    try await remind("first", in: 0, rig)
+    #expect(await rig.waitForPosts(1))
+    try await remind("a", in: 0, rig)
+    let later = rig.clock.now() + 600
+    let history = rig.history
+    let service = rig.service
+    await history.setAfterDueReminders {
+      await history.setAfterDueReminders(nil)
+      try? await service.remind(topic: "t", id: "a", until: later)
+    }
+    // The wake reads "a" as due, and it is set again before that read is used.
+    events.send(.didWake)
+    #expect(await rig.eventually { await history.nextReminder(after: later - 1) == later })
+    await rig.settle()
+    await rig.nextSlot()
+    #expect(await rig.waitForPosts(2))
+    await rig.settle()
+    await rig.advance(600)
+    #expect(await rig.waitForPosts(3))
+    await rig.service.shutdown()
+  }
+
   @Test func acknowledgingCancelsTheReminder() async throws {
     let rig = await started()
     try await remind("a", in: 45, rig)

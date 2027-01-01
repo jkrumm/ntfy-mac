@@ -19,7 +19,7 @@ extension DeliveryService {
   public func remind(topic: String, id: String, until: Date) async throws(NtfyError) {
     try await inbox.snooze(topic: topic, id: id, until: until)
     let ref = MessageRef(topic: topic, id: id)
-    unclearedReminders.remove(ref)
+    unclearedReminders[ref] = nil
     recover(.post(ref))
     recover(.clear(ref))
     await refreshReminders()
@@ -129,19 +129,24 @@ extension DeliveryService {
     forgetReminders(besides: Set(due.map(\.message.ref)))
     for stored in due {
       let ref = stored.message.ref
-      if unclearedReminders.contains(ref) {
-        await clearReminder(ref)
+      let time = stored.remindAt ?? now
+      if let shown = unclearedReminders[ref], time <= shown {
+        await clearReminder(ref, through: shown)
         continue
       }
-      guard !queuedReminders.contains(ref) else { continue }
-      queuedReminders.insert(ref)
+      // A time set again that is due while the older post still waits is shown by that post.
+      if let queued = queuedReminders[ref] {
+        queuedReminders[ref] = max(queued, time)
+        continue
+      }
+      queuedReminders[ref] = time
       deliver(stored.message)
     }
   }
 
   /// Drops the retries of reminders that are not due any more: acknowledged, deleted or moved.
   private func forgetReminders(besides due: Set<MessageRef>) {
-    unclearedReminders.formIntersection(due)
+    unclearedReminders = unclearedReminders.filter { due.contains($0.key) }
     for trouble in troubles {
       switch trouble {
       case .post(let ref), .clear(let ref):
@@ -151,31 +156,32 @@ extension DeliveryService {
     }
   }
 
-  /// Called when a post of `ref` went through: clears its reminder if it was one.
+  /// Called when a post of `ref` went through: clears its reminder if it was one. A time set
+  /// again since then is later than the one shown and stays.
   func settleReminder(_ ref: MessageRef) async {
-    guard queuedReminders.remove(ref) != nil else { return }
+    guard let shown = queuedReminders.removeValue(forKey: ref) else { return }
     recover(.post(ref))
-    await clearReminder(ref)
+    await clearReminder(ref, through: shown)
   }
 
   /// Called when a post was given up: a reminder is tried again later.
   func retryReminder(_ ref: MessageRef) {
-    guard queuedReminders.contains(ref) else { return }
+    guard queuedReminders[ref] != nil else { return }
     fail(.post(ref))
   }
 
   /// Forgets reminders whose post will not happen (given up, superseded, withdrawn).
   func dropAbandonedReminders() {
-    queuedReminders = queuedReminders.filter { isPending($0) }
+    queuedReminders = queuedReminders.filter { isPending($0.key) }
   }
 
-  private func clearReminder(_ ref: MessageRef) async {
+  private func clearReminder(_ ref: MessageRef, through shown: Date) async {
     do throws(NtfyError) {
-      try await inbox.clearReminder(topic: ref.topic, id: ref.id)
-      unclearedReminders.remove(ref)
+      try await inbox.clearReminder(topic: ref.topic, id: ref.id, through: shown)
+      unclearedReminders[ref] = nil
       recover(.clear(ref))
     } catch {
-      unclearedReminders.insert(ref)
+      unclearedReminders[ref] = shown
       log("reminder \(ref.topic)/\(ref.id) not cleared: \(error)")
       fail(.clear(ref))
     }

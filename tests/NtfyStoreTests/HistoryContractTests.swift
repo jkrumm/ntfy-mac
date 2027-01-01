@@ -241,7 +241,10 @@ import Testing
     let later = try await rig.store.dueReminders(now: start.addingTimeInterval(1000))
     #expect(later.map(\.message.id) == ["2", "1"])
 
-    try await rig.store.clearReminder(topic: "alerts", id: "2")
+    // A time later than the one that was shown stays.
+    try await rig.store.clearReminder(topic: "alerts", id: "2", through: start + 299)
+    #expect(try await rig.store.dueReminders(now: start + 300).count == 1)
+    try await rig.store.clearReminder(topic: "alerts", id: "2", through: start + 300)
     try await rig.store.acknowledge(topic: "alerts", id: "1")
     #expect(try await rig.store.dueReminders(now: start.addingTimeInterval(1000)).isEmpty)
   }

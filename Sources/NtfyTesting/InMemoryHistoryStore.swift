@@ -20,6 +20,7 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   private var withdrawFailure: NtfyError?
   private var afterEntries: (@Sendable (HistoryQuery) async -> Void)?
   private var beforeMessage: (@Sendable (String) async -> Void)?
+  private var afterDueReminders: (@Sendable () async -> Void)?
   /// Every query `entries` was asked, and how often `unacknowledged` was called.
   public private(set) var entriesQueries: [HistoryQuery] = []
   public private(set) var unacknowledgedReadCount = 0
@@ -55,6 +56,11 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   /// can hold that read.
   public func setBeforeMessage(_ hook: (@Sendable (String) async -> Void)?) {
     beforeMessage = hook
+  }
+
+  /// Runs `hook` after each `dueReminders` read has taken its snapshot, before it returns.
+  public func setAfterDueReminders(_ hook: (@Sendable () async -> Void)?) {
+    afterDueReminders = hook
   }
 
   /// Makes `entries` and `message` throw `failure`, or work again with `nil`.
@@ -295,19 +301,23 @@ extension InMemoryHistoryStore {
     change(topic: topic, id: id) { $0.remindAt = until }
   }
 
-  public func clearReminder(topic: String, id: String) throws(NtfyError) {
+  public func clearReminder(topic: String, id: String, through time: Date) throws(NtfyError) {
     if let clearReminderFailure { throw clearReminderFailure }
-    change(topic: topic, id: id) { $0.remindAt = nil }
+    change(topic: topic, id: id) {
+      if let remindAt = $0.remindAt, remindAt <= time { $0.remindAt = nil }
+    }
   }
 
   public func nextReminder(after: Date) -> Date? {
     visible().compactMap(\.stored.remindAt).filter { $0 > after }.min()
   }
 
-  public func dueReminders(now: Date) -> [StoredMessage] {
-    visible().map(\.stored)
+  public func dueReminders(now: Date) async -> [StoredMessage] {
+    let due = visible().map(\.stored)
       .filter { ($0.remindAt ?? .distantFuture) <= now }
       .sorted { ($0.remindAt ?? .distantFuture) < ($1.remindAt ?? .distantFuture) }
+    await afterDueReminders?()
+    return due
   }
 }
 
