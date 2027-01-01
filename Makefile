@@ -9,9 +9,9 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
 BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
-.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test ci-cold-retry-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests view-tests-build package installer-check docs docs-check install-macbook gui-check
+.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test ci-cold-retry-test test-failures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests view-tests-build package installer-check docs docs-check install-macbook gui-check
 
-check: apple-guard check-fragment ci-cold-retry-test ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment test-failures-test ci-cold-retry-test ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) and `snapshots` are CI's job; a lead that changed a window also runs `snapshots` (AGENTS.md
 # "Gate"): an xcodebuild is heavy, and the mini's test slots are shared. A pull
@@ -37,7 +37,7 @@ check-fast:
 	fi
 
 # Tests of the scripts; none of them builds the package.
-SCRIPT_TESTS := ci-cold-retry-test ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test
+SCRIPT_TESTS := ci-cold-retry-test ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test test-failures-test
 
 # The linters come first: they need no build and fail most red runs.
 check-fast-run: preflight check-fragment $(SCRIPT_TESTS) check-compile
@@ -73,6 +73,10 @@ ci-select-test:
 
 ci-warm-plan-test:
 	bash scripts/ci-warm-plan.test.sh
+
+# The failed tests named at the end of a red `make test` (needs jq).
+test-failures-test:
+	bash scripts/test-failures.test.sh
 
 # scripts/release-notes.mjs and its title handling, against a throwaway checkout and the pinned changie (node:test).
 release-notes-test:
@@ -154,7 +158,7 @@ build:
 build-tests:
 	$(SWIFT) build -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) $(SWIFT_LEAN_FLAGS) --build-tests
 
-# test-watch.sh prints the thread stacks of a test run that stands still. FILTER=<regex> runs part of the suite under the
+# test-watch.sh prints the thread stacks of a test run that stands still and names the failed tests of a red one. FILTER=<regex> runs part of the suite under the
 # same job cap. The factory sets FACTORY_JUNIT_DIR to read the name of a failed test from the XML written there.
 test:
 	scripts/test-watch.sh $(SWIFT) test -j $(SWIFT_JOBS) $(SWIFT_STEP_FLAGS) $(SWIFT_LEAN_FLAGS) $(if $(FILTER),--filter '$(FILTER)') \
