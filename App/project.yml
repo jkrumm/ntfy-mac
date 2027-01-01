@@ -47,6 +47,9 @@ targetTemplates:
       - package: Sparkle
       - package: basalt-swift
         product: BasaltCore
+      # For DocumentText, the detail pane's text view.
+      - package: basalt-swift
+        product: BasaltUI
       - package: basalt-swift
         product: BasaltApp
   # What the app and the snapshot build share: the same sources, packages and accent colour.

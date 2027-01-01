@@ -1,12 +1,13 @@
 import NtfyAppLogic
 import SwiftUI
 
-/// The selected message in full: title, its group's times, the group's actions, the text with the
-/// link and the sender's own buttons right under it, tags and attachment.
+/// The selected message in full: its group's times, the group's actions, the title and text with
+/// the link and the sender's own buttons right under them, tags and attachment.
 struct HistoryDetail: View {
   let model: HistoryModel
   let detail: MessageDetail
   let group: HistoryRow
+  let state: HistoryWindowState
   @Binding var quickLook: URL?
   @Binding var deleting: HistoryDeletion?
   let report: (String) -> Void
@@ -18,7 +19,7 @@ struct HistoryDetail: View {
         HistoryDetailActions(
           model: model, detail: detail, group: group, deleting: $deleting)
         Divider()
-        bodyText
+        MessageText(model: model, detail: detail, state: state)
           .frame(maxWidth: 640, alignment: .leading)
         if let question = detail.question { answers(question) }
         if detail.clickURL != nil || !detail.actions.isEmpty { buttons }
@@ -34,25 +35,20 @@ struct HistoryDetail: View {
   }
 
   private var header: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: detail.title)
-        .font(.title3.bold())
-        .textSelection(.enabled)
-      HistoryFlowLayout(spacing: 6) {
-        Text(verbatim: "\(detail.key.topic),")
-        let priority = detail.priority.name.lowercased()
-        Text(verbatim: group.count > 1 ? "\(priority)," : priority)
-          .foregroundStyle(detail.priority.tint)
-        times
-        if let remindAt = detail.remindAt {
-          Label(
-            "Reminder \(remindAt.formatted(date: .abbreviated, time: .shortened))",
-            systemImage: "bell")
-        }
+    HistoryFlowLayout(spacing: 6) {
+      Text(verbatim: "\(detail.key.topic),")
+      let priority = detail.priority.name.lowercased()
+      Text(verbatim: group.count > 1 ? "\(priority)," : priority)
+        .foregroundStyle(detail.priority.tint)
+      times
+      if let remindAt = detail.remindAt {
+        Label(
+          "Reminder \(remindAt.formatted(date: .abbreviated, time: .shortened))",
+          systemImage: "bell")
       }
-      .font(.callout)
-      .foregroundStyle(.secondary)
     }
+    .font(.callout)
+    .foregroundStyle(.secondary)
   }
 
   /// How often the group happened and when: each time of a small group, else one line.
@@ -128,16 +124,6 @@ struct HistoryDetail: View {
     }
     return date.formatted(
       date: oneDay ? .omitted : .abbreviated, time: seconds ? .standard : .shortened)
-  }
-
-  @ViewBuilder private var bodyText: some View {
-    if detail.body.isEmpty {
-      EmptyView()
-    } else if detail.isMarkdown {
-      Text(MessageBodyRenderer.render(detail.body)).textSelection(.enabled)
-    } else {
-      Text(verbatim: detail.body).textSelection(.enabled)
-    }
   }
 
   /// The options of a question, or what became of it.

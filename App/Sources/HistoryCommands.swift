@@ -16,6 +16,20 @@ final class HistoryWindowState {
   /// A focus the window has yet to set.
   var requestedFocus: HistoryFocus?
 
+  /// The size of the message's text; one for the app, so it is read from and written to `defaults`.
+  var textSize: MessageTextSize {
+    didSet { textSize.save(to: defaults) }
+  }
+  @ObservationIgnored private let defaults: UserDefaults?
+  /// Stands next to the shown message's text view.
+  @ObservationIgnored weak var textHandle: MessageTextHandle.Handle?
+
+  /// - Parameter defaults: nil keeps nothing, as the snapshots need.
+  init(defaults: UserDefaults? = .standard) {
+    self.defaults = defaults
+    textSize = MessageTextSize(defaults: defaults)
+  }
+
   var composing = false
   var emojiTopic: String?
   /// The messages a Delete asks about.
@@ -35,7 +49,27 @@ final class HistoryWindowState {
   }
 
   /// Menu keys run before a text field gets them: nothing acts on a message while one has the keyboard.
-  var allowsMessageCommands: Bool { !isCovered && focus != .search }
+  var allowsMessageCommands: Bool { !isCovered && focus != .search && !isFindingInMessage }
+
+  /// The field of the find bar over the message has the keyboard.
+  var isFindingInMessage: Bool {
+    guard let scroll = textHandle?.enclosingScrollView, let bar = scroll.findBarView,
+      scroll.isFindBarVisible, let responder = scroll.window?.firstResponder as? NSView
+    else { return false }
+    // A field's keyboard is on the window's field editor, which sits inside the field.
+    return responder.isDescendant(of: bar)
+  }
+
+  /// Opens the find bar over the shown message. Escape there gives its text the keyboard.
+  func findInMessage() {
+    guard textHandle?.textView != nil else { return }
+    // SwiftUI would take the keyboard back from the text while another place holds its focus.
+    requestedFocus = .message
+    Task {
+      await Task.yield()
+      textHandle?.find()
+    }
+  }
 
   func moved(to place: HistoryFocus?) {
     focus = place
@@ -49,6 +83,8 @@ struct HistoryCommandTarget {
   let enabled: Set<MessageCommand>
   let isRead: Bool
   let canFind: Bool
+  /// A message is shown and nothing lies over the window, so its text can be sized and searched.
+  let showsMessage: Bool
 
   @MainActor
   init(model: HistoryModel, state: HistoryWindowState) {
@@ -58,12 +94,25 @@ struct HistoryCommandTarget {
       state.allowsMessageCommands ? Set(MessageCommand.allCases.filter(model.canRun)) : []
     isRead = model.shownGroup?.isRead ?? false
     canFind = !state.isCovered
+    showsMessage = !state.isCovered && model.detail != nil
   }
 
   @MainActor
   func find() {
     guard canFind else { return }
     state.requestedFocus = .search
+  }
+
+  @MainActor
+  func findInMessage() {
+    guard showsMessage else { return }
+    state.findInMessage()
+  }
+
+  @MainActor
+  func resize(_ size: (MessageTextSize) -> MessageTextSize) {
+    guard showsMessage else { return }
+    state.textSize = size(state.textSize)
   }
 
   /// Acts if the entry may, on the window as it is now and not as the menu last saw it.
@@ -135,7 +184,23 @@ struct HistoryMessageCommands: Commands {
       Button("Find") { target?.find() }
         .keyboardShortcut("f")
         .disabled(target?.canFind != true)
+      Button("Find in Message") { target?.findInMessage() }
+        .keyboardShortcut("f", modifiers: [.command, .option])
+        .disabled(target?.showsMessage != true)
+      Divider()
+      size("Bigger", "+") { $0.bigger }
+      size("Smaller", "-") { $0.smaller }
+      size("Actual Size", "0") { _ in .actual }
     }
+  }
+
+  private func size(
+    _ title: String, _ key: KeyEquivalent,
+    _ change: @escaping (MessageTextSize) -> MessageTextSize
+  ) -> some View {
+    Button(title) { target?.resize(change) }
+      .keyboardShortcut(key)
+      .disabled(target?.showsMessage != true)
   }
 
   private func entry(_ command: MessageCommand) -> some View {

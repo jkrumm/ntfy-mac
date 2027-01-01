@@ -75,6 +75,9 @@ public enum HistoryScenario: String, Sendable, CaseIterable {
   case senderActions
   /// A message with a very long title and body is selected.
   case long
+  /// A long markdown message with headings, a list, a link and code, at the actual and the largest
+  /// text size; and a message of one line.
+  case formatted, largest, oneLine
   /// The filters hide every message.
   case noMatch
   case empty
@@ -228,7 +231,8 @@ public enum SnapshotPlan {
       .selected, .acknowledged, .all, .filtered, .open, .busy,
     ]
     let defaultOnly: [HistoryScenario] = [
-      .digest, .nothingOpen, .senderActions, .long, .noMatch, .empty, .unavailable, .newMessage,
+      .digest, .nothingOpen, .senderActions, .long, .formatted, .largest, .oneLine, .noMatch,
+      .empty, .unavailable, .newMessage,
       .sending, .failed,
       .actionFailed, .answered,
     ]

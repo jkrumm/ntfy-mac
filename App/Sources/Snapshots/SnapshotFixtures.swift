@@ -314,4 +314,33 @@
       > Everything looks normal.
       """
   }
+
+  extension SnapshotFixtures {
+    /// Every kind of block the message's text view draws.
+    static func formatted(now: Date) -> Entry {
+      Entry(
+        message: NtfyMessage(
+          id: "fmt-1", topic: "home", time: ago(20, from: now), title: "Backup report",
+          body: """
+            The nightly run **finished with a warning**. Everything else is *as usual*.
+
+            ## What happened
+            - 13 of 14 snapshots verified
+            - one is missing on the second disk
+            - ~~the retention job~~ ran late
+
+            ## Next step
+            Run the check again, then read [the notes](https://example.com/notes):
+
+            ```
+            restic check --read-data-subset=1/10
+            restic snapshots --latest 5
+            ```
+
+            The disk has room for about 40 more nights.
+            """,
+          priority: .default, tags: ["floppy_disk"], contentType: "text/markdown"),
+        isRead: true, isAcknowledged: false)
+    }
+  }
 #endif

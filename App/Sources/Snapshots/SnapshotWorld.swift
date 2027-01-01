@@ -16,6 +16,8 @@
     var older = false
     /// One more message: a question that waits for an answer.
     var asking = false
+    /// One more message: a long one with headings, a list, a link and code.
+    var formatted = false
     /// How the stream fails; nil when it connects.
     var streamFailure: NtfyError?
     /// Without one only the local pipeline runs.
@@ -46,6 +48,7 @@
         seeded = scenario != .empty
         if scenario == .busy { useBusySet() }
         asking = scenario == .answered
+        formatted = scenario == .formatted || scenario == .largest
         if scenario == .unavailable { historyFailure = Self.damagedHistory }
         composer = scenario == .sending ? .hang : .fail
       case .settingsTenTopics:
@@ -308,6 +311,7 @@
         options.busy ? SnapshotFixtures.busy(now: now) : SnapshotFixtures.entries(now: now)
       if options.older { entries.append(SnapshotFixtures.forgotten(now: now)) }
       if options.asking { entries.append(SnapshotFixtures.asked(now: now)) }
+      if options.formatted { entries.append(SnapshotFixtures.formatted(now: now)) }
       guard options.settled else { return entries }
       return entries.map { .init(message: $0.message, isRead: true, isAcknowledged: true) }
     }

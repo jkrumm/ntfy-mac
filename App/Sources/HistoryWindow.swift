@@ -114,7 +114,7 @@ struct HistoryWindow: View {
         }
       } else if let shown = model.detail, let group = model.shownGroup {
         HistoryDetail(
-          model: model, detail: shown, group: group, quickLook: $state.quickLook,
+          model: model, detail: shown, group: group, state: state, quickLook: $state.quickLook,
           deleting: $state.deleting, report: { state.notice = $0 }
         )
         .id(shown.key)
