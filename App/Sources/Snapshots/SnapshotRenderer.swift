@@ -13,6 +13,9 @@
     // Never shown, so never key: AppKit would draw every control inactive.
     override var isKeyWindow: Bool { true }
     override var isMainWindow: Bool { true }
+    // Layers are drawn at their window's scale, 1 on a Mac without a Retina display, and the
+    // 2x bitmap would then get enlarged text in every list and sidebar.
+    override var backingScaleFactor: CGFloat { SnapshotRenderer.scale }
     // What AppKit's controls ask before they draw their accent colour. Not public API.
     @objc(hasKeyAppearance) var keyAppearance: Bool { true }
     @objc(hasMainAppearance) var mainAppearance: Bool { true }
