@@ -214,7 +214,9 @@ private let hour: TimeInterval = 3600
     #expect(await stillDue(rig))
 
     await rig.service.start()
-    #expect(await rig.waitForSleepers(1))
+    // The retry timer and the pacing sleep: one sleeper alone is not the whole wait.
+    let clock = rig.clock
+    #expect(await finishes { await clock.waitForSleepers(atLeast: 2) })
     await rig.advance(30)
     #expect(await rig.waitForPosts(1))
     #expect(await rig.eventually { await !stillDue(rig) })

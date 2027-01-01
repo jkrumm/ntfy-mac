@@ -289,10 +289,12 @@ private let hour: TimeInterval = 3600
     for message in [urgent] + others { try await rig.history.append(message) }
     await rig.service.announceMissed([urgent] + others)
     #expect(await rig.waitForPosts(1))
-    // The pacing sleep and the urgent message's re-alert timer.
-    #expect(await rig.waitForSleepers(1))
+    // Both sleep before the clock moves: the pacing sleep and the urgent message's re-alert timer.
+    let clock = rig.clock
+    #expect(await finishes { await clock.waitForSleepers(atLeast: 2) })
     await rig.advance(1.5)
-    #expect(await rig.eventually { await rig.poster.summaries.count == 1 })
+    let poster = rig.poster
+    #expect(await finishes { await poster.waitForSummaries(atLeast: 1) })
     #expect(await rig.poster.summaries == [.init(count: 2, oldestTopic: "t")])
     #expect(await rig.poster.postedIDs == ["u"])
     await rig.service.shutdown()

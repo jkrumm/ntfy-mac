@@ -35,6 +35,8 @@ public actor RecordingNotificationPoster: NotificationPoster {
   /// Every successful post, in order.
   public private(set) var posted: [NotificationContent] = []
   public private(set) var summaries: [MissedSummary] = []
+  /// Tasks waiting for `summaries` to reach a count; resumed by the post that reaches it.
+  private var summaryWaiters: [(count: Int, resume: CheckedContinuation<Void, Never>)] = []
   /// Every identifier passed to `remove`, in order, including unknown ones.
   public private(set) var removed: [String] = []
   /// What is currently shown: posts add, removals take away; `setDelivered` overrides it.
@@ -75,6 +77,20 @@ public actor RecordingNotificationPoster: NotificationPoster {
   ) throws(NtfyError) {
     try check()
     summaries.append(MissedSummary(count: count, oldestTopic: oldestTopic, cause: cause))
+    resumeSummaryWaiters()
+  }
+
+  /// Returns once at least `count` missed summaries are posted; the post that reaches it wakes the caller.
+  public func waitForSummaries(atLeast count: Int) async {
+    guard summaries.count < count else { return }
+    await withCheckedContinuation { summaryWaiters.append((count: count, resume: $0)) }
+  }
+
+  private func resumeSummaryWaiters() {
+    let posted = summaries.count
+    let reached = summaryWaiters.filter { $0.count <= posted }
+    summaryWaiters.removeAll { $0.count <= posted }
+    for waiter in reached { waiter.resume.resume() }
   }
 
   public func postDigest(
