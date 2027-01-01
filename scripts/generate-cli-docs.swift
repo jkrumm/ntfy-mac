@@ -288,7 +288,7 @@ var llms: [String] = [
   "",
   "Then start with `ntfy-mac schema`, then `ntfy-mac schema <command> --json` for one command's arguments and error codes.",
   "",
-  "ntfy-mac is a background app (`NtfyMac.app`) that holds the ntfy stream and stores every message in a local history database. The CLI is `ntfy-mac`, inside the app bundle. This file is generated from `ntfy-mac schema --json`.",
+  "ntfy-mac is a background app (`NtfyMac.app`) that holds the ntfy stream and stores every message in a local history database. The CLI is `ntfy-mac`, inside the app bundle.",
   "",
   "## Docs",
   "",
