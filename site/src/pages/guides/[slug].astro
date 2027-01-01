@@ -3,7 +3,7 @@ import { getCollection, render } from 'astro:content'
 import 'basalt-ui/prose.css'
 import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
 import SiteHead from 'basalt-ui/astro/SiteHead.astro'
-import { GUIDES, REPO } from '../../words.ts'
+import { GUIDES, HERO, REPO } from '../../words.ts'
 
 export async function getStaticPaths() {
   const guides = await getCollection('guides')
@@ -24,15 +24,14 @@ const label = entry.data.date.toLocaleDateString('en-GB', { day: 'numeric', mont
       description={entry.data.description}
       siteName="ntfy-mac"
       locale="en_US"
-      icons={{ appleTouch: '/icon.png' }}
-    >
-      <link rel="icon" type="image/png" href="/favicon.png" />
-    </SiteHead>
+      image={{ src: '/og.png', alt: `ntfy-mac: ${HERO.title}`, width: 1200, height: 630 }}
+      icons={{ ico: '/favicon.ico', svg: '/favicon.svg', appleTouch: '/apple-touch-icon.png' }}
+    />
     <BasaltFonts />
   </head>
   <body class="bg-background text-foreground antialiased">
     <header class="frame">
-      <a class="brand focus-ring" href="/"><img src="/favicon.png" alt="" width="32" height="32" />ntfy-mac</a>
+      <a class="brand focus-ring" href="/"><img src="/favicon.svg" alt="" width="32" height="32" />ntfy-mac</a>
       <a class="focus-ring" href={REPO}>GitHub</a>
     </header>
 
