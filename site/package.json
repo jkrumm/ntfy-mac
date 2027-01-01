@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "astro": "7.5.2",
-    "basalt-ui": "3.87.0"
+    "basalt-ui": "3.93.0"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
