@@ -65,7 +65,7 @@ import Testing
     // Due, and behind the pacing of the queue.
     try await remind("a", in: 0, rig)
     try await rig.service.remind(topic: "t", id: "a", until: rig.clock.now() + 600)
-    await rig.nextSlot()
+    await rig.nextSlot(sleepers: 2)
     #expect(await rig.waitForPosts(2))
     await rig.settle()
     await rig.advance(600)
@@ -90,7 +90,7 @@ import Testing
     events.send(.didWake)
     #expect(await rig.eventually { await history.nextReminder(after: later - 1) == later })
     await rig.settle()
-    await rig.nextSlot()
+    await rig.nextSlot(sleepers: 2)
     #expect(await rig.waitForPosts(2))
     await rig.settle()
     await rig.advance(600)
