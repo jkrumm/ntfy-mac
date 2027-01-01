@@ -7,7 +7,17 @@ import SwiftUI
 struct ServerTestResultView: View {
   let state: ServerTestState
 
+  @ViewBuilder private var droppedNote: some View {
+    if let note = state.droppedTopicsNote {
+      StatusLabel(.warn, note)
+    }
+  }
+
   var body: some View {
+    VStack(alignment: .leading, spacing: 6) { labels }
+  }
+
+  @ViewBuilder private var labels: some View {
     switch state {
     case .idle:
       EmptyView()
@@ -16,8 +26,12 @@ struct ServerTestResultView: View {
         .controlSize(.small)
     case .finished(let result):
       StatusLabel(state.isSaved ? .good : .bad, result.explanation)
-    case .savedPublic(let topics):
+    case .savedWithout(let topics, _):
+      StatusLabel(.good, ServerTestResult.ok(topics: topics).explanation)
+      droppedNote
+    case .savedPublic(let topics, _):
       StatusLabel(.good, "Connected and saved. Reading \(topics.joined(separator: ", ")).")
+      droppedNote
     }
   }
 }

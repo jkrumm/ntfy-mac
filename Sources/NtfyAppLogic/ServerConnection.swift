@@ -7,17 +7,30 @@ public enum ServerTestState: Sendable, Hashable {
   case testing
   /// The test ended. `.ok` means the URL and token are saved.
   case finished(ServerTestResult)
+  /// The URL and token are saved; the previous server's topics were not carried over.
+  case savedWithout(topics: [String], dropped: [String])
   /// The server, without an account, is saved.
-  case savedPublic(topics: [String])
+  case savedPublic(topics: [String], dropped: [String] = [])
 
   public var isSaved: Bool {
     switch self {
-    case .finished(.ok), .savedPublic: true
+    case .finished(.ok), .savedWithout, .savedPublic: true
     case .idle, .testing, .finished: false
     }
   }
 
   public var isTesting: Bool { self == .testing }
+
+  /// Which topics a move to another server left behind, and what to do; nil when none.
+  public var droppedTopicsNote: String? {
+    switch self {
+    case .savedWithout(_, let dropped), .savedPublic(_, let dropped):
+      guard !dropped.isEmpty else { return nil }
+      return "Not carried over from the previous server: \(dropped.joined(separator: ", ")). "
+        + "Add a topic again only if this server may see its name."
+    case .idle, .testing, .finished: return nil
+    }
+  }
 }
 
 extension ServerTestResult {
@@ -61,6 +74,8 @@ enum PublicSetupOutcome: Sendable, Hashable {
   /// A token is stored and would go to the new server. Nothing was sent or written.
   case needsTokenRemoval
   case finished(ServerTestResult)
+  /// Saved and read; `dropped` are the previous server's topics.
+  case saved(topics: [String], dropped: [String])
 }
 
 /// Test, then save: the one place the Settings window and the onboarding turn a typed URL and
@@ -82,37 +97,47 @@ struct ServerConnection {
 
   /// - Parameter tokenText: Empty keeps the token already in the Keychain, for the saved server
   ///   only.
-  func testAndSave(urlText: String, tokenText: String) async -> ServerTestResult {
+  func testAndSave(urlText: String, tokenText: String) async -> ServerTestState {
+    func refused(_ reason: String) -> ServerTestState { .finished(.invalid(reason: reason)) }
     let url: URL
     do {
       url = try ServerAddress.parse(urlText)
     } catch {
-      return .invalid(reason: error.description)
+      return refused(error.description)
     }
     let typed = tokenText.trimmingCharacters(in: .whitespacesAndNewlines)
     let saved = typed.isEmpty ? await savedToken() : nil
     let token = typed.isEmpty ? (saved?.token ?? "") : typed
-    guard !token.isEmpty else { return .invalid(reason: "Enter the access token.") }
+    guard !token.isEmpty else { return refused("Enter the access token.") }
     // Before any request: the saved token belongs to the server it was saved for.
     if typed.isEmpty {
       let savedURL = (try? await config.load())?.url
       guard Self.isSameServer(url, saved: savedURL), saved?.belongs(to: url.absoluteString) == true
-      else { return .invalid(reason: "This is another server. Enter its access token.") }
+      else { return refused("This is another server. Enter its access token.") }
     }
     let allowInsecure = (try? await config.load().allowInsecure) ?? false
     let result = await tester.test(
       url: url.absoluteString, token: token, allowInsecure: allowInsecure)
-    guard case .ok = result else { return result }
-    if let reason = await save(url.absoluteString, token: typed.isEmpty ? nil : typed) {
-      return .invalid(reason: "The connection works, but saving failed: \(reason)")
+    return await keep(result, of: url, token: typed.isEmpty ? nil : typed)
+  }
+
+  /// Saves the server of a passed test and says which topics of the previous one stayed behind.
+  private func keep(_ result: ServerTestResult, of url: URL, token: String?) async
+    -> ServerTestState
+  {
+    guard case .ok(let topics) = result else { return .finished(result) }
+    let dropped = (try? await config.load())?.topicsLeftBehind(by: url) ?? []
+    if let reason = await save(url, token: token) {
+      return .finished(.invalid(reason: "The connection works, but saving failed: \(reason)"))
     }
-    return result
+    return dropped.isEmpty ? .finished(result) : .savedWithout(topics: topics, dropped: dropped)
   }
 
   /// Saves a tested server; nil when done, else why not. A new token goes to the Keychain first:
   /// the running app reloads on the file and reads the token then. When the file cannot be
   /// written, the Keychain gets its previous token back.
-  private func save(_ address: String, token: String?) async -> String? {
+  private func save(_ url: URL, token: String?) async -> String? {
+    let address = url.absoluteString
     var previous: String?
     if let token {
       do throws(NtfyError) {
@@ -124,7 +149,7 @@ struct ServerConnection {
     }
     do throws(NtfyError) {
       try await config.update { stored in
-        stored.url = address
+        stored.move(to: url)
         stored.token = nil
         stored.anonymous = false
       }
@@ -164,10 +189,10 @@ struct ServerConnection {
     }
     let setup = PublicServerSetup(config: config, secrets: secrets, tester: tester)
     do throws(PublicServerSetup.Refusal) {
-      let topics = try await setup.connect(
+      let connected = try await setup.connect(
         url: url, adding: topic.isEmpty ? [] : [topic], removeToken: removeToken,
         environmentToken: environment.token)
-      return .finished(.ok(topics: topics))
+      return .saved(topics: connected.topics, dropped: connected.dropped)
     } catch {
       switch error {
       case .tokenStored: return .needsTokenRemoval
@@ -176,7 +201,7 @@ struct ServerConnection {
         return refused("NTFY_TOKEN is set and would be sent to the server. Unset it first.")
       case .unreadable(let cause):
         return refused("The saved settings could not be read: \(cause).")
-      case .noTopic: return refused("Enter a topic to read.")
+      case .noTopic(let dropped): return refused(Self.noTopicReason(dropped: dropped))
       case .tokenNotRemoved(let cause):
         return refused("The token could not be removed, so nothing was saved: \(cause).")
       case .notSaved(let cause, let restore):
@@ -185,6 +210,12 @@ struct ServerConnection {
         return refused("The connection works, but saving failed: \(cause).\(lost)")
       }
     }
+  }
+
+  private static func noTopicReason(dropped: [String]) -> String {
+    guard !dropped.isEmpty else { return "Enter a topic to read." }
+    return "Topics of the previous server are not carried over: "
+      + "\(dropped.joined(separator: ", ")). Enter a topic to read."
   }
 
   /// The stored token, bound to the saved address if it named none yet. Nil when there is none or

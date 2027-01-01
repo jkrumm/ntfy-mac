@@ -59,6 +59,9 @@ struct OnboardingSeeStep: View {
     VStack(alignment: .leading, spacing: 10) {
       PermissionStatusView(flow: model.permission)
       Divider()
+      if let note = model.serverTest.droppedTopicsNote {
+        StatusLabel(.warn, note)
+      }
       if model.topics.isEmpty {
         newTopic
       } else {

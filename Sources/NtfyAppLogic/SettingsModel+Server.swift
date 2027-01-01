@@ -17,9 +17,13 @@ extension SettingsModel {
     guard !serverTest.isTesting else { return }
     guard signIn == .token else { return await savePublic(removeToken: false) }
     serverTest = .testing
-    let result = await connection.testAndSave(urlText: urlText, tokenText: tokenText)
-    serverTest = .finished(result)
-    guard case .ok(let topics) = result else { return }
+    let state = await connection.testAndSave(urlText: urlText, tokenText: tokenText)
+    serverTest = state
+    let topics: [String]
+    switch state {
+    case .finished(.ok(let found)), .savedWithout(let found, _): topics = found
+    default: return
+    }
     tokenText = ""
     serverTopics = topics
     await reloadConfig()
@@ -41,16 +45,14 @@ extension SettingsModel {
       serverTest = .idle
       confirmsTokenRemoval = true
     case .finished(let result):
-      guard case .ok(let topics) = result else {
-        serverTest = .finished(result)
-        return
-      }
+      serverTest = .finished(result)
+    case .saved(let topics, let dropped):
       publicTopicText = ""
       tokenText = ""
       serverTopics = []
       await reloadConfig()
       publicURLText = publicURL(of: config)
-      serverTest = .savedPublic(topics: topics)
+      serverTest = .savedPublic(topics: topics, dropped: dropped)
     }
   }
 }

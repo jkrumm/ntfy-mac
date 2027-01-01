@@ -55,6 +55,27 @@ private actor ReadOnlyConfigStore: ConfigStore {
     #expect(await rig.topics.callCount == 0)
   }
 
+  @Test(arguments: [false, true])
+  func anotherServerIsAskedForTheOldTopicsOnlyByChoice(keep: Bool) async {
+    let rig = CLIRig(configured: false)
+    await rig.config.save(Config(url: "https://old.test", extraTopics: ["private-a"]))
+    let result = await rig.run(Self.command + (keep ? ["--keep-topics"] : []))
+    #expect(result.exit == .success)
+    let topics = keep ? ["private-a", "builds"] : ["builds"]
+    #expect(await rig.tester.publicCalls == [.init(url: "https://new.test", topics: topics)])
+    #expect(await rig.config.load().extraTopics == topics)
+  }
+
+  @Test func withNoTopicLeftTheOldOnesAreNamedAndNothingIsSent() async {
+    let rig = CLIRig(configured: false)
+    await rig.config.save(Config(url: "https://old.test", extraTopics: ["private-a"]))
+    let result = await rig.run("setup", "--anonymous", "--url", "https://new.test")
+    #expect(result.exit == .usage)
+    #expect(result.stderr.contains("private-a"))
+    #expect(result.stderr.contains("--keep-topics"))
+    #expect(await rig.tester.publicCalls.isEmpty)
+  }
+
   @Test(arguments: [true, false])
   func aStoredTokenEndsItBeforeAnyRequestOrWrite(inKeychain: Bool) async {
     let rig = CLIRig(configured: inKeychain)

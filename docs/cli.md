@@ -114,10 +114,10 @@ Everything the History window does to a message has a command, except running a 
 Connect ntfy-mac to your ntfy server.
 
 ```
-ntfy-mac setup [--url <url>] [--token <string>] [--anonymous] [--topic <string>...] [--forget-token]
+ntfy-mac setup [--url <url>] [--token <string>] [--anonymous] [--topic <string>...] [--forget-token] [--keep-topics]
 ```
 
-Without options, an interactive wizard asks for the URL and token (terminal only). With no stored token, an empty token offers public topics without an account. --anonymous reads public topics without an account. It is refused while a token is stored, because that token would go to the new server; --forget-token deletes it.
+Without options, an interactive wizard asks for the URL and token (terminal only). With no stored token, an empty token offers public topics without an account. --anonymous reads public topics without an account. It is refused while a token is stored, because that token would go to the new server; --forget-token deletes it. A topic name works like a password, so a URL of another server drops the topics added for the previous one and names them; --keep-topics takes them along.
 
 ```sh
 ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
@@ -130,6 +130,7 @@ ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
 | `--anonymous` | flag | boolean | `false` | no | Read public topics without an account; needs --url. |
 | `--topic` | option | string |  | no | With --anonymous: a topic to read. Repeatable. |
 | `--forget-token` | flag | boolean | `false` | no | With --anonymous: delete the stored token. |
+| `--keep-topics` | flag | boolean | `false` | no | Keep the added topics when the URL is another server. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 **Needs**
@@ -146,6 +147,7 @@ ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
 ntfy-mac setup
 ntfy-mac setup --url https://ntfy.example.com --token tk_...
 ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
+ntfy-mac setup --url https://ntfy.example.com --token tk_... --keep-topics
 ```
 
 ## `ntfy-mac doctor`

@@ -164,9 +164,13 @@ public final class OnboardingModel {
 
   private func connectWithToken() async {
     serverTest = .testing
-    let result = await connector.testAndSave(urlText: urlText, tokenText: tokenText)
-    serverTest = .finished(result)
-    guard case .ok(let found) = result else { return }
+    let state = await connector.testAndSave(urlText: urlText, tokenText: tokenText)
+    serverTest = state
+    let found: [String]
+    switch state {
+    case .finished(.ok(let topics)), .savedWithout(let topics, _): found = topics
+    default: return
+    }
     tokenText = ""
     await showTopics(found)
   }
@@ -180,11 +184,9 @@ public final class OnboardingModel {
       serverTest = .idle
       confirmsTokenRemoval = true
     case .finished(let result):
-      guard case .ok(let readable) = result else {
-        serverTest = .finished(result)
-        return
-      }
-      serverTest = .savedPublic(topics: readable)
+      serverTest = .finished(result)
+    case .saved(let readable, let dropped):
+      serverTest = .savedPublic(topics: readable, dropped: dropped)
       tokenText = ""
       await showTopics(readable)
     }

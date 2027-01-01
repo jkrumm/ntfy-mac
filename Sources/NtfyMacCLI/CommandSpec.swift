@@ -87,6 +87,7 @@ extension CommandSpec {
       examples: [
         "ntfy-mac setup", "ntfy-mac setup --url https://ntfy.example.com --token tk_...",
         "ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds",
+        "ntfy-mac setup --url https://ntfy.example.com --token tk_... --keep-topics",
       ]),
     CommandSpec(
       "doctor", app: .optional, server: true, files: true, errors: serverErrors,

@@ -10,7 +10,8 @@ public struct PublicServerSetup: Sendable {
     case environmentToken
     /// The config or the Keychain could not be read.
     case unreadable(NtfyError)
-    case noTopic
+    /// `dropped`: topics of the previous server that were not carried over.
+    case noTopic(dropped: [String])
     /// A token is in the Keychain or the file. Nothing was sent or written.
     case tokenStored
     case testFailed(ServerTestResult)
@@ -18,6 +19,13 @@ public struct PublicServerSetup: Sendable {
     case tokenNotRemoved(NtfyError)
     /// The config was not written. `restore` says why the removed token could not be put back.
     case notSaved(NtfyError, restore: NtfyError?)
+  }
+
+  public struct Connected: Sendable, Hashable {
+    /// The topics that were read.
+    public let topics: [String]
+    /// Topics of the previous server that were not carried over.
+    public let dropped: [String]
   }
 
   private let config: any ConfigStore
@@ -32,12 +40,13 @@ public struct PublicServerSetup: Sendable {
 
   /// - Parameters:
   ///   - added: Topics to add to the ones in the config; all of them are tested.
+  ///   - keepTopics: Keep the config's topics even when `url` is another server; without it they
+  ///     are neither asked for there nor saved (`Config.topicsLeftBehind`).
   ///   - willTest: Called once, before the first request.
-  /// - Returns: the topics that were read.
   public func connect(
     url: URL, adding added: [String], removeToken: Bool, environmentToken: String?,
-    willTest: @Sendable () -> Void = {}
-  ) async throws(Refusal) -> [String] {
+    keepTopics: Bool = false, willTest: @Sendable () -> Void = {}
+  ) async throws(Refusal) -> Connected {
     guard environmentToken?.isEmpty != false else { throw .environmentToken }
     let stored: Config
     let previous: String?
@@ -47,19 +56,21 @@ public struct PublicServerSetup: Sendable {
     } catch {
       throw .unreadable(error)
     }
-    let wanted = Self.adding(added, to: stored.extraTopics)
-    guard !wanted.isEmpty else { throw .noTopic }
+    let left = keepTopics ? [] : stored.topicsLeftBehind(by: url)
+    let dropped = left.filter { !added.contains($0) }
+    let wanted = Self.adding(added, to: stored.extraTopics.filter { !left.contains($0) })
+    guard !wanted.isEmpty else { throw .noTopic(dropped: dropped) }
     // Any stored token counts, whichever server it was saved for.
     let held = [previous, stored.token].contains { $0?.isEmpty == false }
     guard !held || removeToken else { throw .tokenStored }
     willTest()
     let result = await tester.testPublic(url: url.absoluteString, topics: wanted)
     guard case .ok(let readable) = result else { throw .testFailed(result) }
-    try await save(url: url.absoluteString, adding: added, replacing: previous)
-    return readable
+    try await save(url: url, adding: added, keepTopics: keepTopics, replacing: previous)
+    return Connected(topics: readable, dropped: dropped)
   }
 
-  private func save(url: String, adding added: [String], replacing token: String?)
+  private func save(url: URL, adding added: [String], keepTopics: Bool, replacing token: String?)
     async throws(Refusal)
   {
     if token != nil {
@@ -71,7 +82,7 @@ public struct PublicServerSetup: Sendable {
     }
     do throws(NtfyError) {
       try await config.update { stored in
-        stored.url = url
+        stored.move(to: url, keepingTopics: keepTopics)
         stored.token = nil
         stored.anonymous = true
         stored.extraTopics = Self.adding(added, to: stored.extraTopics)
