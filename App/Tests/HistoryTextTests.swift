@@ -90,10 +90,14 @@ struct HistoryTextTests {
           isARepeat: false, keyCode: 0)
         host.hosted.window.sendEvent(try #require(event))
       }
-      // The search runs on the next turn of the run loop.
-      try await host.hosted.settle()
-      try host.press(.enter)
-      try await host.wait("the match") { text.selectedRange() == word }
+      // The finder takes the typed word on a later turn of the run loop and says nothing when it has.
+      // A Return before that finds nothing, so it is pressed until the word is selected: the word is
+      // there once, and a further Return stays on it.
+      try await host.wait("the match") {
+        if text.selectedRange() == word { return true }
+        try? host.press(.enter)
+        return false
+      }
       try await host.wait("the scroll") { text.visibleRect != before }
     }
   }
