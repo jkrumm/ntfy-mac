@@ -19,6 +19,26 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func aQuestionIsHeadedByItsQuestionAndItsAskerLeadsTheLine() async throws {
+    let rig = ModelRig()
+    let now = rig.pipeline.clock.now()
+    try await rig.pipeline.history.append(
+      Question("Deploy?", detail: "14 commits", sender: "deploy-bot", timeout: 60).message(
+        id: "q1", at: now))
+    try await rig.pipeline.history.append(
+      Question("Ship?", timeout: 60).message(id: "q2", at: now))
+    rig.model.start()
+    #expect(await rig.eventually { rig.model.glance != nil })
+    let rows = try #require(rig.model.panel).rows
+    let asked = try #require(rows.first { $0.title == "Deploy?" })
+    #expect(asked.detail == "deploy-bot · 14 commits")
+    #expect(asked.spoken(age: "now") == "Deploy?, deploy-bot · 14 commits, now, open")
+    let plain = try #require(rows.first { $0.title == "Ship?" })
+    #expect(plain.detail == "ntfy-mac")
+    #expect(plain.spoken(age: "now") == "Ship?, ntfy-mac, now, open")
+    rig.model.stop()
+  }
+
   @Test func aRowIsReadAsTopicTitleAgeAndWhetherItIsOpen() async throws {
     let rig = ModelRig()
     for (id, age) in [("h1", 9.0), ("h2", 8.0)] {

@@ -57,9 +57,12 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
   public let mark: Mark
   public let title: String
   /// The topic, how often it happened and the first line of the text.
+  /// A question of this Mac starts with its asker instead of a topic.
   public let detail: String
   /// How often it happened and the first line of the text, for VoiceOver.
   private let more: [String]
+  /// The topic; nil for a question of this Mac, whose asker is on its line instead.
+  private let topic: String?
   /// The newest message's buttons, whether or not its question still waits.
   private let newestButtons: [PanelButton]
 
@@ -81,10 +84,12 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
     let isOpen = group.state == .open
     var line = group.line
     newestButtons = group.messages.first.map(PanelButton.buttons(of:)) ?? []
+    let asked = group.isOutage ? nil : newest?.question
+    topic = asked == nil ? group.topic : nil
     if group.isOutage {
       title = isOpen ? "\(group.title) is down" : group.title
     } else {
-      title = newest?.title ?? group.title
+      title = newest?.headline ?? group.title
       // Without a title the first line is the title already.
       if newest?.hasTitle == false { line = "" }
       if newest?.isMarkdown == true, !line.isEmpty {
@@ -93,8 +98,9 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
       }
     }
     let times = group.count > 1 ? "\(group.count) times" : ""
-    more = [times, line].filter { !$0.isEmpty }
-    detail = ([PanelText.topic(group.topic)] + more).joined(separator: " · ")
+    more = [times, asked?.line ?? line].filter { !$0.isEmpty }
+    let lead = topic.map { [PanelText.topic($0)] } ?? []
+    detail = (lead + more).joined(separator: " · ")
     guard isOpen else {
       mark = .none
       return
@@ -111,7 +117,8 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
       case .open: ["open"]
       case .none: []
       }
-    return ([group.topic, title] + more + [age] + state).joined(separator: ", ")
+    let lead = topic.map { [$0] } ?? []
+    return (lead + [title] + more + [age] + state).joined(separator: ", ")
   }
 }
 
