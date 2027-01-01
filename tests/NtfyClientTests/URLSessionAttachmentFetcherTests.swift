@@ -6,7 +6,11 @@ import Testing
 
 @testable import NtfyClient
 
-@Suite struct URLSessionAttachmentFetcherTests {
+/// Off on the factory step host: every finished fetch reads the quarantine record back, and in that
+/// sandbox the read waits for a system service that now and then never answers. It blocks each
+/// thread that asks, so the whole test process hangs. CI and a local run have the service.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["FACTORY_SOCKET_DIR"] == nil))
+struct URLSessionAttachmentFetcherTests {
   static let payload = Data("attachment bytes".utf8)
 
   private let directory = FileManager.default.temporaryDirectory
@@ -55,16 +59,12 @@ import Testing
   @Test func aFetchedFileCarriesTheQuarantineMark() async throws {
     let base = StubURLProtocol.register(file())
     let fetched = try await fetcher(server: base).fetch(attachment(base.appending(path: "f")))
-    // A factory native step has no quarantine database (it lives in the user's home), so type and
-    // agent name cannot be read back there. CI and a local run check them.
-    if ProcessInfo.processInfo.environment["FACTORY_SOCKET_DIR"] == nil {
-      let values = try fetched.resourceValues(forKeys: [.quarantinePropertiesKey])
-      let properties = try #require(values.quarantineProperties)
-      #expect(
-        properties[kLSQuarantineTypeKey as String] as? String
-          == kLSQuarantineTypeWebDownload as String)
-      #expect(properties[kLSQuarantineAgentNameKey as String] as? String == "ntfy-mac")
-    }
+    let values = try fetched.resourceValues(forKeys: [.quarantinePropertiesKey])
+    let properties = try #require(values.quarantineProperties)
+    #expect(
+      properties[kLSQuarantineTypeKey as String] as? String
+        == kLSQuarantineTypeWebDownload as String)
+    #expect(properties[kLSQuarantineAgentNameKey as String] as? String == "ntfy-mac")
     #expect(getxattr(fetched.path, "com.apple.quarantine", nil, 0, 0, 0) > 0)
   }
 
