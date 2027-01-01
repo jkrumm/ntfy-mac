@@ -3,7 +3,11 @@ name: Release
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 6 * * *' # asks daily; scripts/release-due.sh decides
+    # Asks daily, several times: GitHub starts a scheduled run hours late or drops it. scripts/release-due.sh
+    # decides, and answers no once the release is out.
+    - cron: '23 4 * * *'
+    - cron: '23 6 * * *'
+    - cron: '23 8 * * *'
 
 # One release at a time, and a running one is never cancelled.
 concurrency:
@@ -23,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: master # its head now: a run that waited in the queue must not read an older one
           fetch-depth: 0 # the newest v* tag
           persist-credentials: false
 
@@ -37,7 +42,7 @@ jobs:
     needs: due
     if: needs.due.outputs.due == 'true'
     runs-on: macos-26 # the app needs Xcode
-    timeout-minutes: 120 # notarization can queue for a long time
+    timeout-minutes: 180 # notarization can queue for a long time, and a moved master is checked and built again
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
       APPLE_JOBS: "0" # the runner is this job's alone: no -jobs cap from basalt-apple-slot
@@ -54,6 +59,7 @@ jobs:
       # Every action here is pinned to a commit, bumped by hand: a moved tag cannot change what runs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: master # release-run.sh follows it further
           fetch-depth: 0 # semantic-release needs full history
           token: ${{ secrets.RELEASE_TOKEN }} # PAT as jkrumm
           # No token left in .git/config for later steps; semantic-release pushes with GITHUB_TOKEN from its own env.
@@ -120,16 +126,10 @@ jobs:
       # .changes/<version>.md and CHANGELOG.md, exec stamps the version and builds, signs and packages dist/
       # (the appcast embeds that file), git commits .changes/ and CHANGELOG.md, github creates a draft release,
       # uploads the assets and publishes it. `make release-dry` previews the notes.
-      # No skip_npm_plugin: it replaces the plugin list from .releaserc.json with three plugins.
+      # release-run.sh runs them, goes on with a master that moved, and fails when nothing was published.
       - name: Release
         id: release
-        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
-        with:
-          semantic_version: 25.0.9
-          extra_plugins: |
-            @semantic-release/exec@7.1.0
-            @semantic-release/github@12.0.10
-            @semantic-release/git@11.0.1
+        run: bash scripts/release-run.sh
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }} # must be PAT, not default token — github-actions[bot] has no bypass rights
           SIGN_IDENTITY: developer-id # scripts/sign.sh: Developer ID, notarize, staple

@@ -9,9 +9,9 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
 BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
-.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook gui-check
+.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook gui-check
 
-check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) and `snapshots` are CI's job; a lead that changed a window also runs `snapshots` (AGENTS.md
 # "Gate"): an xcodebuild is heavy, and the mini's test slots are shared. A pull
@@ -37,7 +37,7 @@ check-fast:
 	fi
 
 # Tests of the scripts; none of them builds the package.
-SCRIPT_TESTS := ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-pictures-test
+SCRIPT_TESTS := ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test
 
 # The linters come first: they need no build and fail most red runs.
 check-fast-run: preflight check-fragment $(SCRIPT_TESTS) check-compile
@@ -77,6 +77,10 @@ release-notes-test:
 # Whether the Release workflow's daily run cuts a release.
 release-due-test:
 	bash scripts/release-due.test.sh
+
+# The Release step: a master that moves during the run is released, or the run is red.
+release-run-test:
+	bash scripts/release-run.test.sh
 
 # scripts/release-pictures.mjs: the pictures the release text gets, marked so a second run adds none (node:test).
 release-pictures-test:

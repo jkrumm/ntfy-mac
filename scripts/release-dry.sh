@@ -6,9 +6,9 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# The version release.yml passes to the action as semantic_version.
-version="$(sed -nE 's/^ *semantic_version: *([0-9.]+).*/\1/p' "$root/.github/workflows/release.yml")"
-[[ -n "$version" ]] || { echo "release-dry: no semantic_version in release.yml" >&2; exit 1; }
+# The version the Release workflow releases with.
+version="$(sed -nE 's/^SEMANTIC_RELEASE_VERSION=([0-9.]+).*/\1/p' "$root/scripts/release-run.sh")"
+[[ -n "$version" ]] || { echo "release-dry: no SEMANTIC_RELEASE_VERSION in scripts/release-run.sh" >&2; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
