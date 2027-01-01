@@ -49,6 +49,7 @@ about:
   title: "ntfy-mac"
   line: "Native ntfy client for Mac. Menu bar app, searchable history, and a CLI for scripts and agents."
   text: "A menu bar app that keeps the stream open, recovers messages missed offline and drops duplicates. A full CLI for scripts and agents."
+  site: https://ntfy-mac.jkrumm.com
   state: live
   group: product
   packages:

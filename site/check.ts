@@ -55,6 +55,20 @@ for (const command of new Set(commands)) {
   if (fault) faults.push(`${command}: ${fault}`)
 }
 
+// The README's commands are checked the same way: the ntfy-mac lines of its code blocks and its code spans.
+const readme = read('../README.md')
+const readmeCommands: string[] = []
+let fenced = false
+for (const line of readme.split('\n')) {
+  if (line.trim().startsWith('```')) fenced = !fenced
+  else if (fenced && /^ntfy-mac(\s|$)/.test(line.trim())) readmeCommands.push(line.trim())
+  for (const [, span = ''] of line.matchAll(/`(ntfy-mac\s[^`]+)`/g)) readmeCommands.push(span)
+}
+for (const command of new Set(readmeCommands)) {
+  const fault = commandFault(command)
+  if (fault) faults.push(`README.md: ${command}: ${fault}`)
+}
+
 // Claims
 
 const sentences = new Set<string>()
