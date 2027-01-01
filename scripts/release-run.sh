@@ -64,7 +64,7 @@ main() {
       checked="$(git rev-parse FETCH_HEAD)"
       echo "release: try $try of $tries: master moved, checking $checked"
       reset_to "$checked"
-      check || fail "nothing published: make check failed on the new master $checked"
+      check || fail "nothing published: make cask-check check failed on the new master $checked"
       # It may have moved again during the check.
       ! master_moved "$checked" || continue
     fi

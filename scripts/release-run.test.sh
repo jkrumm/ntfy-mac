@@ -92,7 +92,7 @@ expect "moved while building" 0 2 1 "published v1.1.0" no "behind publish"
 expect "release commit rejected" 0 2 1 "published v1.1.0" no "rejected publish"
 expect "moves every time" 1 2 1 "master moved during each of 2 tries" no "behind behind" RELEASE_TRIES=2
 expect "nothing published" 1 1 0 "nothing published: semantic-release exited 0" no "nothing"
-expect "new master is red" 1 0 1 "make check failed" yes "publish" MAKE_FAILS=1
+expect "new master is red" 1 0 1 "make cask-check check failed" yes "publish" MAKE_FAILS=1
 expect "half-published" 1 1 0 "half-published: v1.1.0" no "half"
 expect "unreadable tags after the release" 1 1 0 "cannot list the tags on origin" no "publish" LISTING_FAILS=1
 expect "not in CI" 1 0 0 "runs only in CI" no "publish" CI=
