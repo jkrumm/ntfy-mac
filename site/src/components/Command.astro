@@ -1,0 +1,19 @@
+---
+// A command that wraps before a flag and never inside one. Its text stays what a reader copies.
+interface Props {
+  text: string
+}
+const parts = Astro.props.text.split(/ (?=-)/)
+---
+
+<code>{parts.map((part, i) => <Fragment>{i > 0 && ' '}<span>{part}</span></Fragment>)}</code>
+
+<style>
+  code {
+    font: inherit;
+  }
+
+  span {
+    display: inline-block;
+  }
+</style>

@@ -202,10 +202,11 @@ package:
 installer-check:
 	scripts/test-install.sh
 
-# The website (site/, ntfy-mac.jkrumm.com): its own lockfile and build. Not part of `check`; .github/workflows/site.yml
-# runs it on a pull request that touches the site.
+# The website (site/, ntfy-mac.jkrumm.com): its own lockfile and build, then site/check.ts: each command on the page is in
+# docs/cli.md and each claim has a source. Not part of `check`; .github/workflows/site.yml runs it on a pull request
+# that touches the site. GH_TOKEN is optional (the build lists the releases for the app's pictures).
 site-check:
-	cd site && bun install --frozen-lockfile && bun run build
+	cd site && bun install --frozen-lockfile && bun run build && bun run check
 
 # Installs the app into ~/Applications on the MacBook by pulling: the MacBook rsyncs the bundle from the mini, checks
 # the signature, quits the running copy and opens the new one. The mini's iumac key runs a fixed verb list only, so

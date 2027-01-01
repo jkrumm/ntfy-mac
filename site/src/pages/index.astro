@@ -1,32 +1,395 @@
 ---
 import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
 import SiteHead from 'basalt-ui/astro/SiteHead.astro'
-
-// A place to stand. Design, words and pictures come with the real home page, which also drops `noindex`.
+import { buttonVariants } from 'basalt-ui/ui/button'
+import Command from '../components/Command.astro'
+import Copy from '../components/Copy.astro'
+import Shot from '../components/Shot.astro'
+import { DATE, DATE_TEXT, VERSION } from '../release.ts'
+import shots from '../shots/sizes.json'
+import {
+  ALERTS,
+  ASK,
+  BREW,
+  FOOTER,
+  HERO,
+  HISTORY,
+  INSTALL,
+  LABELS,
+  META,
+  NEEDS,
+  PANEL_ALT,
+  PROMPT,
+  REPO,
+  SCRIPTS,
+} from '../words.ts'
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <SiteHead title="ntfy-mac" description="A native ntfy client for the Mac." noindex />
+    <SiteHead
+      title={META.title}
+      description={META.description}
+      siteName="ntfy-mac"
+      locale="en_US"
+      icons={{ appleTouch: '/icon.png' }}
+      image={{
+        src: '/shots/history-light.png',
+        alt: HISTORY.alt,
+        width: shots['history-light'].width,
+        height: shots['history-light'].height,
+      }}
+      site={{
+        name: 'ntfy-mac',
+        type: 'SoftwareApplication',
+        description: META.description,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'macOS 15',
+        sameAs: [REPO],
+      }}
+    >
+      <link rel="icon" type="image/png" href="/favicon.png" />
+    </SiteHead>
     <BasaltFonts />
   </head>
-  <body>
-    <main class="basalt-prose">
-      <h1>ntfy-mac</h1>
-      <p>A native ntfy client for the Mac.</p>
-      <pre><code>brew install --cask jkrumm/tap/ntfy-mac</code></pre>
-      <p><a href="https://github.com/jkrumm/ntfy-mac">Source on GitHub</a></p>
-      <p>Not affiliated with ntfy LLC.</p>
-      <p><a href="https://jkrumm.com/imprint">Imprint</a></p>
+  <body class="bg-background text-foreground antialiased">
+    <header class="frame">
+      <span><img src="/favicon.png" alt="" width="32" height="32" />ntfy-mac</span>
+      <a class="focus-ring" href={REPO}>{LABELS.github}</a>
+    </header>
+
+    <main>
+      <section class="frame hero">
+        <div>
+          <h1 class="text-display @wide:text-hero">{HERO.title}</h1>
+          <p class="lead">{HERO.text}</p>
+          <div class="actions">
+            <Copy text={BREW} label={LABELS.copy} name="Copy the install command" shown />
+            <a
+              class:list={[buttonVariants({ variant: 'primary', size: 'md' }), 'focus-ring']}
+              href={`${REPO}/releases/latest`}>{LABELS.download}</a
+            >
+            <Copy text={PROMPT} label={LABELS.prompt} />
+          </div>
+          <p class="terms">
+            {HERO.terms}
+            <span>{VERSION}, <time datetime={DATE}>{DATE_TEXT}</time></span>
+          </p>
+          <figure class="ask">
+            <pre><Command text={ASK.command} /><samp>{ASK.answer}</samp></pre>
+            <figcaption>{ASK.text}</figcaption>
+          </figure>
+        </div>
+        <div class="panel">
+          <Shot name="panel" alt={PANEL_ALT} sizes="360px" first />
+        </div>
+      </section>
+
+      <section class="frame row" aria-labelledby="needs">
+        <h2 id="needs" class="text-title">{NEEDS.title}</h2>
+        <div>{NEEDS.text.map((text) => <p>{text}</p>)}</div>
+      </section>
+
+      <section class="frame row" aria-labelledby="history">
+        <h2 id="history" class="text-title">{HISTORY.title}</h2>
+        <div>
+          {HISTORY.text.map((text) => <p>{text}</p>)}
+          <pre><Command text={HISTORY.command} /></pre>
+        </div>
+        <div class="window">
+          <Shot
+            name="history"
+            alt={HISTORY.alt}
+            sizes="(min-width: 72rem) 68rem, (min-width: 48rem) 94vw, 400px"
+          />
+        </div>
+      </section>
+
+      <section class="frame row" aria-labelledby="alerts">
+        <h2 id="alerts" class="text-title">{ALERTS.title}</h2>
+        <div>
+          {ALERTS.text.map((text) => <p>{text}</p>)}
+          <pre><Command text={ALERTS.command} /></pre>
+        </div>
+      </section>
+
+      <section class="frame row" aria-labelledby="scripts">
+        <h2 id="scripts" class="text-title">{SCRIPTS.title}</h2>
+        <div>
+          {
+            SCRIPTS.commands.map(({ text, command }) => (
+              <div class="command">
+                <p>{text}</p>
+                <pre><Command text={command} /></pre>
+              </div>
+            ))
+          }
+          <p>{SCRIPTS.text}</p>
+          <p class="links">
+            {SCRIPTS.links.map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
+          </p>
+        </div>
+      </section>
+
+      <section class="frame row" aria-labelledby="install">
+        <h2 id="install" class="text-title">{INSTALL.title}</h2>
+        <div>
+          <ol>
+            {
+              INSTALL.steps.map(({ title, command }) => (
+                <li>
+                  <h3>{title}</h3>
+                  <Copy text={command} label={LABELS.copy} name={`Copy the command: ${title}`} shown />
+                </li>
+              ))
+            }
+          </ol>
+          <ul>{INSTALL.facts.map((fact) => <li>{fact}</li>)}</ul>
+        </div>
+      </section>
     </main>
+
+    <footer class="frame">
+      <span>{FOOTER.text}</span>
+      <span class="links">
+        {FOOTER.links.map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
+      </span>
+    </footer>
   </body>
 </html>
 
 <style>
-  main {
-    max-width: 40rem;
+  body {
+    container-type: inline-size;
+  }
+
+  .frame {
+    max-inline-size: 72rem;
     margin-inline: auto;
-    padding: calc(var(--basalt-space) * 12) calc(var(--basalt-space) * 4);
+    padding-inline: calc(var(--basalt-space) * 4);
+  }
+
+  header,
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--basalt-space) * 4);
+    padding-block: calc(var(--basalt-space) * 4);
+  }
+
+  header span {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--basalt-space) * 2);
+    font-weight: var(--basalt-weight-strong);
+  }
+
+  footer {
+    padding-block: calc(var(--basalt-space) * 12);
+    font-size: var(--basalt-text-sm);
+    color: var(--basalt-ink-muted);
+  }
+
+  header a,
+  .links a {
+    padding-block: calc(var(--basalt-space) * 1);
+    text-decoration-line: underline;
+    text-decoration-color: var(--basalt-ink-faint);
+    text-underline-offset: 0.25em;
+    color: var(--basalt-ink);
+  }
+
+  header a:hover,
+  .links a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    font-family: var(--basalt-font-head);
+    font-stretch: var(--basalt-font-head-stretch);
+    font-weight: var(--basalt-weight-strong);
+    letter-spacing: var(--basalt-tracking-head);
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    max-inline-size: 40rem;
+    line-height: var(--basalt-text-base-lh);
+  }
+
+  pre {
+    margin: 0;
+    padding: calc(var(--basalt-space) * 3);
+    border-radius: var(--basalt-radius-card);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--basalt-inset);
+    /* The reader's own terminal face: a third web font would take the phone load over 300 KB. */
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--basalt-text-sm);
+    line-height: var(--basalt-text-sm-lh);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--basalt-space) * 12);
+    padding-block: calc(var(--basalt-space) * 8) calc(var(--basalt-space) * 16);
+  }
+
+  .lead {
+    margin-block-start: calc(var(--basalt-space) * 4);
+    font-size: var(--basalt-text-lg);
+    line-height: var(--basalt-text-lg-lh);
+    color: var(--basalt-ink-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--basalt-space) * 3);
+    margin-block-start: calc(var(--basalt-space) * 8);
+  }
+
+  .terms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 calc(var(--basalt-space) * 4);
+    margin-block-start: calc(var(--basalt-space) * 4);
+    font-size: var(--basalt-text-sm);
+    color: var(--basalt-ink-muted);
+  }
+
+  .ask {
+    margin: calc(var(--basalt-space) * 10) 0 0;
+  }
+
+  .ask samp {
+    display: block;
+    margin-block-start: calc(var(--basalt-space) * 1);
+    font-family: inherit;
+    font-weight: var(--basalt-weight-strong);
+  }
+
+  figcaption {
+    margin-block-start: calc(var(--basalt-space) * 3);
+    color: var(--basalt-ink-muted);
+  }
+
+  .panel {
+    inline-size: 100%;
+    max-inline-size: 360px;
+    justify-self: center;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--basalt-space) * 6) calc(var(--basalt-space) * 12);
+    padding-block: calc(var(--basalt-space) * 12);
+  }
+
+  .row > div:not(.window) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--basalt-space) * 3);
+    min-inline-size: 0;
+  }
+
+  .row > div > pre {
+    margin-block-start: calc(var(--basalt-space) * 2);
+  }
+
+  .window {
+    margin-block-start: calc(var(--basalt-space) * 4);
+  }
+
+  /* The radius is the window's own. A phone sees its left part, at a size it can read. */
+  .window :global(img) {
+    border-radius: var(--basalt-radius-ctrl);
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: left top;
+  }
+
+  .command {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--basalt-space) * 2);
+    margin-block-end: calc(var(--basalt-space) * 4);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--basalt-space) * 2) calc(var(--basalt-space) * 6);
+  }
+
+  ol,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  ol {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--basalt-space) * 6);
+    counter-reset: step;
+  }
+
+  ol li {
+    counter-increment: step;
+  }
+
+  h3 {
+    margin: 0 0 calc(var(--basalt-space) * 2);
+    font-size: inherit;
+    font-weight: var(--basalt-weight-strong);
+  }
+
+  h3::before {
+    content: counter(step) '. ';
+  }
+
+  ul {
+    display: grid;
+    gap: calc(var(--basalt-space) * 1);
+    margin-block-start: calc(var(--basalt-space) * 6);
+    color: var(--basalt-ink-muted);
+  }
+
+  @container (min-width: 48rem) {
+    .frame {
+      padding-inline: calc(var(--basalt-space) * 8);
+    }
+
+    .row {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      padding-block: calc(var(--basalt-space) * 14);
+    }
+
+    .window {
+      grid-column: 1 / -1;
+    }
+
+    .window :global(img) {
+      aspect-ratio: auto;
+    }
+  }
+
+  @container (min-width: 60rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) 360px;
+      align-items: center;
+    }
   }
 </style>

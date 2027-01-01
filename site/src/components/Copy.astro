@@ -1,0 +1,81 @@
+---
+import { buttonVariants } from 'basalt-ui/ui/button'
+import { LABELS } from '../words.ts'
+import Command from './Command.astro'
+
+// A button that copies a text. basalt-ui's own page script does the work (`data-basalt-copy`).
+interface Props {
+  text: string
+  label: string
+  /** Shows `text` beside the button; otherwise only the button is seen. */
+  shown?: boolean
+  /** What a screen reader hears where several buttons say "Copy". */
+  name?: string
+}
+
+const { text, label, shown = false, name } = Astro.props
+---
+
+<span class:list={['copy', { shown }]} data-basalt-code>
+  <pre hidden={!shown}>{shown ? <Command text={text} /> : text}</pre>
+  <button
+    type="button"
+    class:list={[buttonVariants({ variant: 'secondary', size: 'md' }), 'focus-ring']}
+    data-basalt-copy
+    data-copied-label={LABELS.copied}
+    aria-label={name}
+  >
+    <span data-glyph="copy">{label}</span>
+    <span data-glyph="check">{LABELS.copied}</span>
+  </button>
+  <output class="sr-only" data-basalt-copy-status></output>
+</span>
+
+<style>
+  .copy {
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+  }
+
+  .shown {
+    gap: calc(var(--basalt-space) * 2);
+    padding: calc(var(--basalt-space) * 1);
+    padding-inline-start: 0;
+    border-radius: var(--basalt-radius-card);
+    background: var(--basalt-inset);
+  }
+
+  pre:not([hidden]) {
+    margin: 0;
+    padding: calc(var(--basalt-space) * 2) calc(var(--basalt-space) * 3);
+    border-radius: var(--basalt-radius-card);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--basalt-text-sm);
+    line-height: var(--basalt-text-sm-lh);
+    color: var(--basalt-ink);
+  }
+
+  /* Both words keep their place, so the button never changes its width. */
+  button {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  button > span {
+    grid-area: 1 / 1;
+  }
+
+  button > span:last-child,
+  button[data-copied] > span:first-child {
+    visibility: hidden;
+  }
+
+  button[data-copied] > span:last-child {
+    visibility: visible;
+  }
+</style>

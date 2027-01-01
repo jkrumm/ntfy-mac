@@ -17,6 +17,8 @@ site/.astro/
 site/.alchemy/
 site/.basalt/sources.css
 site/public/llms.txt
+site/public/shots/
+site/src/shots/
 
 # Claude Code runtime
 .claude/scheduled_tasks.lock

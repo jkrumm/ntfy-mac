@@ -15,6 +15,10 @@
 /_astro/*
   Cache-Control: public, max-age=60, stale-while-revalidate=31536000
 
+# The app's pictures keep their names from release to release, so a browser asks each time.
+/shots/*
+  Cache-Control: no-cache
+
 # Preview deployments answer on workers.dev; keep them out of search.
 https://:worker.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
