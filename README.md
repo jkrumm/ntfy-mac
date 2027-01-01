@@ -81,6 +81,7 @@ It connects to one server at a time.
 - [How it works](docs/how-it-works.md)
 - [CLI reference](docs/cli.md)
 - [Contributing](docs/contributing.md)
+- Guides: [ntfy notifications on a Mac](https://ntfy-mac.jkrumm.com/guides/ntfy-on-mac) and [Claude Code notifications with ntfy](https://ntfy-mac.jkrumm.com/guides/claude-code-ntfy)
 
 ## License
 
