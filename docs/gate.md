@@ -8,6 +8,10 @@ What `make check` runs, which part of it runs where, and who may run `xcodebuild
 
 `make view-tests` runs `App/Tests` (target `NtfyMacViewTests`: `App/Sources` with the snapshot harness, without the entry files and without a host app, so the real app never starts). It walks the menu bar panel as VoiceOver finds it in every state the snapshots draw, and drives it with key events. The Tab test runs only for a user who has System Settings > Keyboard > Keyboard navigation on: macOS reads it per user, so a test cannot turn it on for itself.
 
+## Local build size
+
+The disk budget of the dev host caps this repo's path, and every live lead's worktree keeps its own `.build`. Outside CI the Makefile therefore passes SwiftPM `--disable-index-store -debug-info-format none` (`SWIFT_LEAN_FLAGS`): a cold `swift build --build-tests` tree measured 0.74 GiB instead of 0.89. A test failure still names its file and line; `make build SWIFT_LEAN_FLAGS=` brings the debug info back for a debugger. The main checkout's `.build` is not swept and can be deleted at any time.
+
 ## Off the mini
 
 `project.yaml` `steps` lets `check-fast`, `test` and `docs-check` run natively on the MacBook step host (command line tools, no Xcode, in a sandbox) and `site-check` on a Linux one. Only there is `FACTORY_SOCKET_DIR` set, and the Makefile then passes SwiftPM `--disable-sandbox`, a scratch path in the step's cache and the Testing macro plugin path. Two things differ in a step: a unix socket in a test goes under `socketRoot` (`NtfyTesting`), since `/tmp` is shut, and `aFetchedFileCarriesTheQuarantineMark` checks only the extended attribute, since the quarantine database is in the user's home. `app`, `snapshots` and everything else that needs Xcode stay where they were.
