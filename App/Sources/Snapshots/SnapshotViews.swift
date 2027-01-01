@@ -85,9 +85,10 @@
       }
       model.urlText = "ntfy.example.com"
       model.tokenText = "tk_snapshot"
+      if scenario == .connectFailed { await model.connect() }
       guard scenario.step == .see else { return }
       await model.connect()
-      guard scenario == .arrived || scenario == .refused else { return }
+      guard [.arrived, .refused, .denied].contains(scenario) else { return }
       // The snapshot publisher answers with the id of this topic's seeded message.
       model.selectedTopic = "alerts"
       for _ in 0..<50 where !model.canSend {

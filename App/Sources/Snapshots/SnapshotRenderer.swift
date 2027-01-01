@@ -29,7 +29,7 @@
     let window: NSWindow
     let isPopover: Bool
     /// The size of the area below the title bar, which is what a SwiftUI frame sizes.
-    private let contentSize: NSSize
+    private var contentSize: NSSize
 
     /// - Parameter height: nil sizes the window to its content, as the popover is.
     init(
@@ -77,6 +77,16 @@
       fitContentLayout()
       window.contentView?.layoutSubtreeIfNeeded()
       captured.displayIfNeeded()
+    }
+
+    /// A window as tall as its content grows with the state it was driven into.
+    mutating func refit() {
+      guard !isPopover,
+        let host = window.contentViewController as? NSHostingController<AnyView>
+      else { return }
+      let size = host.sizeThatFits(in: CGSize(width: contentSize.width, height: 10_000))
+      contentSize.height = ceil(size.height)
+      window.setContentSize(contentSize)
     }
 
     /// Scrolls every list to its selected row. A pane that appears takes height from the list, and

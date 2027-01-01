@@ -8,24 +8,29 @@ struct OnboardingWindow: View {
   @Bindable var model: OnboardingModel
   @Environment(\.dismiss) private var dismiss
 
+  /// The height of the title and the step that the footer stays under, so the buttons do not move
+  /// while a step is used. Only a step that needs more, such as a denied permission with a long
+  /// error, makes the window taller.
+  private static let stepHeight: CGFloat = 240
+
   private static let activation = NotificationCenter.default.publisher(
     for: NSApplication.didBecomeActiveNotification)
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text(model.step.title).font(.title2.bold())
-      Group {
+      VStack(alignment: .leading, spacing: 16) {
+        Text(model.step.title).font(.title2.bold())
         switch model.step {
         case .connect: OnboardingConnectStep(model: model)
         case .see: OnboardingSeeStep(model: model)
         }
       }
-      .frame(maxWidth: .infinity, alignment: .topLeading)
-      Spacer(minLength: 0)
+      .frame(maxWidth: .infinity, minHeight: Self.stepHeight, alignment: .topLeading)
       footer
     }
     .padding(24)
-    .frame(width: 520, height: 540)
+    .frame(width: CGFloat(AppWindow.onboarding.defaultSize.width))
+    .fixedSize(horizontal: false, vertical: true)
     .onAppear {
       model.reset()
       model.follow()

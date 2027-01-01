@@ -303,6 +303,7 @@ struct NtfyMacApp: App {
     Window(AppWindow.onboarding.title, id: AppWindow.onboarding.rawValue) {
       OnboardingWindow(model: delegate.onboardingModel)
     }
+    .windowResizability(.contentSize)
     .defaultLaunchBehavior(.suppressed)
     .restorationBehavior(.disabled)
   }

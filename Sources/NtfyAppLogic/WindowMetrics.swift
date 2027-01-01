@@ -20,7 +20,8 @@ extension AppWindow {
     switch self {
     case .history: WindowSize(1000, 680)
     case .settings: WindowSize(780, 580)
-    case .onboarding: WindowSize(520, 540)
+    // The welcome is as tall as its content; this is its height in the ordinary states.
+    case .onboarding: WindowSize(520, 328)
     }
   }
 
@@ -29,7 +30,7 @@ extension AppWindow {
     switch self {
     case .history: WindowSize(760, 480)
     case .settings: WindowSize(680, 480)
-    case .onboarding: WindowSize(520, 540)
+    case .onboarding: WindowSize(520, 328)
     }
   }
 }

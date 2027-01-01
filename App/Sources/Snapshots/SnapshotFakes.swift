@@ -21,9 +21,10 @@
 
   struct SnapshotServerTester: ServerTesting {
     var topics = ["home", "ci", "alerts"]
+    var rejects = false
 
     func test(url: String, token: String, allowInsecure: Bool) async -> ServerTestResult {
-      .ok(topics: topics)
+      rejects ? .unauthorized : .ok(topics: topics)
     }
 
     func testPublic(url: String, topics: [String]) async -> ServerTestResult {
@@ -118,7 +119,7 @@
 
   /// A publisher that either never answers (the composer shows "sending") or fails.
   struct SnapshotPublisher: NtfyPublishing {
-    enum Mode: Sendable { case hang, fail, refuse, deliver }
+    enum Mode: Sendable { case hang, fail, refuse, garble, deliver }
     let mode: Mode
 
     func clear(topic: String, key: String) async throws(NtfyError) {}
@@ -132,6 +133,8 @@
         throw .serverUnreachable
       case .refuse:
         throw .unauthorized
+      case .garble:
+        throw .invalidResponse("snapshot")
       case .deliver:
         return PublishedMessage(id: "al-1", topic: request.topic, time: Date())
       }

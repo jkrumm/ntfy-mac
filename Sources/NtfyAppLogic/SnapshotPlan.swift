@@ -43,11 +43,14 @@ public enum OnboardingScenario: String, Sendable, CaseIterable {
   case connect, publicTopics
   /// The second step: before the click, arrived, refused, and without any topic.
   case see, arrived, refused, noTopics
+  /// The tallest of each step: the server's longest answer to a connect, and a denied permission
+  /// with a send that failed.
+  case connectFailed, denied
 
   public var step: OnboardingModel.Step {
     switch self {
-    case .connect, .publicTopics: .connect
-    case .see, .arrived, .refused, .noTopics: .see
+    case .connect, .publicTopics, .connectFailed: .connect
+    case .see, .arrived, .refused, .noTopics, .denied: .see
     }
   }
 }
@@ -135,7 +138,7 @@ public struct SnapshotSpec: Sendable, Hashable, Identifiable {
   }
 
   public let target: Target
-  /// The content size. The popover's height is nil: it is as tall as its content.
+  /// The content size. A nil height (the popover, the welcome) is as tall as the content.
   public let width: Int
   public let height: Int?
 
@@ -245,6 +248,6 @@ public enum SnapshotPlan {
     }
 
   private static let onboarding = OnboardingScenario.allCases.map {
-    SnapshotSpec(.onboarding($0), size: AppWindow.onboarding.defaultSize)
+    SnapshotSpec(.onboarding($0), width: AppWindow.onboarding.defaultSize.width, height: nil)
   }
 }
