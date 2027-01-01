@@ -118,7 +118,11 @@ if [[ "$platform" == Linux-x86_64 ]]; then
   [[ -n "${!url_var:-}" ]] || { echo "tools.sh has no Linux build of $tool" >&2; exit 1; }
 fi
 version="${!version_var}"
-dest="$root/.tools/$tool-$version"
+# A factory native step (FACTORY_SOCKET_DIR) runs on a copy of the tree, and a file written into it counts as a run that
+# disagrees with the mini, which keeps the step off that host: its tools go to the step's own cache.
+tools_dir="$root/.tools"
+[[ -z "${FACTORY_SOCKET_DIR:-}" ]] || tools_dir="$XDG_CACHE_HOME/tools"
+dest="$tools_dir/$tool-$version"
 bin="$dest/${!bin_var}"
 
 if [[ ! -x "$bin" ]]; then

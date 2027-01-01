@@ -35,7 +35,14 @@ steps:
   check-fast: { make: check-fast, needs: [mac, network, git], native: true }
   test: { make: test, needs: [mac, network, git], native: true }
   docs-check: { make: docs-check, needs: [mac, network, git], native: true }
-  site-check: { make: site-check, needs: [network], remote: true, bun: "1.5.0" }
+  # `returns`: what the site build writes. Without it the files count as a disagreement with the mini, which keeps the
+  # step off the step host.
+  site-check:
+    make: site-check
+    needs: [network]
+    remote: true
+    bun: "1.5.0"
+    returns: [site/.astro, site/.basalt/sources.css, site/dist, site/public/llms.txt, site/public/shots, site/src/shots]
 # No lead cap: `basalt-apple-slot --build` runs each xcodebuild in a factory test slot (no apple class: it needs nothing of the host); a pull request's CI runs `snapshots` and `warm` builds `app`; a lead runs `snapshots` when it changed a window (AGENTS.md "Gate").
 # The weekly hygiene pass cannot run `make check` here: apple-guard refuses xcodebuild outside CI. It runs the lead tier
 # instead; CI runs the gate's parts that the changed paths call for (basalt-changed.json).
