@@ -26,14 +26,26 @@ extension Priority {
   }
 }
 
+extension Color {
+  /// What is drawn on the fill of a selected row. The full colour, and heavy strokes where the
+  /// shape is thin: on a light accent a thinner mark stays under 3:1.
+  static let onSelection = Color(nsColor: .alternateSelectedControlTextColor)
+}
+
 /// The marker in a list row or the detail header; nothing for the default priority.
 struct PriorityMarker: View {
   let priority: Priority
+  @Environment(\.backgroundProminence) private var prominence
 
   var body: some View {
     if let symbol = priority.symbol {
       Image(systemName: symbol)
-        .foregroundStyle(priority.tint)
+        // The thin strokes never fill a pixel at caption size, and on the selection they need to.
+        .fontWeight(prominence == .increased ? .black : nil)
+        // No status colour reads on the selection's fill; the symbol still says which one it is.
+        .foregroundStyle(
+          prominence == .increased ? AnyShapeStyle(Color.onSelection) : AnyShapeStyle(priority.tint)
+        )
         .help("\(priority.name) priority")
         .accessibilityLabel("\(priority.name) priority")
     }
