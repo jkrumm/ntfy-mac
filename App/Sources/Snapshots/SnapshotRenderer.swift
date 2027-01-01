@@ -159,7 +159,9 @@
     }
 
     /// The sidebar's labels are black masks that vibrancy turns light on glass; without the glass
-    /// they would stay black on a dark panel. Dark pixels become white, with their alpha.
+    /// they would stay black on a dark panel. Dark pixels become white, with their alpha. The selected
+    /// row's pill is opaque grey under its label, so there the label's soft edges are blended from the
+    /// pill to white: a threshold would cut them jagged.
     ///
     /// Both pixel passes are `while` loops without arrays or closures: this target is built without
     /// optimisation, where those took about a quarter of a drawing run's time.
@@ -171,9 +173,16 @@
       var row = 0
       while row < height {
         var pixel = data + row * rowBytes
+        let pill = pillGrey(in: pixel, width: width)
         var column = 0
         while column < width {
-          if pixel[3] > 0, pixel[0] < 40, pixel[1] < 40, pixel[2] < 40 {
+          let value = Int(pixel[0])
+          if pixel[3] == 255, value < pill, pixel[1] == pixel[0], pixel[2] == pixel[0] {
+            let lightened = UInt8(255 - value * (255 - pill) / pill)
+            pixel[0] = lightened
+            pixel[1] = lightened
+            pixel[2] = lightened
+          } else if pixel[3] > 0, pixel[0] < 40, pixel[1] < 40, pixel[2] < 40 {
             pixel[0] = pixel[3]
             pixel[1] = pixel[3]
             pixel[2] = pixel[3]
@@ -183,6 +192,28 @@
         }
         row += 1
       }
+    }
+
+    /// The grey of the selection pill in one pixel row, 0 where there is none: the first run of 8
+    /// equal, opaque, mid-dark grey pixels. Text and symbols have no such flat run.
+    private static func pillGrey(in row: UnsafeMutablePointer<UInt8>, width: Int) -> Int {
+      var pixel = row
+      var grey: UInt8 = 0
+      var run = 0
+      var column = 0
+      while column < width {
+        let value = pixel[0]
+        if pixel[3] == 255, value >= 40, value < 128, pixel[1] == value, pixel[2] == value {
+          run = value == grey ? run + 1 : 1
+          grey = value
+          if run == 8 { return Int(grey) }
+        } else {
+          run = 0
+        }
+        pixel += 4
+        column += 1
+      }
+      return 0
     }
 
     /// In light, vibrancy turns the sidebar's white masks (its symbols) dark; without the glass they
