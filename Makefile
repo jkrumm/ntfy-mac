@@ -7,9 +7,9 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # Every xcodebuild runs in the mini's one Apple slot; bare where there is no factory. APPLE_JOBS=0 lifts its job cap.
 APPLE_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot
 
-.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook
+.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook
 
-check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test toolchain lint-format lint lint-sh build docs-check test installer-check app
+check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
 # `app` (and so `check`) and `snapshots` are CI's job; a lead that changed a window also runs `snapshots` (AGENTS.md
 # "Gate"): an xcodebuild holds the mini's one Apple slot (the factory's apple class), which iris waits on too. A pull
@@ -35,7 +35,7 @@ check-fast:
 	fi
 
 # Tests of the scripts; none of them builds the package.
-SCRIPT_TESTS := ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test
+SCRIPT_TESTS := ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-pictures-test
 
 # The linters come first: they need no build and fail most red runs.
 check-fast-run: preflight check-fragment $(SCRIPT_TESTS) check-compile
@@ -72,6 +72,10 @@ release-notes-test:
 # Whether the Release workflow's daily run cuts a release.
 release-due-test:
 	bash scripts/release-due.test.sh
+
+# scripts/release-pictures.mjs: the pictures the release text gets, marked so a second run adds none (node:test).
+release-pictures-test:
+	node --test scripts/release-pictures.test.mjs
 
 # The release notes the Release workflow would publish for HEAD, from a semantic-release dry run against a throwaway
 # local remote: no tag, no push, no GitHub call. Needs npx (Node >= 22.14).
