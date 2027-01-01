@@ -43,6 +43,11 @@ extension SecretStore {
     ServerToken(stored: try await token())
   }
 
+  /// `serverToken()` that fails instead of waiting on a dialog.
+  public func serverTokenWithoutAsking() async throws(NtfyError) -> ServerToken? {
+    ServerToken(stored: try await tokenWithoutAsking())
+  }
+
   /// The saved token, for a caller about to use it with `address`. One that names no server yet
   /// (an install from before) is saved for `address` first, so it cannot follow a later change.
   public func serverToken(adopting address: String?) async throws(NtfyError) -> ServerToken? {

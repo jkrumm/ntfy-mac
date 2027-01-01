@@ -39,6 +39,7 @@ struct StatusCommand: CLICommand {
     // An address alone is not configured: the app's rule, as for the history key.
     var configured = false
     if server != nil { configured = try await environment.historyServer() != ServerOrigin.local }
+    if server != nil { await noteUnreadableToken(environment, out) }
     let local = Set(config.extraTopics)
       .union(ConfigResolver.topics(from: environment.variables["NTFY_TOPICS"]) ?? [])
     var report = StatusReport(
@@ -55,6 +56,17 @@ struct StatusCommand: CLICommand {
     guard requireRunning, info == nil else { return }
     out.note("The ntfy-mac app is not running. Start it with: ntfy-mac start")
     throw ExitRequest(exit: .appUnavailable)
+  }
+
+  /// `configured` then rests on the address alone, so say it.
+  private func noteUnreadableToken(_ environment: CLIEnvironment, _ out: Output) async {
+    do throws(NtfyError) {
+      _ = try await environment.secrets.serverTokenWithoutAsking()
+    } catch {
+      out.note(
+        "Could not read the token from the Keychain without a dialog (\(error.cliMessage)). "
+          + "Taken as saved for this server.")
+    }
   }
 
   /// The app's answer, nil when it is not running or does not answer sensibly.

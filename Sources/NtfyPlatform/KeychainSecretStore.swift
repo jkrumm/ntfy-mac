@@ -33,6 +33,20 @@ public struct KeychainSecretStore: SecretStore {
     return token
   }
 
+  /// An item another binary saved (the app's, read by the CLI) makes `token()` wait on a dialog.
+  /// Only the file-based keychain's own switch refuses instead: `kSecUseAuthenticationUIFail`
+  /// waits too (checked in a macOS 26 guest). The switch holds for the whole process, so this
+  /// is for the CLI, one read at a time.
+  public func tokenWithoutAsking() async throws(NtfyError) -> String? {
+    let dialogs: any KeychainDialogs.Type = LegacyKeychainDialogs.self
+    let allowed = dialogs.allowed
+    let status = dialogs.allow(false)
+    // Still allowed to ask: reading now could wait for ever.
+    guard status == errSecSuccess else { throw Self.error(status) }
+    defer { _ = dialogs.allow(allowed) }
+    return try await token()
+  }
+
   public func setToken(_ token: String) async throws(NtfyError) {
     let data = Data(token.utf8)
     if try update(data) { return }
@@ -63,5 +77,26 @@ public struct KeychainSecretStore: SecretStore {
   private static func error(_ status: OSStatus) -> NtfyError {
     status == errSecAuthFailed || status == errSecInteractionNotAllowed
       ? .permissionDenied : .storage("keychain status \(status)")
+  }
+}
+
+/// The switch is deprecated with the rest of `SecKeychain` and has no successor for a file-based
+/// item. Called through the protocol, so warnings-as-errors stays on.
+private protocol KeychainDialogs {
+  static var allowed: Bool { get }
+  static func allow(_ allowed: Bool) -> OSStatus
+}
+
+private enum LegacyKeychainDialogs: KeychainDialogs {
+  @available(macOS, deprecated: 10.10)
+  static var allowed: Bool {
+    var state: DarwinBoolean = true
+    // Unreadable counts as allowed, the state every process starts in.
+    return SecKeychainGetUserInteractionAllowed(&state) != errSecSuccess || state.boolValue
+  }
+
+  @available(macOS, deprecated: 10.10)
+  static func allow(_ allowed: Bool) -> OSStatus {
+    SecKeychainSetUserInteractionAllowed(allowed)
   }
 }
