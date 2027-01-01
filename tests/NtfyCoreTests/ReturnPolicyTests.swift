@@ -80,6 +80,14 @@ private func later(_ minutes: Double) -> Date { start.addingTimeInterval(minutes
     #expect(send(.screenUnlocked, at: 4, settings: short) == later(1))
   }
 
+  @Test mutating func aHugeThresholdIsCappedInsteadOfOverflowing() {
+    var huge = active
+    huge.minAwayMinutes = .max
+    #expect(huge.minAwayMinutes == SummarySettings.minAwayMinutesRange.upperBound)
+    _ = send(.screenLocked, at: 1, settings: huge)
+    #expect(send(.screenUnlocked, at: 90, settings: huge) == nil)
+  }
+
   @Test mutating func aDisabledDigestIsNeverDue() {
     _ = send(.screenLocked, at: 1, settings: SummarySettings())
     #expect(send(.screenUnlocked, at: 90, settings: SummarySettings()) == nil)

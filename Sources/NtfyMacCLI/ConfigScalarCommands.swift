@@ -25,7 +25,8 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     case .summaryProvider: SummaryProvider.allCases.map(\.rawValue).joined(separator: ", ")
     case .summaryEndpoint: "an http(s) URL, or an empty value to clear it"
     case .summaryModel: "a model name"
-    case .summaryMinAwayMinutes: "a whole number of minutes, 0 or more"
+    case .summaryMinAwayMinutes:
+      "a whole number of minutes, \(numbers.lowerBound) to \(numbers.upperBound)"
     case .reAlertIntervalSeconds: "a whole number of seconds above 0"
     case .reAlertMinPriority: "a priority from 1 to 5"
     case .reAlertMaxRepeats: "a whole number, 0 or more"
@@ -74,6 +75,7 @@ enum ConfigKey: String, CaseIterable, ExpressibleByArgument {
     switch self {
     case .reAlertIntervalSeconds: 1...Int.max
     case .reAlertMinPriority: Priority.range
+    case .summaryMinAwayMinutes: SummarySettings.minAwayMinutesRange
     default: 0...Int.max
     }
   }
@@ -201,9 +203,10 @@ struct ConfigSet: CLICommand {
     commandName: "set", abstract: "Change a setting.",
     discussion: """
       Booleans take true, false, on or off. reAlertIntervalSeconds is above 0,
-      reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more. summary.provider also sets
-      summary.endpoint and summary.model to that provider's preset (custom keeps the endpoint and
-      clears the model). The running app picks the change up through its config watcher.
+      reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more, summary.minAwayMinutes 0 to 10080 (a
+      week). summary.provider also sets summary.endpoint and summary.model to that provider's preset
+      (custom keeps the endpoint and clears the model). The running app picks the change up through
+      its config watcher.
 
         ntfy-mac config set reAlert off
         ntfy-mac config set reAlertIntervalSeconds 600

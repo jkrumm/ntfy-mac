@@ -439,7 +439,7 @@ Change a setting.
 ntfy-mac config set <allowInsecure|allowPrivateNetworkActions|reAlert|reAlertIntervalSeconds|reAlertMaxRepeats|reAlertMinPriority|summary.enabled|summary.endpoint|summary.engine|summary.minAwayMinutes|summary.model|summary.provider> <value>
 ```
 
-Booleans take true, false, on or off. reAlertIntervalSeconds is above 0, reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more. summary.provider also sets summary.endpoint and summary.model to that provider's preset (custom keeps the endpoint and clears the model). The running app picks the change up through its config watcher.
+Booleans take true, false, on or off. reAlertIntervalSeconds is above 0, reAlertMinPriority 1 to 5, reAlertMaxRepeats 0 or more, summary.minAwayMinutes 0 to 10080 (a week). summary.provider also sets summary.endpoint and summary.model to that provider's preset (custom keeps the endpoint and clears the model). The running app picks the change up through its config watcher.
 
 ```sh
 ntfy-mac config set reAlert off
