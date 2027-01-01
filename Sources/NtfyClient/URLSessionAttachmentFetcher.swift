@@ -1,8 +1,6 @@
-import CoreServices
 import CryptoKit
 import Foundation
 import NtfyCore
-import os
 
 /// `AttachmentFetching` over HTTP, for the History window's preview.
 ///
@@ -27,8 +25,6 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
   /// Cached attachments not used for this long are removed by `prune`.
   public static let retention: TimeInterval = 7 * 24 * 60 * 60
   private static let maxNameLength = 100
-  private static let quarantineAttempts = 5
-  private static let log = Logger(subsystem: "com.jkrumm.ntfy-mac", category: "attachments")
 
   private let server: URL
   private let token: @Sendable () async -> String?
@@ -39,6 +35,7 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
   private let session: URLSession
   private let directory: URL
   private let resolver: any HostResolving
+  private let quarantine = QuarantineMark()
 
   /// - Parameters:
   ///   - server: the configured ntfy server; its origin is the only one that gets the token.
@@ -100,10 +97,11 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
     let request = await FetchRules.request(
       url, server: server, token: token, allowInsecure: allowInsecure, timeout: requestTimeout)
     let destination = Destination(root: directory, folder: folder, file: file)
-    let (session, limit) = (session, limit)
+    let (session, limit, quarantine) = (session, limit, quarantine)
     do {
       try await withTimeout(totalTimeout) {
-        try await Self.download(request, on: session, limit: limit, to: destination)
+        try await Self.download(
+          request, on: session, limit: limit, to: destination, marking: quarantine)
       }
     } catch {
       Self.removeIfEmpty(folder)
@@ -179,7 +177,8 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
   }
 
   private static func download(
-    _ request: URLRequest, on session: URLSession, limit: Int64, to destination: Destination
+    _ request: URLRequest, on session: URLSession, limit: Int64, to destination: Destination,
+    marking quarantine: QuarantineMark
   ) async throws {
     let partial = try preparePartial(root: destination.root, folder: destination.folder)
     var committed = false
@@ -190,7 +189,8 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
     }
     try await ChunkedDownload.run(request, on: session, limit: limit, into: handle)
     try handle.close()
-    try quarantine(partial)
+    // Set before the move, so the file never sits at its final path without the mark.
+    try await quarantine.apply(to: partial)
     // A parallel fetch of the same attachment may have finished first; its file is as good.
     if !FileManager.default.fileExists(atPath: destination.file.path) {
       try FileManager.default.moveItem(at: partial, to: destination.file)
@@ -211,33 +211,6 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
         atPath: partial.path, contents: nil, attributes: [.posixPermissions: 0o600])
     else { throw NtfyError.storage("cannot create the attachment file") }
     return partial
-  }
-
-  /// Marks the file as downloaded from the web by this app. Set before the move, so the file
-  /// never sits at its final path without the mark; a failure fails the fetch.
-  ///
-  /// macOS keeps the type and agent name in the user's quarantine database, and under parallel
-  /// writes drops them now and then without an error, so they are read back and written again. The
-  /// mark on the file stays either way; where the database is out of reach the fetch still succeeds.
-  private static func quarantine(_ file: URL) throws {
-    var values = URLResourceValues()
-    values.quarantineProperties = [
-      kLSQuarantineTypeKey as String: kLSQuarantineTypeWebDownload as String,
-      kLSQuarantineAgentNameKey as String: "ntfy-mac",
-    ]
-    for _ in 1...quarantineAttempts {
-      var marked = file
-      try marked.setResourceValues(values)
-      if recordsOrigin(file) { return }
-    }
-    log.notice("the quarantine database did not record where an attachment came from")
-  }
-
-  /// A fresh URL, since a URL caches what it read. Unreadable counts as not recorded.
-  private static func recordsOrigin(_ file: URL) -> Bool {
-    let values = try? URL(fileURLWithPath: file.path)
-      .resourceValues(forKeys: [.quarantinePropertiesKey])
-    return values?.quarantineProperties?[kLSQuarantineTypeKey as String] != nil
   }
 
   private static func removeIfEmpty(_ folder: URL) {
