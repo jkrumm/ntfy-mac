@@ -38,7 +38,7 @@ jobs:
         shell: bash # pipefail: a failed select fails the job, and both Mac jobs run
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bunx --package basalt-config@2.2.0 basalt-changed select --workflow ci.yml | tee -a "$GITHUB_OUTPUT"
+        run: bunx --package basalt-config@2.6.1 basalt-changed select --workflow ci.yml | tee -a "$GITHUB_OUTPUT"
 
   # Everything that compiles nothing. It also runs on its own part (`lint`): a red run here stays selected until it is
   # green, whatever `check` proved. The full history is what the release-note gate compares against.

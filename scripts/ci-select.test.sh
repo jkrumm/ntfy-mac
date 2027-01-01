@@ -10,7 +10,7 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
 # the reasons on stderr are shown only for a failed case
-select_paths() { bunx --package basalt-config@2.2.0 basalt-changed select --paths 2> "$log"; }
+select_paths() { bunx --package basalt-config@2.6.1 basalt-changed select --paths 2> "$log"; }
 
 # `lint` reads what `check` reads, and the release-note fragments on top: LINT overrides it.
 expect() { # <name> <check> <app> <actual output>
