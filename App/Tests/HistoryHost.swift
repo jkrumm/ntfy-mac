@@ -9,18 +9,20 @@ import Testing
 @MainActor
 struct WindowHost {
   let world: SnapshotWorld
-  let state = HistoryWindowState()
+  let state: HistoryWindowState
   let hosted: HostedView
 
   static func run(
-    _ target: SnapshotSpec.Target, _ body: (WindowHost) async throws -> Void
+    _ target: SnapshotSpec.Target, state: HistoryWindowState? = nil,
+    _ body: (WindowHost) async throws -> Void
   ) async throws {
     _ = NSApplication.shared
     let root = FileManager.default.temporaryDirectory.appending(
       path: "ntfy-mac-view-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
     defer { try? FileManager.default.removeItem(at: root) }
     let world = try await SnapshotWorld(SnapshotWorldOptions(for: target), root: root)
-    let host = WindowHost(world: world, target: target)
+    let host = WindowHost(
+      world: world, target: target, state: state ?? HistoryWindowState(defaults: nil))
     defer { host.hosted.close() }
     do {
       try await host.hosted.settleUntilStill()
@@ -35,8 +37,10 @@ struct WindowHost {
     await world.stop()
   }
 
-  private init(world: SnapshotWorld, target: SnapshotSpec.Target) {
+  private init(world: SnapshotWorld, target: SnapshotSpec.Target, state: HistoryWindowState) {
     self.world = world
+    self.state = state
+    if target == .history(.largest) { state.textSize = .largest }
     let window = target.window ?? .history
     let view = SnapshotViews.content(for: target, world: world, history: state)
     hosted = HostedView(

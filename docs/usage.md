@@ -55,6 +55,8 @@ The window opens on Open, without the search or filters of last time, and in the
 | 1, 2, 3 | Answer the shown question, from the list |
 | Escape | Go from the text back to the list; in the list, drop the selection |
 | Cmd-F | Search; Escape clears it, a second Escape returns to the list |
+| Option-Cmd-F | Find in the selected message; Escape returns to its text |
+| Cmd-Plus, Cmd-Minus, Cmd-0 | Bigger text, smaller text, actual size (five sizes, kept) |
 | Cmd-D | Done |
 | Cmd-K | Clear everything in the shown view |
 | Shift-Cmd-U | Mark as read or unread |

@@ -22,8 +22,11 @@
           .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
       case .history(let scenario):
         AnyView(
-          HistoryWindow(model: world.history, windows: world.windows, state: history)
-            .overlay(alignment: .topTrailing) { newMessage(for: scenario, world: world) })
+          HistoryWindow(
+            model: world.history, windows: world.windows,
+            state: history ?? state(for: scenario)
+          )
+          .overlay(alignment: .topTrailing) { newMessage(for: scenario, world: world) })
       case .settings(let section):
         AnyView(SettingsWindow(model: world.settings, section: section))
       case .settingsTenTopics:
@@ -33,6 +36,13 @@
       case .onboarding:
         AnyView(OnboardingWindow(model: world.onboarding))
       }
+    }
+
+    /// A window's state that keeps nothing.
+    private static func state(for scenario: HistoryScenario) -> HistoryWindowState {
+      let state = HistoryWindowState(defaults: nil)
+      if scenario == .largest { state.textSize = .largest }
+      return state
     }
 
     /// The second row picked with the arrow keys, or the pause options opened with P.
@@ -147,12 +157,8 @@
           MessageRef(topic: "alerts", id: "al-1"), MessageRef(topic: "alerts", id: "al-2"),
           MessageRef(topic: "ci", id: "ci-1"), MessageRef(topic: "home", id: "ho-1"),
         ])
-      // `busy` picks an older member of the burst: its row stays highlighted, the pane lists times.
-      case .long, .busy:
-        let long = scenario == .long
-        let key = MessageKey(topic: long ? "home" : "builds", id: long ? "ho-4" : "bld-20")
-        model.selectedTopic = long ? key.topic : nil
-        await model.select(key)
+      case .long, .busy, .formatted, .largest, .oneLine:
+        await select(scenario, model: model)
       case .noMatch:
         model.minPriority = .max
         model.dateFilter = .today
@@ -162,6 +168,20 @@
       case .newMessage, .sending, .failed:
         await compose(scenario, model: model)
       }
+    }
+
+    /// One message picked by its key. `busy` picks an older member of the burst: its row stays
+    /// highlighted, the pane lists times.
+    private static func select(_ scenario: HistoryScenario, model: HistoryModel) async {
+      let key =
+        switch scenario {
+        case .long: MessageKey(topic: "home", id: "ho-4")
+        case .busy: MessageKey(topic: "builds", id: "bld-20")
+        case .oneLine: MessageKey(topic: "ci", id: "ci-1")
+        default: MessageKey(topic: "home", id: "fmt-1")
+        }
+      model.selectedTopic = scenario == .busy ? nil : key.topic
+      await model.select(key)
     }
 
     /// The question of `asked`, answered with its first option and still selected.

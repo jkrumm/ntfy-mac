@@ -363,6 +363,15 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func aFollowedLinkThePolicyRefusesIsNotOpened() async {
+    let rig = HistoryModelRig()
+    await rig.model.follow(URL(filePath: "/etc/hosts"))
+    #expect(await rig.opener.opened.isEmpty)
+    #expect(rig.model.actionFailure == "Link not opened")
+    await rig.model.follow(URL(string: "https://example.com")!)
+    #expect(await rig.opener.opened == [URL(string: "https://example.com")!])
+  }
+
   @Test func plainTextAndUntitledMessagesFallBack() async {
     let rig = HistoryModelRig()
     await rig.add("m", body: "first line\nsecond")

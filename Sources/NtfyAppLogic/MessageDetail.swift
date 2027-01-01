@@ -56,6 +56,9 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
   /// The sender sent a title; otherwise `title` is the first line of the body.
   public let hasTitle: Bool
   public let body: String
+  /// `title` is not also in `body`: the sender's own, or a question's first line, which `body`
+  /// leaves out.
+  public let showsTitle: Bool
   /// The body is markdown (`content_type: text/markdown`); otherwise show it as plain text.
   public let isMarkdown: Bool
   /// The tags as emoji where a name is known, else the name itself.
@@ -87,6 +90,7 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
     title = row.headline
     hasTitle = !(message.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
     body = row.question?.detail ?? message.body
+    showsTitle = hasTitle || row.question != nil
     copyText = row.copyText
     isMarkdown = message.isMarkdown
     tagLabels = message.tags.map { TagEmoji.emoji(for: $0) ?? $0 }

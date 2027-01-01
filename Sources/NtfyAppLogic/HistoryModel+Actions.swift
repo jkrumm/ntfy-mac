@@ -206,6 +206,13 @@ extension HistoryModel: SenderActionReporting {
     return await opener.open(allowed)
   }
 
+  /// A link followed in a message's text; one that does not open says so in the strip.
+  public func follow(_ url: URL) async {
+    guard await !open(url) else { return }
+    log("Link not opened: \(url.scheme ?? "no scheme")")
+    actionFailure = "Link not opened"
+  }
+
   /// Everything the filters match, not just the loaded page, as a file for the save panel.
   /// nil when there is nothing to export or no history to read; throws when reading or encoding
   /// fails.

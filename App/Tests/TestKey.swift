@@ -3,7 +3,7 @@ import Testing
 
 /// A key a view test presses. Each host decides where to send the event.
 enum TestKey {
-  case down, enter, escape, tab, delete, pause, done, one, settings
+  case down, enter, escape, tab, delete, pause, done, one, settings, find
 
   private struct Typed {
     let characters: String
@@ -23,6 +23,7 @@ enum TestKey {
     case .one: Typed(characters: "1", code: 18)
     // The comma is in the same place on the English and the German layout; Y is not.
     case .settings: Typed(characters: ",", code: 43, modifiers: .command)
+    case .find: Typed(characters: "f", code: 3)
     }
   }
 
