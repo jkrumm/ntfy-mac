@@ -88,13 +88,16 @@ import Testing
     }
   }
 
-  @Test func releaseShotsAreTheFourPictures() {
+  @Test func releaseShotsAreTheSixPictures() {
     let shots = SnapshotPlan.releaseShots
     let names = shots.flatMap { shot in
       SnapshotAppearance.allCases.map { shot.fileName($0) }
     }
     #expect(
-      names == ["panel-light.png", "panel-dark.png", "history-light.png", "history-dark.png"])
+      names == [
+        "panel-light.png", "panel-dark.png", "history-light.png", "history-dark.png",
+        "question-light.png", "question-dark.png",
+      ])
     for shot in shots {
       #expect(specs.contains(shot.spec), "\(shot.name)")
     }

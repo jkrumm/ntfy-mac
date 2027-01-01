@@ -217,6 +217,8 @@ public enum SnapshotPlan {
     ReleaseShot(
       name: "history",
       spec: SnapshotSpec(.history(.all), size: AppWindow.history.defaultSize)),
+    ReleaseShot(
+      name: "question", spec: SnapshotSpec(.popover(.question), width: popoverWidth, height: nil)),
   ]
 
   private static let popovers = PopoverScenario.allCases.map {

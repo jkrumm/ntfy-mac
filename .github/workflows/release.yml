@@ -205,14 +205,15 @@ jobs:
           dir="$RUNNER_TEMP/previous-shots"
           if [[ -n "$previous" ]] && gh release download "$previous" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
             --pattern panel-light.png --pattern panel-dark.png \
-            --pattern history-light.png --pattern history-dark.png; then
+            --pattern history-light.png --pattern history-dark.png \
+            --pattern question-light.png --pattern question-dark.png; then
             gh release upload "v${VERSION}" "$dir"/*.png --repo "$GITHUB_REPOSITORY" --clobber
             echo "::warning::v${VERSION} carries the pictures of ${previous}: see docs/release.md"
           else
             echo "::warning::v${VERSION} has no pictures: see docs/release.md"
           fi
 
-      # Both paths end here. The text gets the pictures only when the release carries all four; otherwise it is left as is.
+      # Both paths end here. The text gets the pictures only when the release carries the four it shows; otherwise it is left as is.
       - name: Put the pictures in the text
         if: always()
         env:
