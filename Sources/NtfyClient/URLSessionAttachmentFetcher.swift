@@ -2,6 +2,7 @@ import CoreServices
 import CryptoKit
 import Foundation
 import NtfyCore
+import os
 
 /// `AttachmentFetching` over HTTP, for the History window's preview.
 ///
@@ -26,6 +27,8 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
   /// Cached attachments not used for this long are removed by `prune`.
   public static let retention: TimeInterval = 7 * 24 * 60 * 60
   private static let maxNameLength = 100
+  private static let quarantineAttempts = 5
+  private static let log = Logger(subsystem: "com.jkrumm.ntfy-mac", category: "attachments")
 
   private let server: URL
   private let token: @Sendable () async -> String?
@@ -212,14 +215,29 @@ public struct URLSessionAttachmentFetcher: AttachmentFetching {
 
   /// Marks the file as downloaded from the web by this app. Set before the move, so the file
   /// never sits at its final path without the mark; a failure fails the fetch.
+  ///
+  /// macOS keeps the type and agent name in the user's quarantine database, and under parallel
+  /// writes drops them now and then without an error, so they are read back and written again. The
+  /// mark on the file stays either way; where the database is out of reach the fetch still succeeds.
   private static func quarantine(_ file: URL) throws {
     var values = URLResourceValues()
     values.quarantineProperties = [
       kLSQuarantineTypeKey as String: kLSQuarantineTypeWebDownload as String,
       kLSQuarantineAgentNameKey as String: "ntfy-mac",
     ]
-    var file = file
-    try file.setResourceValues(values)
+    for _ in 1...quarantineAttempts {
+      var marked = file
+      try marked.setResourceValues(values)
+      if recordsOrigin(file) { return }
+    }
+    log.notice("the quarantine database did not record where an attachment came from")
+  }
+
+  /// A fresh URL, since a URL caches what it read. Unreadable counts as not recorded.
+  private static func recordsOrigin(_ file: URL) -> Bool {
+    let values = try? URL(fileURLWithPath: file.path)
+      .resourceValues(forKeys: [.quarantinePropertiesKey])
+    return values?.quarantineProperties?[kLSQuarantineTypeKey as String] != nil
   }
 
   private static func removeIfEmpty(_ folder: URL) {
