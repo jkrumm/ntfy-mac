@@ -58,7 +58,7 @@ A change a user of the app, CLI or `install.sh` can notice adds a changie fragme
 
 ## Release process
 
-`.github/workflows/release.yml` asks daily and releases when `scripts/release-due.sh` says so: 7 days after the last release, or the next morning when a `Security` fragment waits (that fix needs a `fix` or `feat` commit, or no version is cut). A scheduled release has no `lead.md`. The button stays: Actions, Release, Run workflow. Do not tag or publish by hand; `make release-dry` previews version and notes. Before a release or a recovery, read `docs/release.md`.
+`.github/workflows/release.yml` asks daily, three times a morning, and releases when `scripts/release-due.sh` says so: 7 days after the last release, or the next morning when a `Security` fragment waits (that fix needs a `fix` or `feat` commit, or no version is cut). A merge during the run is picked up (`scripts/release-run.sh`); a due run that publishes nothing is red. A scheduled release has no `lead.md`. The button stays: Actions, Release, Run workflow. Do not tag or publish by hand; `make release-dry` previews version and notes. Before a release or a recovery, read `docs/release.md`.
 
 ## CLI contract
 
