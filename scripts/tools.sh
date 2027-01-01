@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Pinned dev tools for macOS arm64: download, verify SHA-256, cache in .tools/, print the binary path.
+# Pinned dev tools for macOS arm64 (changie and shellcheck for Linux x86_64 too, for CI's `lint` job): download, verify
+# SHA-256, cache in .tools/, print the binary path.
 # Usage: scripts/tools.sh <sparkle|changie|shellcheck>
 #        (sparkle prints bin/generate_appcast; sign_update sits in the same directory)
 #        scripts/tools.sh --self-test   (proves a checksum mismatch is rejected)
@@ -28,6 +29,12 @@ SHELLCHECK_VERSION="0.12.0"
 SHELLCHECK_URL="https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.darwin.aarch64.tar.xz"
 SHELLCHECK_SHA256="4ea9ce683eb2a3350fb87940161b0c2c15e5d98dff3f410860401c9c9664c11a"
 SHELLCHECK_BIN="shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+
+# The same versions for Linux x86_64. Bump these checksums together with the ones above.
+CHANGIE_LINUX_URL="https://github.com/miniscruff/changie/releases/download/v${CHANGIE_VERSION}/changie_${CHANGIE_VERSION}_linux_amd64.tar.gz"
+CHANGIE_LINUX_SHA256="eab168c8287a6e91912e1c02e5260911232d945bfd3c89d8a0e1ace6bb7b6161"
+SHELLCHECK_LINUX_URL="https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+SHELLCHECK_LINUX_SHA256="28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754"
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -83,10 +90,14 @@ if [[ "$tool" == "--self-test" ]]; then
   exit 0
 fi
 
-if [[ "$(uname -s)-$(uname -m)" != "Darwin-arm64" ]]; then
-  echo "tools.sh supports macOS arm64 only" >&2
-  exit 1
-fi
+platform="$(uname -s)-$(uname -m)"
+case "$platform" in
+  Darwin-arm64 | Linux-x86_64) ;;
+  *)
+    echo "tools.sh supports macOS arm64 and Linux x86_64 only" >&2
+    exit 1
+    ;;
+esac
 
 case "$tool" in
   sparkle | changie | shellcheck) ;;
@@ -101,6 +112,11 @@ version_var="${upper}_VERSION"
 url_var="${upper}_URL"
 sha_var="${upper}_SHA256"
 bin_var="${upper}_BIN"
+if [[ "$platform" == Linux-x86_64 ]]; then
+  url_var="${upper}_LINUX_URL"
+  sha_var="${upper}_LINUX_SHA256"
+  [[ -n "${!url_var:-}" ]] || { echo "tools.sh has no Linux build of $tool" >&2; exit 1; }
+fi
 version="${!version_var}"
 dest="$root/.tools/$tool-$version"
 bin="$dest/${!bin_var}"
