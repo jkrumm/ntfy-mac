@@ -171,7 +171,7 @@ Read-only: it never changes the install and posts nothing unless --send-test is 
 - Talks to the ntfy server with the configured URL and token.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `rate-limited`, `redirected`, `server-unreachable`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `config-invalid`, `insecure-server`, `invalid-response`, `not-configured`, `permission-denied`, `rate-limited`, `redirected`, `server-unreachable`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -1530,7 +1530,7 @@ ntfy-mac summary --test
 - Reads or writes the local config or history files.
 - Reads the history read-only; never starts the app and never posts.
 
-**Error codes:** `usage`, `insecure-server`, `invalid-response`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `summary-not-configured`, `unauthorized`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `insecure-server`, `invalid-response`, `permission-denied`, `rate-limited`, `redirected`, `server-unreachable`, `storage`, `summary-not-configured`, `unauthorized`. See [Error codes](#error-codes).
 
 **Examples**
 

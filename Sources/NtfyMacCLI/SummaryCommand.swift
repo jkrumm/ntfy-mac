@@ -112,7 +112,10 @@ struct SummaryCommand: CLICommand {
       since: start, config: config, now: now, calendar: .autoupdatingCurrent)
     guard digest.count > 0 else { return report(nothing, out) }
     let full = await digest.addingLine(clock: environment.clock) {
-      await environment.summarizers.summarizer(for: config)
+      // The facts stand without the key, so a refused read only says why it was not used.
+      await environment.summarizers.summarizer(for: config) {
+        out.note("No summary key used: \($0.cliMessage)")
+      }
     }
     if case .missing(let reason) = full.extraLine { out.note("No extra line: \(reason).") }
     report(SummaryReport(since: start, digest: full), out)
@@ -134,7 +137,8 @@ struct SummaryCommand: CLICommand {
       let summarizer = await environment.summarizers.summarizer(
         for: config.summary, allowInsecure: config.allowInsecure)
     else {
-      let saved = try? await environment.summaryKeys.summaryKey()
+      // A key that cannot be read is that error, not a missing key.
+      let saved = try await environment.summaryKeys.summaryKey()
       let elsewhere = saved.map { !$0.belongs(to: endpoint) } ?? false
       throw CLIFailure.runtime(
         "summary-not-configured",

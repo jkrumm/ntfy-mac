@@ -97,34 +97,51 @@ public struct SummarizerProvider: Sendable {
   }
 
   /// Who writes the extra line under `summary.engine`; nil means the facts alone.
-  public func summarizer(for config: Config) async -> (any MessageSummarizing)? {
+  /// `keyUnreadable` hears why a stored key was not used; the key then counts as none.
+  public func summarizer(
+    for config: Config, keyUnreadable: @Sendable (NtfyError) -> Void = { _ in }
+  ) async -> (any MessageSummarizing)? {
     switch config.summary.engine {
-    case .auto: await endpoint(of: config) ?? device()
+    case .auto: await endpoint(of: config, keyUnreadable: keyUnreadable) ?? device()
     case .device: device()
-    case .endpoint: await endpoint(of: config)
+    case .endpoint: await endpoint(of: config, keyUnreadable: keyUnreadable)
     case .counts: nil
     }
   }
 
-  private func endpoint(of config: Config) async -> (any MessageSummarizing)? {
-    await summarizer(for: config.summary, allowInsecure: config.allowInsecure)
+  private func endpoint(
+    of config: Config, keyUnreadable: @Sendable (NtfyError) -> Void
+  ) async -> (any MessageSummarizing)? {
+    await summarizer(
+      for: config.summary, allowInsecure: config.allowInsecure, keyUnreadable: keyUnreadable)
   }
 
   /// Asks `make` with the settings' endpoint and the stored key; nil without an endpoint, or when
   /// the provider needs a key and none is stored for that origin.
   public func summarizer(
-    for settings: SummarySettings, allowInsecure: Bool
+    for settings: SummarySettings, allowInsecure: Bool,
+    keyUnreadable: @Sendable (NtfyError) -> Void = { _ in }
   ) async -> (any MessageSummarizing)? {
     guard let endpoint = settings.endpoint else { return nil }
     let provider = settings.provider
-    let key = provider.takesKey ? await key(for: endpoint) : nil
+    let key =
+      provider.takesKey ? await key(for: endpoint, unreadable: keyUnreadable) : nil
     guard key != nil || !provider.needsKey else { return nil }
     return make(provider, endpoint, key, settings.model, allowInsecure)
   }
 
   /// The stored key, when it may go to `endpoint`. A key that cannot be read counts as none.
-  private func key(for endpoint: String) async -> String? {
-    guard let saved = try? await keys.summaryKey(), saved.belongs(to: endpoint) else { return nil }
+  private func key(
+    for endpoint: String, unreadable: @Sendable (NtfyError) -> Void
+  ) async -> String? {
+    let stored: SummaryKey?
+    do throws(NtfyError) {
+      stored = try await keys.summaryKey()
+    } catch {
+      unreadable(error)
+      return nil
+    }
+    guard let saved = stored, saved.belongs(to: endpoint) else { return nil }
     // A key from before it named an endpoint stays with the first one it is used for.
     if saved.endpoint == nil, !keys.isRunOnly {
       try? await keys.setSummaryKey(saved.key, for: endpoint)
