@@ -222,7 +222,7 @@ jobs:
           fi
           bash scripts/ci-warm-plan.sh <<< "$changed" | tee -a "$GITHUB_OUTPUT"
 
-  # Builds what `check` and `app` build and saves the caches, which only this job does: at most every 3 hours while the
+  # Builds what `check` and `app` build (the view tests without running them) and saves the caches, which only this job does: at most every 3 hours while the
   # pins hold. It does not wait for `select`: the merged tree's jobs are skipped as proven, and the next pull request
   # needs the merged build.
   warm:
@@ -285,7 +285,8 @@ jobs:
       - name: App
         if: matrix.leg == 'app'
         run: |
-          bash scripts/ci-cold-retry.sh make snapshots-build
+          # One retry for both: they share the derived data that a cold retry removes.
+          bash scripts/ci-cold-retry.sh make snapshots-build view-tests-build
           bash scripts/ci-cold-retry.sh make app
 
       - name: Save SwiftPM and tools

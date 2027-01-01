@@ -9,7 +9,7 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
 BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
-.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook gui-check
+.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests view-tests-build package installer-check docs docs-check install-macbook gui-check
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -212,6 +212,11 @@ snapshots-draw:
 view-tests: apple-guard
 	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
 	$(BUILD_SLOT) --name ntfy-mac-view-tests scripts/view-tests.sh .build/xcode-snap
+
+# The build of `view-tests` alone, which CI's job `warm` runs so the cache holds it.
+view-tests-build: apple-guard
+	cd App && "$$($(SWIFT_STANDARD) tool xcodegen)" generate
+	$(BUILD_SLOT) --name ntfy-mac-view-tests scripts/view-tests.sh .build/xcode-snap --build-only
 
 # Checks an app's signature: make verify-signature [APP=path] [MODE=--developer-id|--release].
 verify-signature:
