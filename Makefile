@@ -1,5 +1,5 @@
 APP := .build/xcode/Build/Products/Release/NtfyMac.app
-SWIFT_FILES := Sources tests App/Sources App/Tests Package.swift
+SWIFT_FILES := Sources tests App/Sources App/Tests gui Package.swift
 TOOLS := scripts/tools.sh
 # SwiftLint, XcodeGen and Periphery, with the shared lint base: the version is pinned in the script (needs bun).
 SWIFT_STANDARD := $(CURDIR)/scripts/swift-standard.sh
@@ -9,7 +9,7 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
 BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
-.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook
+.PHONY: site-check ci-lint check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests package installer-check docs docs-check install-macbook gui-check
 
 check: apple-guard check-fragment ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -106,7 +106,7 @@ lint:
 	"$$($(SWIFT_STANDARD) tool swiftlint)" lint --strict --no-cache
 
 lint-sh:
-	"$$($(TOOLS) shellcheck)" install.sh scripts/*.sh scripts/clean-machine/*.sh
+	"$$($(TOOLS) shellcheck)" install.sh scripts/*.sh scripts/clean-machine/*.sh gui/*.sh
 
 # Not part of `check` yet: joins once the tree is clean.
 analyze:
@@ -230,6 +230,12 @@ installer-check:
 # that touches the site. GH_TOKEN is optional (the build lists the releases for the app's pictures).
 site-check:
 	cd site && bun install --frozen-lockfile && bun run build && bun run check
+
+# The real panel, History and Settings in a throwaway macOS guest, driven by keyboard (gui/): six pictures in
+# .build/gui. By hand or by an agent, never from `check`, CI or a timer.
+gui-check:
+	$(MAKE) app FORCE=1
+	gui/check.sh $(APP) .build/gui
 
 # Installs the app into ~/Applications on the MacBook by pulling: the MacBook rsyncs the bundle from the mini, checks
 # the signature, quits the running copy and opens the new one. The mini's iumac key runs a fixed verb list only, so

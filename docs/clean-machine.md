@@ -1,5 +1,7 @@
 # Clean-machine matrix
 
+These guests test the installers. To look at and drive the app's own windows in a guest, run `make gui-check` ([UI snapshots](ui-snapshots.md), "The real windows"): it uses the shared `mac-guest` command, not these.
+
 Proves the install channels on a Mac that has never seen ntfy-mac: the curl installer (`install.sh`, the direct download) and the Homebrew cask, each alone and both together, on macOS 15 and 26, install and upgrade. The record is `docs/waves/archive/PLAN.md` (Wave 7). This page is how to rerun it.
 
 ```sh

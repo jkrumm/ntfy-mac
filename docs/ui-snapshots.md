@@ -5,3 +5,16 @@
 Every pull request that builds the app draws the same pictures in CI and offers them for 7 days as the artifact `snapshots`: `gh run download <run> -n snapshots`, or the run's summary page.
 
 A snapshot does not show glass or vibrancy as the screen does, so judge those in the real window.
+
+## The real windows
+
+`make gui-check` looks at the app's real windows: it builds the Release app and hands it to a throwaway macOS guest (`mac-guest`, `gui/`), where `gui/drive.swift` drives the menu bar panel, History and Settings by keys and clicks against a local fake server, checking focus, selection and row counts through accessibility. Run it by hand or by an agent, never from `check`, CI or a timer. It ends with an exit code and six pictures in `.build/gui`, light and dark; the first step that fails is named, with `failure.png` and `failure.txt` beside them. Exit 75 of the guest command means no room now.
+
+The guest clicks the panel's History button, because a window opened by Cmd-Y from the panel does not become active.
+
+Where the snapshots differ from the screen, trust the guest:
+
+- The real History has a full-height glass sidebar holding the window buttons, and toolbar items in glass capsules; a snapshot shows a flat title bar with the sidebar below it.
+- The real panel is translucent and tinted by what lies behind it; a snapshot is opaque.
+- A snapshot takes the accent colour of the Mac that draws it; the guest shows the app's own.
+- A snapshot is drawn at a set size, so it does not show what size the real window gives its content.

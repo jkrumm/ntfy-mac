@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Backup finished",
+    "message": "The nightly backup run is done: 42 GB copied.",
+    "priority": 3
+  },
+  {
+    "title": "Certificate expires soon",
+    "message": "The certificate for example.com runs out in nine days.",
+    "priority": 4
+  },
+  {
+    "title": "Build passed",
+    "message": "The build of the sample project is green.",
+    "priority": 3
+  },
+  {
+    "title": "Disk almost full",
+    "message": "The data disk of the demo server is 91 percent full.",
+    "priority": 4
+  },
+  {
+    "title": "Deploy done",
+    "message": "The sample service runs the new version.",
+    "priority": 2
+  },
+  {
+    "title": "Queue is stuck",
+    "message": "The demo queue has not moved for an hour.",
+    "priority": 4
+  }
+]
