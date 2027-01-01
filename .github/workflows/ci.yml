@@ -65,7 +65,7 @@ jobs:
           key: tools-lint-${{ runner.os }}-${{ hashFiles('scripts/tools.sh', 'scripts/swift-standard.sh') }}
 
       - name: Lint
-        run: make ci-lint
+        run: bash scripts/zz-seed-faults.sh lint && make -k ci-lint
 
   check:
     needs: select
@@ -107,7 +107,7 @@ jobs:
 
       # First: a red linter or installer test ends the job before it compiles.
       - name: Lint (Mac)
-        run: make ci-lint-mac
+        run: bash scripts/zz-seed-faults.sh check && make -k ci-lint-mac
 
       # The build alone is retried cold: a red test never is.
       - name: Build
@@ -122,7 +122,7 @@ jobs:
   # CI=true (set by GitHub Actions) lets apple-guard pass.
   app:
     needs: select
-    if: ${{ !cancelled() && (needs.select.result != 'success' || needs.select.outputs.app != 'false') }}
+    if: false # seeded-fault run: no app job
     runs-on: macos-26 # pinned image; macos-latest drifts
     timeout-minutes: 20
     env:
