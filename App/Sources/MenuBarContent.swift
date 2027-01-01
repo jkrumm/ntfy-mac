@@ -37,26 +37,27 @@ struct MenuBarContent: View {
     TimelineView(.everyMinute) { _ in
       let now = Date()
       let content = model.panel
-      VStack(alignment: .leading, spacing: 0) {
-        MenuPanelHeader(
-          model: model, updates: updates, now: now, selection: $selection,
-          choose: { option in
-            selection.closeMenu()
-            perform(.choose(option))
-          })
-        MenuPanelNotices(model: model, updates: updates, windows: windows)
-        Divider().padding(.horizontal, 14)
-        if let content {
-          ViewThatFits(in: .vertical) {
-            list(content, now: now)
-            scrolling(content, now: now)
-          }
+      PanelHeight(max: Self.maxHeight) {
+        VStack(alignment: .leading, spacing: 0) {
+          MenuPanelHeader(
+            model: model, updates: updates, now: now, selection: $selection,
+            choose: { option in
+              selection.closeMenu()
+              perform(.choose(option))
+            })
+          MenuPanelNotices(model: model, updates: updates, windows: windows)
           Divider().padding(.horizontal, 14)
+          if let content {
+            ViewThatFits(in: .vertical) {
+              list(content, now: now)
+              scrolling(content, now: now)
+            }
+            Divider().padding(.horizontal, 14)
+          }
+          footer(canClear: content?.canClear(at: now) ?? false)
         }
-        footer(canClear: content?.canClear(at: now) ?? false)
+        .frame(width: Self.width)
       }
-      .frame(width: Self.width)
-      .frame(maxHeight: Self.maxHeight)
     }
     .task { coordinator.install(openWindow) }
     .onChange(of: windows.request) { coordinator.fulfil(windows) }
