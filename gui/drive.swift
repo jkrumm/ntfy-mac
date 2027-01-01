@@ -14,6 +14,8 @@
 //   expect-open <text>        the front window shows this text outside its lists
 //   expect-rows <n>           the front window lists n messages
 //   expect-closed             the menu bar panel is gone
+//   expect-front              the app is the one in front, where the keys go
+//   expect-no-window          the app shows no window
 //   shot <file>               captures the screen where the front window is; with GUI_LOOK set, fails when
 //                             the picture is not that light or dark
 //   tree                      prints what the app exposes
@@ -310,6 +312,22 @@ case "expect-rows":
 
 case "expect-closed":
   waitFor("the panel closed", "it is still there") { panel() == nil }
+
+case "expect-front":
+  var seen = "another app is in front"
+  waitFor("the app in front", seen) {
+    let front = value(application(), kAXFrontmostAttribute) as? Bool
+    if front == nil { seen = "accessibility does not say which app is in front" }
+    return front == true
+  }
+
+case "expect-no-window":
+  var seen = ""
+  waitFor("no window", seen) {
+    let open = elements(application(), kAXWindowsAttribute)
+    seen = "still open: \(open.map { names($0) })"
+    return open.isEmpty
+  }
 
 case "shot":
   guard let window = frontWindow(), let area = frame(window) else { fail("no window to capture") }

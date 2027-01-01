@@ -16,7 +16,7 @@ packages:
   # the app only, like Sparkle. No release tags yet, so a commit.
   basalt-swift:
     url: https://github.com/jkrumm/basalt-swift
-    revision: faf32564e971a9339626bc5d2665dae1daf69722
+    revision: 15171be902c6228e4ff293ede82f3e81c4c42777
 settings:
   base:
     SWIFT_VERSION: "6.0"
