@@ -226,6 +226,8 @@ extension MessageKey {
 }
 
 @MainActor @Suite struct HistoryModelAttachmentTests {
+  // A literal address that always parses.
+  // swift-format-ignore: NeverForceUnwrap
   private let file = MessageAttachment(
     url: URL(string: "https://e.com/report.pdf")!, name: "report.pdf", mimeType: "application/pdf",
     size: 10)

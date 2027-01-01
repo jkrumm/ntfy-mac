@@ -4,6 +4,8 @@ import NtfyTesting
 import Testing
 
 @Suite struct ResponseHandlerTests {
+  // A literal address that always parses.
+  // swift-format-ignore: NeverForceUnwrap
   private let link = URL(string: "https://example.com/page")!
 
   // MARK: Body
@@ -89,6 +91,8 @@ import Testing
 
   // MARK: The configured server
 
+  // A literal address that always parses.
+  // swift-format-ignore: NeverForceUnwrap
   private let server = URL(string: "https://ntfy.example.com")!
 
   private func pressOwnServerButton(_ rig: ResponseRig) async throws -> ResponseOutcome {
