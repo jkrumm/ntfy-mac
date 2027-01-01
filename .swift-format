@@ -1,5 +1,14 @@
 {
   "version": 1,
-  "indentation": { "spaces": 2 },
-  "lineLength": 100
+  "lineLength": 100,
+  "indentation": {
+    "spaces": 2
+  },
+  "maximumBlankLines": 1,
+  "respectsExistingLineBreaks": true,
+  "rules": {
+    "NeverForceUnwrap": true,
+    "NeverUseForceTry": true,
+    "NeverUseImplicitlyUnwrappedOptionals": true
+  }
 }

@@ -102,9 +102,15 @@ public struct PanelRow: Sendable, Hashable, Identifiable {
     mark = group.isOutage || group.priority >= .max ? .alarm : .open
   }
 
-  /// The row as VoiceOver reads it: topic, title, what else it shows, age, and whether it is open.
+  /// The row as VoiceOver reads it: topic, title, what else it shows, age, and what its mark shows:
+  /// open, and urgent for the alarm.
   public func spoken(age: String) -> String {
-    let state = mark == .none ? [] : ["open"]
+    let state: [String] =
+      switch mark {
+      case .alarm: ["urgent", "open"]
+      case .open: ["open"]
+      case .none: []
+      }
     return ([group.topic, title] + more + [age] + state).joined(separator: ", ")
   }
 }

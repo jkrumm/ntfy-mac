@@ -11,6 +11,7 @@ public enum NDJSON {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     encoder.dateEncodingStrategy = .iso8601
+    // swiftlint:disable:next silent_write - the failure throws malformedFrame
     guard var data = try? encoder.encode(frame) else { throw .malformedFrame }
     data.append(0x0A)
     return data

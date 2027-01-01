@@ -49,8 +49,11 @@ struct Output: Sendable {
 
   /// One JSON document on its own line in either mode: the NDJSON of streaming commands.
   func record<Value: Encodable>(_ value: Value) {
-    guard let text = Self.encode(value) else { return }
-    writeStdout(text + "\n")
+    do {
+      writeStdout(try Self.encode(value) + "\n")
+    } catch {
+      note("Error: the JSON output could not be encoded: \(error)")
+    }
   }
 
   /// The command's result: the JSON document, or the text lines.
@@ -68,10 +71,11 @@ struct Output: Sendable {
     note("Error: \(report.message)")
   }
 
-  private static func encode<Value: Encodable>(_ value: Value) -> String? {
+  private static func encode<Value: Encodable>(_ value: Value) throws -> String {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     encoder.dateEncodingStrategy = .iso8601
-    return (try? encoder.encode(value)).flatMap { String(bytes: $0, encoding: .utf8) }
+    // JSONEncoder writes UTF-8, so the bytes always make a string.
+    return String(bytes: try encoder.encode(value), encoding: .utf8) ?? ""
   }
 }

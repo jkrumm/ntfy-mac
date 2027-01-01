@@ -50,6 +50,7 @@ final class SettingsScratch: Sendable {
   var file: URL { directory.appendingPathComponent("config.json") }
 
   init() {
+    // swiftlint:disable:next silent_write - the write that follows then fails
     try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   }
   deinit { try? FileManager.default.removeItem(at: directory) }
@@ -125,6 +126,7 @@ struct SettingsRig {
   }
 
   func replace(_ config: Config) async {
+    // swiftlint:disable:next silent_write - the test that reads it then fails
     try? await store.save(config)
   }
 

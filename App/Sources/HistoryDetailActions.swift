@@ -12,7 +12,6 @@ struct HistoryDetailActions: View {
   let detail: MessageDetail
   let group: HistoryRow
   @Binding var deleting: HistoryDeletion?
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: 6) {
@@ -48,7 +47,7 @@ struct HistoryDetailActions: View {
   @ViewBuilder private var done: some View {
     let pending = model.canDone(group)
     if pending || group.isAcknowledged {
-      InPlaceSwap(showsFirst: pending, animated: !reduceMotion) {
+      InPlaceSwap(showsFirst: pending) {
         Button {
           Task { await model.done(detail.key) }
         } label: {
@@ -66,10 +65,9 @@ struct HistoryDetailActions: View {
 
 /// Two states of one control in one slot: both are laid out, so the slot has the size of the wider
 /// and taller of them whichever shows, and the other is invisible and out of reach. The change is
-/// a short cross-fade, or none when `animated` is false (Reduce Motion).
+/// a short cross-fade, or none under Reduce Motion.
 struct InPlaceSwap<First: View, Second: View>: View {
   let showsFirst: Bool
-  let animated: Bool
   @ViewBuilder let first: First
   @ViewBuilder let second: Second
 
@@ -85,6 +83,6 @@ struct InPlaceSwap<First: View, Second: View>: View {
         .allowsHitTesting(!showsFirst)
         .accessibilityHidden(showsFirst)
     }
-    .animation(animated ? .easeInOut(duration: 0.15) : nil, value: showsFirst)
+    .basaltAnimation(.easeInOut(duration: 0.15), value: showsFirst)
   }
 }

@@ -259,7 +259,11 @@
       stored.dismiss[2] = 6
       options.config(&stored, now)
       let config = FileConfigStore(url: directory.appending(path: "config.json"))
-      try? await config.save(stored)
+      do {
+        try await config.save(stored)
+      } catch {
+        fatalError("cannot write the settings of the snapshot world: \(error)")
+      }
       return config
     }
 

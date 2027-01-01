@@ -6,6 +6,8 @@
   /// relative to `now`, so the day headers and relative times read as they would in use.
   enum SnapshotFixtures {
     static let longTopic = "kubernetes-production-cluster-deployments-eu-west"
+    // A literal address that always parses.
+    // swift-format-ignore: NeverForceUnwrap
     static let chartURL = URL(string: "https://ntfy.example.com/file/disk-usage.png")!
 
     struct Entry {

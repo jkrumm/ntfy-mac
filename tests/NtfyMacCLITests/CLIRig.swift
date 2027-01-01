@@ -42,6 +42,7 @@ final class Scratch: Sendable {
   let url = FileManager.default.temporaryDirectory
     .appendingPathComponent("ntfy-mac-cli-\(UUID().uuidString)", isDirectory: true)
 
+  // swiftlint:disable:next silent_write - the writes that follow then fail
   init() { try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
   deinit { try? FileManager.default.removeItem(at: url) }
 
@@ -240,6 +241,7 @@ struct CLIRig {
     publisher = StubPublisher(time: clock.now())
     let sounds = scratch.file("sounds")
     for name in ["Ping.aiff", "Pop.aiff", "Sosumi.aiff", "Tink.aiff"] {
+      // swiftlint:disable:next silent_write - the sound tests then fail
       try? scratch.write("", to: "sounds/\(name)")
     }
     _ = sounds
