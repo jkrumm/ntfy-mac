@@ -134,6 +134,8 @@ extension DeliveryService {
         await clearReminder(ref, through: shown)
         continue
       }
+      // The read was taken before this clear committed: the reminder is shown already.
+      if let cleared = clearedReminders[ref], time <= cleared { continue }
       // A time set again that is due while the older post still waits is shown by that post.
       if let queued = queuedReminders[ref] {
         queuedReminders[ref] = max(queued, time)
@@ -147,6 +149,7 @@ extension DeliveryService {
   /// Drops the retries of reminders that are not due any more: acknowledged, deleted or moved.
   private func forgetReminders(besides due: Set<MessageRef>) {
     unclearedReminders = unclearedReminders.filter { due.contains($0.key) }
+    clearedReminders = clearedReminders.filter { due.contains($0.key) }
     for trouble in troubles {
       switch trouble {
       case .post(let ref), .clear(let ref):
@@ -156,12 +159,15 @@ extension DeliveryService {
     }
   }
 
-  /// Called when a post of `ref` went through: clears its reminder if it was one. A time set
-  /// again since then is later than the one shown and stays.
+  /// Called when a post of `ref` went through: clears its reminder if it was one. It stays queued
+  /// while the clear runs, so a wake that reads it as due meanwhile takes it as shown. A time set
+  /// again since then is later than the one shown: that one is not shown yet, so it is fired.
   func settleReminder(_ ref: MessageRef) async {
-    guard let shown = queuedReminders.removeValue(forKey: ref) else { return }
+    guard let shown = queuedReminders[ref] else { return }
     recover(.post(ref))
     await clearReminder(ref, through: shown)
+    guard let current = queuedReminders.removeValue(forKey: ref), current > shown else { return }
+    await fireDueReminders()
   }
 
   /// Called when a post was given up: a reminder is tried again later.
@@ -179,6 +185,7 @@ extension DeliveryService {
     do throws(NtfyError) {
       try await inbox.clearReminder(topic: ref.topic, id: ref.id, through: shown)
       unclearedReminders[ref] = nil
+      clearedReminders[ref] = shown
       recover(.clear(ref))
     } catch {
       unclearedReminders[ref] = shown

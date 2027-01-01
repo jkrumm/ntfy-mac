@@ -1,0 +1,3 @@
+kind: Fixed
+body: A reminder no longer posts a second time when a wake comes while its earlier notification is cleared from History.
+time: 2027-01-01T05:51:25.123329+01:00
