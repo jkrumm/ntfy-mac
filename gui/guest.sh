@@ -64,6 +64,12 @@ start_app() {
 
 nohup /usr/bin/python3 "$work/fake-ntfy.py" "$port" --messages "$work/gui/messages.json" >/tmp/fake-ntfy.log 2>&1 </dev/null &
 
+# Puts the Finder in front, so that what follows has to bring the app forward itself.
+leave_app() {
+  limit 30 open -b com.apple.finder
+  sleep 1
+}
+
 # draw <light|dark>: every step, with the pictures named after the appearance.
 draw() {
   look="$1"
@@ -88,9 +94,11 @@ draw() {
   step "$look panel: Escape closes the panel" key escape
   step "$look panel: closed" expect-closed
 
+  leave_app
   step "$look history: open the panel" open-panel
   step "$look history: Cmd-Y" key cmd-y
   step "$look history: the panel closed" expect-closed
+  step "$look history: in front" expect-front
   # Before any click: only an active History takes Cmd-F straight from the key that opened it.
   step "$look history: Cmd-F at once" key cmd-f
   step "$look history: the search has the focus at once" expect-focus AXSearchField
@@ -120,6 +128,19 @@ draw() {
   step "$look settings: Cmd-," key cmd-,
   step "$look settings: open" expect-open "Connection"
   step "$look settings: picture" shot "$out/settings-$look.png"
+
+  # Settings straight from the panel, with no window of the app open and another app in front.
+  step "$look settings: close Settings" key cmd-w
+  step "$look settings: close History" key cmd-w
+  leave_app
+  step "$look settings from panel: open the panel" open-panel
+  step "$look settings from panel: Cmd-," key cmd-,
+  step "$look settings from panel: the panel closed" expect-closed
+  step "$look settings from panel: in front" expect-front
+  step "$look settings from panel: open" expect-open "Connection"
+  # Only the key window takes this one.
+  step "$look settings from panel: Cmd-W at once" key cmd-w
+  step "$look settings from panel: closed" expect-no-window
 }
 
 draw light

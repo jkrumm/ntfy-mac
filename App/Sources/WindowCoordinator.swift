@@ -4,9 +4,9 @@ import NtfyAppLogic
 import SwiftUI
 
 extension NSApplication {
-  /// Brings the app in front of the one the user is in, for a window or a question they asked for.
-  /// With the menu bar panel open by keyboard, AppKit calls the app active while another is in front,
-  /// and `activate()`, BasaltApp's too, then does nothing.
+  /// Brings the app in front of the one the user is in, for a question or a window that does not go
+  /// through BasaltApp's `open(id:)` (Sparkle's window is one); `open(id:)` does this itself. After
+  /// the menu bar panel was used by keyboard, `activate()` alone can leave another app in front.
   func comeForward() { activate(ignoringOtherApps: true) }
 }
 
@@ -53,7 +53,6 @@ final class WindowCoordinator {
   func show(_ window: AppWindow) {
     if let opening { return opening(window) }
     windows.open(id: window.rawValue)
-    NSApp.comeForward()
   }
 
   private func willClose(_ window: NSWindow?) {
