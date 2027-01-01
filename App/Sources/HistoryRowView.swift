@@ -13,11 +13,7 @@ struct HistoryRowView: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: 6) {
-      Circle()
-        .fill(row.isRead ? Color.clear : Color.accentColor)
-        .frame(width: 7, height: 7)
-        .padding(.top, 5)
-        .accessibilityLabel(row.isRead ? "" : "Unread")
+      UnreadDot(isRead: row.isRead)
       VStack(alignment: .leading, spacing: 1) {
         HStack(spacing: 4) {
           if row.isUrgent { PriorityMarker(priority: row.priority).font(.caption) }
@@ -98,6 +94,25 @@ struct HistoryRowView: View {
     .monospacedDigit()
     .lineLimit(1)
     .fixedSize()
+  }
+}
+
+/// The dot of an unread row. A view of its own: the list says only to a row's content that it is
+/// selected, and the accent is the selection's own colour.
+private struct UnreadDot: View {
+  let isRead: Bool
+  @Environment(\.backgroundProminence) private var prominence
+
+  var body: some View {
+    Circle()
+      .fill(
+        prominence == .increased
+          ? AnyShapeStyle(Color.onSelection) : AnyShapeStyle(Color.accentColor)
+      )
+      .opacity(isRead ? 0 : 1)
+      .frame(width: 7, height: 7)
+      .padding(.top, 5)
+      .accessibilityLabel(isRead ? "" : "Unread")
   }
 }
 

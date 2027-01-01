@@ -43,8 +43,7 @@ struct HistoryDetail: View {
         let priority = detail.priority.name.lowercased()
         Text(verbatim: group.count > 1 ? "\(priority)," : priority)
           .foregroundStyle(detail.priority.tint)
-        if group.count > 1 { Text(verbatim: "\(group.count) times:") }
-        ForEach(group.messages.reversed()) { message in time(of: message) }
+        times
         if let remindAt = detail.remindAt {
           Label(
             "Reminder \(remindAt.formatted(date: .abbreviated, time: .shortened))",
@@ -56,24 +55,79 @@ struct HistoryDetail: View {
     }
   }
 
-  /// A time of the group, which selects that message; the shown one stands out. The date is named
-  /// where the group spans more than one day.
-  private func time(of message: MessageRow) -> some View {
-    let shown = message.key == detail.key
-    let oneDay = group.messages.allSatisfy {
-      Calendar.current.isDate($0.time, inSameDayAs: detail.time)
+  /// How often the group happened and when: each time of a small group, else one line.
+  @ViewBuilder private var times: some View {
+    let times = HistoryTimes(of: group, shown: detail.key)
+    if times.isSummed {
+      // One child of the flow, so the line wraps as a whole or not at all.
+      // No spacing: each text carries its own, so no comma stands off its time.
+      HStack(spacing: 0) {
+        let often = group.count > 1 ? "\(group.count) times" : "\(times.all.count) messages"
+        Text(verbatim: "\(often), first ")
+        time(of: times.first, spoken: "First")
+        Text(verbatim: ", last ")
+        time(of: times.last, spoken: "Last")
+        Text(verbatim: ", shown ")
+        everyTime(times)
+      }
+      .fixedSize()
+    } else {
+      if group.count > 1 { Text(verbatim: "\(group.count) times:") }
+      ForEach(times.all) { message in time(of: message) }
     }
+  }
+
+  /// A time of the group, which selects that message; in a small group the shown one stands out.
+  private func time(of message: MessageRow, spoken: String? = nil) -> some View {
+    let shown = message.key == detail.key && spoken == nil
+    let label = clock(message.time)
     return Button {
       model.setSelection(message.key)
     } label: {
-      Text(message.time.formatted(date: oneDay ? .omitted : .abbreviated, time: .shortened))
+      Text(verbatim: label)
         .fontWeight(shown ? .semibold : .regular)
         .underline(shown && group.messages.count > 1)
         .monospacedDigit()
     }
     .buttonStyle(.plain)
     .foregroundStyle(shown ? .primary : .secondary)
+    .accessibilityLabel(spoken.map { "\($0), \(label)" } ?? label)
     .accessibilityAddTraits(shown ? .isSelected : [])
+  }
+
+  /// The shown message's time, and behind it every message of the group, to pick one. The menu
+  /// counts seconds: a burst falls into one minute.
+  private func everyTime(_ times: HistoryTimes) -> some View {
+    Menu {
+      Picker(
+        "Message",
+        selection: Binding(get: { detail.key }, set: { model.setSelection($0) })
+      ) {
+        ForEach(times.all) { message in
+          Text(verbatim: clock(message.time, seconds: true)).tag(message.key)
+        }
+      }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      Text(verbatim: clock(times.shown.time))
+        .fontWeight(.semibold)
+        .monospacedDigit()
+    }
+    .menuStyle(.borderlessButton)
+    .fixedSize()
+    .foregroundStyle(.primary)
+    .help("Show another message of this group")
+    .accessibilityLabel("Shown message, \(clock(times.shown.time))")
+  }
+
+  /// The time of day, with the date where the group spans more than one day.
+  private func clock(_ date: Date, seconds: Bool = false) -> String {
+    let oneDay = group.messages.allSatisfy {
+      Calendar.current.isDate($0.time, inSameDayAs: detail.time)
+    }
+    return date.formatted(
+      date: oneDay ? .omitted : .abbreviated, time: seconds ? .standard : .shortened)
   }
 
   @ViewBuilder private var bodyText: some View {
