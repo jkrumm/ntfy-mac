@@ -45,7 +45,7 @@ The panel's bell button holds notifications for an hour, until 8:00, until you r
 
 ## The History window
 
-You can use the History window from the keyboard alone, and the same actions are in the Message menu.
+The window opens on Open, without the search or filters of last time, and in the size and with the sidebar width you left. A clicked notification or digest shows its messages instead. You can use the History window from the keyboard alone, and the same actions are in the Message menu.
 
 | Key | What it does |
 |-|-|
