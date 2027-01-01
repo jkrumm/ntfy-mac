@@ -2,13 +2,13 @@
 
 Where ntfy-mac is listed, and the text sent to each place. Nothing goes to a place that is not named here. To withdraw an entry, close its pull request (after a merge, send one that removes the lines).
 
-## Status: on hold
+## Status
 
-Nothing goes out until ntfy-mac has its own logo and a better README, website and screenshots. The three pull requests below are drafts. Before marking them ready, check each text, image address and screenshot against what shipped, and update the branches if needed.
+The three pull requests are ready for review. They waited as drafts until ntfy-mac had its own logo, sharp screenshots and a new README and website; each text and image address was checked against release 2.7.0. AlternativeTo and Show HN are the owner's.
 
 ## ntfy integrations
 
-Draft pull request: https://github.com/binwiederhier/ntfy/pull/2451 (`docs/integrations.md`, "CLIs + GUIs")
+Pull request: https://github.com/binwiederhier/ntfy/pull/2451 (`docs/integrations.md`, "CLIs + GUIs")
 
 The entry:
 
@@ -26,13 +26,13 @@ ntfy-mac is not affiliated with ntfy LLC. Since ntfy's terms claim the name ntfy
 
 ## open-source-mac-os-apps
 
-Draft pull request: https://github.com/serhii-londar/open-source-mac-os-apps/pull/3451 (`applications.json`, categories `menubar` and `utilities`)
+Pull request: https://github.com/serhii-londar/open-source-mac-os-apps/pull/3451 (`applications.json`, categories `menubar` and `utilities`)
 
 > Native ntfy client with a menu bar panel, searchable history and a JSON CLI for scripts and coding agents.
 
 ## awesome-mac
 
-Draft pull request: https://github.com/jaywcjlove/awesome-mac/pull/7227 (Menu Bar Tools, in the English, Chinese, Japanese and Korean READMEs)
+Pull request: https://github.com/jaywcjlove/awesome-mac/pull/7227 (Menu Bar Tools, in the English, Chinese, Japanese and Korean READMEs)
 
 > Open-source ntfy client with searchable history, quiet hours and a JSON CLI for scripts and coding agents.
 
