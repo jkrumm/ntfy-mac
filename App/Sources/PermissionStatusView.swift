@@ -1,5 +1,5 @@
 import AppKit
-import BasaltUI
+import BasaltCore
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI

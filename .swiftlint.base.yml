@@ -68,10 +68,3 @@ custom_rules:
     regex: '(?:^|[{;])[ \t]*(?:\w+:[ \t]*)?(?:while\b[^{}]*|repeat\s*)\{[^{}]*\bTask\.yield\(\)'
     message: 'This loop burns a core and may never end. Await the event itself, or poll with a sleep and a deadline.'
     severity: error
-  # Keep it last: "write" leaves it out where nothing names BasaltUI. The lookahead spares TimelineView's schedule.
-  raw_animation:
-    name: Raw animation
-    regex: '\bwithAnimation\s*[({]|\.animation\s*\((?!\s*(?:minimumInterval|paused)\s*:)'
-    excluded_match_kinds: [comment, doccomment, string]
-    message: 'Use basaltAnimation'
-    severity: error

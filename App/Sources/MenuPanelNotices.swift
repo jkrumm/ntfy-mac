@@ -1,4 +1,4 @@
-import BasaltUI
+import BasaltCore
 import NtfyAppLogic
 import SwiftUI
 
@@ -27,7 +27,6 @@ struct MenuPanelNotices: View {
         strip(NoticeStrip(.neutral, away))
       }
       if let gap = model.gapNotice {
-        // The strip's own dismiss button is smaller than a Mac's 24 pt hit area.
         strip(
           NoticeStrip(.warn, gap) {
             Button("Dismiss") { model.dismissGapNotice() }

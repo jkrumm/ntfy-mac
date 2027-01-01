@@ -1,4 +1,4 @@
-import BasaltUI
+import BasaltCore
 import NtfyAppLogic
 import SwiftUI
 

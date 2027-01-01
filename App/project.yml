@@ -16,7 +16,7 @@ packages:
   # the app only, like Sparkle. No release tags yet, so a commit.
   basalt-swift:
     url: https://github.com/jkrumm/basalt-swift
-    revision: 5367ad8569407c385a1b9441ce6ac5f627fb6d9e
+    revision: faf32564e971a9339626bc5d2665dae1daf69722
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -46,7 +46,7 @@ targetTemplates:
         product: NtfyAppLogic
       - package: Sparkle
       - package: basalt-swift
-        product: BasaltUI
+        product: BasaltCore
       - package: basalt-swift
         product: BasaltApp
   # What the app and the snapshot build share: the same sources, packages and accent colour.
@@ -68,9 +68,9 @@ targets:
       base:
         PRODUCT_NAME: NtfyMac
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.ntfy-mac
-        # Nothing loads a symbol from the app's executable, so it carries no export table (about 370 KB).
+        # Nothing loads a symbol from the app's executable, so it carries no export table.
         # The symbol names stay, for crash reports.
-        OTHER_LDFLAGS: "$(inherited) -Wl,-no_exported_symbols"
+        LD_EXPORT_SYMBOLS: NO
     info:
       path: Info.plist
       properties: &infoProperties
