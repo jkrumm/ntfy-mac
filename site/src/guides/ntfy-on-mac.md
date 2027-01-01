@@ -3,7 +3,7 @@ title: How to get ntfy notifications on a Mac
 description: Three ways to get ntfy notifications on a Mac, with the steps and one limit of each.
 date: 2027-01-01
 ---
-Three ways get ntfy notifications onto a Mac: the web app from Safari, the ntfy command line client and ntfy-mac. Each one's steps and its one limit were checked on 1 January 2027: the two ntfy ways against ntfy's own documentation, ntfy-mac against this project's docs.
+Each way's steps and its one limit were checked on 1 January 2027: the two ntfy ways against ntfy's own documentation, ntfy-mac against this project's docs.
 
 ## The web app from Safari
 

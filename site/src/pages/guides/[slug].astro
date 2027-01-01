@@ -36,9 +36,10 @@ const label = entry.data.date.toLocaleDateString('en-GB', { day: 'numeric', mont
       <a class="focus-ring" href={REPO}>GitHub</a>
     </header>
 
-    <main>
+    <!-- basalt-ui's article pairing: as a container, prose.css headings step down under 64rem, below the title. -->
+    <main class="@container">
       <article>
-        <h1 class="text-display">{entry.data.title}</h1>
+        <h1 class="font-head text-display font-semibold leading-tight text-balance @[64rem]:text-headline">{entry.data.title}</h1>
         <p class="lead">{entry.data.description}</p>
         <p class="meta"><time datetime={date}>{label}</time></p>
         <div class="basalt-prose">
@@ -86,9 +87,23 @@ const label = entry.data.date.toLocaleDateString('en-GB', { day: 'numeric', mont
   }
 
   article {
-    max-inline-size: 42rem;
+    /* The text column stays 42rem; the side padding is the frame's, so on a phone it starts on the logo's line. */
+    max-inline-size: calc(42rem + var(--basalt-space) * 8);
     margin-inline: auto;
+    padding-inline: calc(var(--basalt-space) * 4);
     padding-block: calc(var(--basalt-space) * 8);
+  }
+
+  .lead {
+    margin-block-start: calc(var(--basalt-space) * 4);
+  }
+
+  .meta {
+    margin-block-start: calc(var(--basalt-space) * 2);
+  }
+
+  .basalt-prose {
+    margin-block-start: calc(var(--basalt-space) * 8);
   }
 
   .lead,
