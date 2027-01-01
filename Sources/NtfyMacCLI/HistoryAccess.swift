@@ -64,11 +64,12 @@ extension CLIEnvironment {
 
   /// The app's own rule (`ConfigResolver`). An unreadable Keychain or an unusable value is not
   /// "not configured": the history then stays with the address, which over SSH (locked Keychain)
-  /// is where a set-up app stores.
+  /// is where a set-up app stores. It never waits on the Keychain's dialog: the app saved the
+  /// token, so macOS asks before the CLI reads it, and nobody may be there to answer.
   private func isNotConfigured(_ config: Config) async -> Bool {
     do {
       let resolution = try ConfigResolver.resolve(
-        config: config, keychainToken: try await secrets.serverToken(),
+        config: config, keychainToken: try await secrets.serverTokenWithoutAsking(),
         environment: ConfigEnvironment(variables))
       // Without a token for the address the app runs its local pipeline too.
       switch resolution {

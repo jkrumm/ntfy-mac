@@ -61,6 +61,9 @@ public protocol SystemEvents: Sendable {
 /// Where the access token is kept (the Keychain in production).
 public protocol SecretStore: Sendable {
   func token() async throws(NtfyError) -> String?
+  /// `token()` for a caller that must not wait for a person: where the store would show a dialog,
+  /// it throws instead.
+  func tokenWithoutAsking() async throws(NtfyError) -> String?
   func setToken(_ token: String) async throws(NtfyError)
   /// True when an item was there and is removed now.
   @discardableResult
@@ -71,6 +74,9 @@ public protocol SecretStore: Sendable {
 
 extension SecretStore {
   public var isRunOnly: Bool { false }
+
+  /// A store that never shows a dialog reads the same either way.
+  public func tokenWithoutAsking() async throws(NtfyError) -> String? { try await token() }
 }
 
 /// Why a summary notification stands in for messages.

@@ -70,6 +70,18 @@ import Testing
     #expect(running.exit == .success)
   }
 
+  @Test func statusReturnsWhenTheKeychainWouldAsk() async throws {
+    var rig = CLIRig(app: FakeApp(failure: .appUnavailable))
+    rig.adjust = { $0.secrets = AskingSecretStore() }
+    await rig.add("alerts", id: "a1")
+    let result = await rig.run("status", "--json")
+    #expect(result.exit == .success)
+    let report = try result.json()
+    #expect(report["configured"] as? Bool == true)
+    #expect((report["history"] as? [String: Any])?["total"] as? Int == 1)
+    #expect(result.stderr.contains("Keychain"))
+  }
+
   @Test func statusWorksUnconfiguredWithNoHistory() async throws {
     var rig = CLIRig(configured: false, app: FakeApp(failure: .appUnavailable))
     rig.historyAbsent = true

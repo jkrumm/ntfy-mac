@@ -26,6 +26,9 @@ import Testing
     #expect(try await store.token() == "one")
     try await store.setToken("two")
     #expect(try await store.token() == "two")
+    // Its own item needs no dialog, and the switch is back afterwards.
+    #expect(try await store.tokenWithoutAsking() == "two")
+    #expect(try await store.token() == "two")
     #expect(try await store.deleteToken())
     #expect(try await store.token() == nil)
     #expect(try await store.deleteToken() == false)
