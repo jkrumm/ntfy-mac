@@ -1,10 +1,17 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
-export const SHOTS = ['panel-light', 'panel-dark', 'history-light', 'history-dark'] as const
+export const SHOTS = [
+  'panel-light',
+  'panel-dark',
+  'history-light',
+  'history-dark',
+  'question-light',
+  'question-dark',
+] as const
 
 /** The widths of each picture on the page, in pixels. */
-const WIDTHS = { panel: [540, 720], history: [800, 1200, 2000] }
+const WIDTHS = { panel: [540, 720], history: [800, 1200, 2000], question: [540, 720] }
 
 const RELEASES = 'https://api.github.com/repos/jkrumm/ntfy-mac/releases?per_page=30'
 const PNG = [0x89, 0x50, 0x4e, 0x47]
@@ -16,7 +23,7 @@ interface Release {
   assets: { name: string; browser_download_url: string }[]
 }
 
-/** The newest published release with all four pictures, and their addresses. The list comes newest first. */
+/** The newest published release with all six pictures, and their addresses. The list comes newest first. */
 export function newestShots(releases: Release[]): { tag: string; urls: string[] } {
   for (const release of releases) {
     if (release.draft || release.prerelease) continue
@@ -50,7 +57,7 @@ export async function fetchShots({ pngs, avifs }: { pngs: URL; avifs: URL }): Pr
       const bytes = new Uint8Array(await (await get(urls[i] ?? '')).arrayBuffer())
       if (!PNG.every((byte, at) => bytes[at] === byte)) throw new Error(`${shot}.png of ${tag} is no PNG`)
       await writeFile(new URL(`${shot}.png`, pngs), bytes)
-      const widths = WIDTHS[shot.startsWith('panel') ? 'panel' : 'history']
+      const widths = WIDTHS[shot.split('-')[0] as keyof typeof WIDTHS]
       await Promise.all(
         widths.map(async (width) => {
           const avif = await sharp(bytes).resize({ width }).avif({ quality: 60 }).toBuffer()

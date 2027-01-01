@@ -34,60 +34,68 @@ export const LABELS = {
 
 export const HERO = {
   title: 'ntfy on your Mac',
-  text: META.description,
+  text: [
+    'The menu bar panel shows what needs you.',
+    'You answer with a button, and the script that asked gets your answer.',
+  ],
   terms: 'Free, MIT. macOS 15, Apple Silicon.',
+  alt: 'The menu bar panel: what is open with its buttons, what is new, and a count of the rest',
+}
+
+export const ALERT = {
+  title: 'An alert with buttons',
+  text: [
+    'This request made the first row of the panel above.',
+    'The row stays open until you press Done, and a repeat joins it.',
+  ],
+  command: `curl https://ntfy.example.com/alerts \\
+  -H "Title: Disk almost full on nas-01" \\
+  -H "Priority: urgent" \\
+  -H "Actions: view, Dashboard, https://nas.example.com; http, Prune, https://nas.example.com/prune; copy, Copy path, /mnt/tank" \\
+  -d "/mnt/tank is at 96%"`,
 }
 
 export const ASK = {
-  command: 'ntfy-mac ask "Deploy v2 to production?" --option Yes --option No',
+  title: 'A question from a script',
+  text: 'The command waits for you, then prints the button you pressed.',
+  command: 'ntfy-mac ask "Deploy v2 to production?" --detail "14 commits, tests green"',
   answer: 'Yes',
-  text: 'A script asks, you press a button, and the command prints your answer.',
-}
-
-export const PANEL_ALT =
-  'The menu bar panel: what is open with its buttons, what is new, and a count of the rest'
-
-export const NEEDS = {
-  title: 'What needs you',
-  text: [
-    'The menu bar panel says whether something needs you.',
-    'Open messages stay until you press Done, and repeats share a row.',
-    'Buttons a sender attached work right there.',
-  ],
+  alt: 'The question in the menu bar panel, with the buttons Yes and No',
+  use: 'Put it in front of any step that needs your word.',
+  script: '[ "$(ntfy-mac ask "Push to main?")" = Yes ] && git push',
+  limit: 'Without an answer it gives up after five minutes with exit code 1.',
 }
 
 export const HISTORY = {
   title: 'Searchable history',
   text: [
-    'Messages stay searchable on your Mac for 90 days, up to 1,000 per topic.',
-    'ntfy-mac fetches what arrived while you were offline and drops duplicates.',
+    'Messages stay on your Mac for 90 days, up to 1,000 per topic.',
+    'What arrived while you were offline is fetched later, without duplicates.',
   ],
   command: 'ntfy-mac search deploy --since 1d',
   alt: 'The History window: topics on the left, messages by day beside them',
 }
 
-export const ALERTS = {
-  title: 'Alerts and quiet hours',
-  text: [
-    'The priority of a message sets its sound and how long it stays on screen.',
-    'Urgent and high alerts can repeat until you acknowledge them.',
-    'Quiet hours hold alerts back overnight and can let urgent ones through.',
-  ],
-  command: 'ntfy-mac config quiet-hours set --start 22:00 --end 07:00',
-}
-
 export const SCRIPTS = {
-  title: 'For agents and scripts',
+  title: 'More from the terminal',
   commands: [
     {
-      text: 'Show a notification on this Mac, without a server.',
+      title: 'Quiet hours',
+      text: 'Hold alerts back overnight and let urgent ones through.',
+      command: 'ntfy-mac config quiet-hours set --start 22:00 --end 07:00',
+    },
+    {
+      title: 'Local notification',
+      text: 'Show one on this Mac, without a server.',
       command: 'ntfy-mac notify -t Build -m "Tests passed"',
     },
     {
-      text: 'Wait until a matching message arrives.',
+      title: 'Wait for a message',
+      text: 'Block a script until a matching message arrives.',
       command: 'ntfy-mac wait --topic builds --match approve --timeout 600',
     },
     {
+      title: 'Live stream',
       text: 'Follow a topic as one JSON object per line.',
       command: 'ntfy-mac tail --topic builds --follow',
     },
