@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The Release step of .github/workflows/release.yml: runs semantic-release on the checked master, and does not let a
-# merge during the run cost the release. The caller has run `make check` on HEAD. When origin/master is ahead, or moves
+# merge during the run cost the release. The caller has run `make cask-check` and `make check` on HEAD. When origin/master is ahead, or moves
 # while semantic-release builds (it then publishes nothing, or its release commit is rejected), the new master is checked
-# out, passes `make check` and is released, RELEASE_TRIES times at most. Only a commit that passed here is released.
+# out, passes both and is released, RELEASE_TRIES times at most. Only a commit that passed here is released.
 #
 # Exit 0 means a new v* tag reached origin; version and new_release_published go to GITHUB_OUTPUT. Anything else exits
 # 1 with one `::error::` line. It resets the tree, so it runs only with CI=true.
@@ -41,7 +41,7 @@ reset_to() { # <sha>
 check() {
   local unset_args=() name
   for name in "${RELEASE_ONLY[@]}"; do unset_args+=(-u "$name"); done
-  env "${unset_args[@]}" make check
+  env "${unset_args[@]}" make cask-check check
 }
 
 semantic_release() {

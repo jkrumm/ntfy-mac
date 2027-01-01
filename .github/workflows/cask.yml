@@ -1,0 +1,24 @@
+name: Cask
+
+# The Release run checks the cask again before it tags (release.yml), since Homebrew's rules change on their own.
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - packaging/ntfy-mac.cask.rb.in
+      - scripts/render-cask.sh
+
+permissions:
+  contents: read
+
+jobs:
+  style:
+    runs-on: ubuntu-24.04 # has Homebrew, and takes none of the macOS runners
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Style the rendered cask
+        run: make cask-check

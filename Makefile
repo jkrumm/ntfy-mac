@@ -9,7 +9,7 @@ APP_INTENTS := PauseAlertsIntent ResumeAlertsIntent ClearAlertsIntent SendMessag
 # A step that needs the host drops --build and ends its --name in -apple. APPLE_JOBS=0 lifts the job cap.
 BUILD_SLOT := bunx --package basalt-config@2.2.0 basalt-apple-slot --build
 
-.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test ci-cold-retry-test test-failures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests view-tests-build package installer-check docs docs-check install-macbook gui-check
+.PHONY: site-check ci-lint ci-lint-mac check-compile ci-mtimes-test build-tests ci-select-test ci-warm-plan-test release-pictures-test ci-cold-retry-test test-failures-test apple-guard verify-signature check check-fast check-fast-run check-fragment release-notes-test release-due-test release-run-test release-dry preflight toolchain format lint-format lint lint-sh analyze build test app snapshots snapshots-build snapshots-draw view-tests view-tests-build package installer-check docs docs-check install-macbook gui-check cask-check
 
 check: apple-guard check-fragment test-failures-test ci-cold-retry-test ci-mtimes-test ci-select-test ci-warm-plan-test release-notes-test release-due-test release-run-test release-pictures-test toolchain lint-format lint lint-sh build docs-check test installer-check app
 
@@ -52,6 +52,10 @@ check-compile: toolchain build docs-check test
 
 # The linters of `check-fast` alone, run before taking a test slot (AGENTS.md "Gate").
 preflight: lint-format lint lint-sh
+
+# Not part of `check`: it needs Homebrew. Run by .github/workflows/cask.yml and by the Release run before it tags.
+cask-check:
+	bash scripts/check-cask.sh
 
 # Release-notes gate: a feat or fix commit under the product paths needs a changie fragment (AGENTS.md "Release
 # notes"). It compares with origin/master, so in CI on a push the range is empty and the release backstops it.
