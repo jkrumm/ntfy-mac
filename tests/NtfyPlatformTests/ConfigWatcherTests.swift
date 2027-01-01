@@ -7,13 +7,28 @@ import Testing
 
 private actor SignalCounter {
   private(set) var value = 0
-  func increment() { value += 1 }
+  private var waiters: [(target: Int, resume: CheckedContinuation<Void, Never>)] = []
+
+  func increment() {
+    value += 1
+    let ready = waiters.filter { $0.target <= value }
+    waiters.removeAll { $0.target <= value }
+    for waiter in ready { waiter.resume.resume() }
+  }
+
+  /// Returns once `value` has reached `target`: waits for the signal, not for a clock.
+  func reached(_ target: Int) async {
+    guard value < target else { return }
+    await withCheckedContinuation { waiters.append((target, $0)) }
+  }
 }
 
 /// A debounce timer that never fires by itself: holds what the watch scheduled.
 private final class HeldTimer: @unchecked Sendable {
   private let lock = NSLock()
   private var held: [(queue: DispatchQueue, item: DispatchWorkItem)] = []
+  /// Counts the schedules, so the test awaits one without a clock.
+  let scheduled = SignalCounter()
 
   private var snapshot: [(queue: DispatchQueue, item: DispatchWorkItem)] { lock.withLock { held } }
 
@@ -21,11 +36,14 @@ private final class HeldTimer: @unchecked Sendable {
 
   func schedule(_ queue: DispatchQueue, _: DispatchTimeInterval, _ item: DispatchWorkItem) {
     lock.withLock { held.append((queue, item)) }
+    Task { await scheduled.increment() }
   }
 
-  /// Closes the window: runs everything held on the watch's queue (cancelled items do nothing).
+  /// Closes the window: runs the newest held item on the watch's queue. Run there, an event that
+  /// arrives now cannot cancel it half way; the items before it were cancelled by their successors.
   func fire() {
-    for (queue, item) in snapshot { queue.sync { item.perform() } }
+    guard let queue = snapshot.last?.queue else { return }
+    queue.sync { snapshot.last?.item.perform() }
   }
 }
 
@@ -90,14 +108,17 @@ private struct Watch {
     defer { watch.consumer.cancel() }
     let store = FileConfigStore(url: path)
     for index in 0..<5 {
-      let seen = timer.items.count
+      let seen = await timer.scheduled.value
       try await store.save(Config(url: "https://n\(index).example.com"))
-      #expect(await eventually { timer.items.count > seen })
+      // Waits for a schedule after this point, not a clock; finishes only guards against a hang.
+      #expect(await finishes { await timer.scheduled.reached(seen + 1) })
     }
     // Every later event restarted the window: only the newest item is still due.
     #expect(timer.items.dropLast().allSatisfy { $0.isCancelled })
     timer.fire()
-    #expect(await eventually { await watch.counter.value == 1 })
+    // Waits on the signal itself; `finishes` only guards against a hang (30 s, never reached healthy).
+    #expect(await finishes { await watch.counter.reached(1) })
+    #expect(await watch.counter.value == 1)
   }
 
   @Test func cancellingTheConsumerEndsIterationAndReleasesDescriptors() async throws {
