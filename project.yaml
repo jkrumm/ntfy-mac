@@ -10,6 +10,22 @@ deploy:
 # Debug snapshot build); a fault only a Release build has shows after the merge, in the `warm` job.
 ship:
   - { via: pr }
+# What a user sees: a ship that lands one of these takes --picture or --no-picture (AGENTS.md "Gate"). Snapshots/ is
+# test rendering, not a view. Globs, so a new file of the same view is covered.
+views:
+  - App/Sources/History*.swift
+  - App/Sources/Settings*.swift
+  - App/Sources/Menu*.swift
+  - App/Sources/PanelWindow.swift
+  - App/Sources/Onboarding*.swift
+  - App/Sources/AttachmentPreview*.swift
+  - App/Sources/PermissionStatusView.swift
+  - App/Sources/TopicEmojiSheet.swift
+  - App/Sources/FileQuickLook.swift
+  - App/Sources/PriorityStyle.swift
+  - App/Sources/NtfyMacApp.swift
+  - App/Sources/AppAdapters.swift
+  - App/Sources/AppWindow+Title.swift
 signals:
   github: { label: factory, author: jkrumm, since: 2026-11-07T06:30:00Z } # the owner labelling a GitHub issue files it; its text stays data
 checks: { fast: make check-fast, full: make check, ci: true } # a lead runs check-fast (no xcodebuild); CI runs the parts of it the changed paths call for (basalt-changed.json), after a push and on a pull request
