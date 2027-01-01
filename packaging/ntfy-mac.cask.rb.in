@@ -5,7 +5,7 @@ cask "ntfy-mac" do
   url "https://github.com/jkrumm/ntfy-mac/releases/download/v#{version}/NtfyMac-#{version}.zip"
   name "ntfy-mac"
   desc "Client and CLI for ntfy servers"
-  homepage "https://github.com/jkrumm/ntfy-mac"
+  homepage "https://ntfy-mac.jkrumm.com"
 
   livecheck do
     url :url

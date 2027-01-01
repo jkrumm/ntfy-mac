@@ -15,7 +15,7 @@ while IFS= read -r path; do
   case "$path" in
     # AgentDocsTests reads docs/usage.md.
     docs/cli.md | docs/settings.md | docs/usage.md) exit 1 ;;
-    docs/*.md | docs/plan/* | docs/images/*) ;;
+    docs/*.md | docs/plan/*) ;;
     AGENTS.md | CHANGELOG.md | REVIEW.md | LICENSE | .changes/*) ;;
     site/* | .github/workflows/site.yml) ;;
     *) exit 1 ;;
