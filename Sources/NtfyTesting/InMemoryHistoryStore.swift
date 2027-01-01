@@ -21,6 +21,7 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   private var afterEntries: (@Sendable (HistoryQuery) async -> Void)?
   private var beforeMessage: (@Sendable (String) async -> Void)?
   private var afterDueReminders: (@Sendable () async -> Void)?
+  private var duringClearReminder: (@Sendable () async -> Void)?
   /// Every query `entries` was asked, and how often `unacknowledged` was called.
   public private(set) var entriesQueries: [HistoryQuery] = []
   public private(set) var unacknowledgedReadCount = 0
@@ -61,6 +62,11 @@ public actor InMemoryHistoryStore: HistoryStore, HistoryInbox, HistoryObserving 
   /// Runs `hook` after each `dueReminders` read has taken its snapshot, before it returns.
   public func setAfterDueReminders(_ hook: (@Sendable () async -> Void)?) {
     afterDueReminders = hook
+  }
+
+  /// Runs `hook` inside `clearReminder`, before it clears, so a test can run a wake while a clear is in flight.
+  public func setDuringClearReminder(_ hook: (@Sendable () async -> Void)?) {
+    duringClearReminder = hook
   }
 
   /// Makes `entries` and `message` throw `failure`, or work again with `nil`.
@@ -301,8 +307,9 @@ extension InMemoryHistoryStore {
     change(topic: topic, id: id) { $0.remindAt = until }
   }
 
-  public func clearReminder(topic: String, id: String, through time: Date) throws(NtfyError) {
+  public func clearReminder(topic: String, id: String, through time: Date) async throws(NtfyError) {
     if let clearReminderFailure { throw clearReminderFailure }
+    await duringClearReminder?()
     change(topic: topic, id: id) {
       if let remindAt = $0.remindAt, remindAt <= time { $0.remindAt = nil }
     }

@@ -194,6 +194,58 @@ import Testing
     await rig.service.shutdown()
   }
 
+  @Test func aWakeDuringTheClearDoesNotPostTheReminderAgain() async throws {
+    let rig = await started()
+    let history = rig.history
+    let events = self.events
+    let (reads, readSeen) = AsyncStream<Void>.makeStream()
+    await history.setDuringClearReminder {
+      await history.setDuringClearReminder(nil)
+      await history.setAfterDueReminders { readSeen.yield(()) }
+      // The wake reads the shown reminder as due while its clear is still in flight.
+      events.send(.didWake)
+      var signals = reads.makeAsyncIterator()
+      _ = await signals.next()
+      await history.setAfterDueReminders(nil)
+    }
+    try await remind("a", in: 0, rig)
+    #expect(await rig.waitForPosts(1))
+    await rig.settle()
+    await rig.advance(10)
+    #expect(await rig.poster.postedIDs == ["a"])
+    #expect(await rig.poster.attempts == 1)
+    await rig.service.shutdown()
+  }
+
+  @Test func aWakeThatReadTheReminderBeforeItsClearCommittedDoesNotPostItAgain() async throws {
+    let rig = await started()
+    let history = rig.history
+    let events = self.events
+    let (reads, readSeen) = AsyncStream<Void>.makeStream()
+    let (commits, committed) = AsyncStream<Void>.makeStream()
+    await history.setDuringClearReminder {
+      await history.setDuringClearReminder(nil)
+      await history.setAfterDueReminders {
+        await history.setAfterDueReminders(nil)
+        // The wake's snapshot still lists the reminder as due; the clear commits once it is taken.
+        readSeen.yield(())
+        var signals = commits.makeAsyncIterator()
+        _ = await signals.next()
+      }
+      events.send(.didWake)
+      var signals = reads.makeAsyncIterator()
+      _ = await signals.next()
+      committed.yield(())
+    }
+    try await remind("a", in: 0, rig)
+    #expect(await rig.waitForPosts(1))
+    await rig.settle()
+    await rig.advance(10)
+    #expect(await rig.poster.postedIDs == ["a"])
+    #expect(await rig.poster.attempts == 1)
+    await rig.service.shutdown()
+  }
+
   @Test func aReconcileThatCouldNotReadTheHistoryRunsAgain() async throws {
     let rig = await started()
     try await rig.history.append(rig.message("old", age: 20))

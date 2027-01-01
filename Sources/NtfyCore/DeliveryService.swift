@@ -141,6 +141,8 @@ public actor DeliveryService: Delivering {
   /// Reminders that were shown but could not be cleared in the history, each with the time that
   /// was shown; that time is never shown again.
   var unclearedReminders: [MessageRef: Date] = [:]
+  /// Reminders whose clear committed through a time. A due read taken before that commit can still list them.
+  var clearedReminders: [MessageRef: Date] = [:]
   /// Messages that need no notification any more: shown, alone or in a summary, or suppressed. The
   /// history keeps this too, except for a message it could not store (`stored`).
   var settled = RecentRefs()
