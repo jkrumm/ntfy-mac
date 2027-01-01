@@ -1,6 +1,6 @@
 // The facts of the built page, run by `make site-check` after the build: every `ntfy-mac` command in dist/index.html is
 // in docs/cli.md with its flags, and every sentence of src/words.ts has a row in docs/claims.md whose source says so.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import * as words from './src/words.ts'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -40,7 +40,14 @@ function commandFault(command: string): string | undefined {
   return flag && `no flag ${flag} in its section of docs/cli.md`
 }
 
-const html = read('./dist/index.html')
+// The home page and the guides: each built page's commands are checked the same way.
+// Astro builds a guide to dist/guides/<slug>/index.html; an empty list must not pass with nothing checked.
+const guides = readdirSync(new URL('./dist/guides/', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `./dist/guides/${entry.name}/index.html`)
+if (guides.length === 0) faults.push('no guide page is built under dist/guides')
+const pages = ['./dist/index.html', ...guides]
+const html = pages.map(read).join('\n')
 const commands = [...html.matchAll(/<(code|pre)\b[^>]*>([\s\S]*?)<\/\1>/g)]
   .map(([, , body = '']) => decode(body))
   // A text with code spans (the setup prompt) has its commands in them.
@@ -68,6 +75,15 @@ for (const command of new Set(readmeCommands)) {
   const fault = commandFault(command)
   if (fault) faults.push(`README.md: ${command}: ${fault}`)
 }
+
+// The Claude Code guide carries the hook of docs/usage.md word for word (AgentDocsTests holds that one to its JSON).
+const usage = read('../docs/usage.md')
+const claudeStart = usage.indexOf('\n## Claude Code\n')
+const claudeNext = usage.indexOf('\n## ', claudeStart + 1)
+const hook = /```json\n([\s\S]*?)\n```/.exec(usage.slice(claudeStart, claudeNext === -1 ? undefined : claudeNext))?.[1]
+if (claudeStart === -1 || hook === undefined) faults.push('docs/usage.md: no hook JSON in its Claude Code section')
+else if (!read('./src/guides/claude-code-ntfy.md').includes(hook))
+  faults.push('src/guides/claude-code-ntfy.md: the hook JSON is not the one in docs/usage.md')
 
 // Claims
 
