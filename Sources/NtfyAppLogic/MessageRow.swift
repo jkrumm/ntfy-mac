@@ -30,9 +30,13 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
   public let isAcknowledged: Bool
   /// A question has answer buttons instead of an Acknowledge, and never re-alerts.
   public let isQuestion: Bool
+  /// A question of this Mac: its headline and the line under it. nil for every other message.
+  public let question: QuestionLines?
 
   public var id: String { "\(key.topic)/\(key.id)" }
   public var topic: String { key.topic }
+  /// The headline a list shows: a question of this Mac is headed by its question, else by `title`.
+  public var headline: String { question?.headline ?? title }
   /// High or urgent: worth a marker.
   public var isUrgent: Bool { priority >= .high }
 
@@ -49,11 +53,13 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
     isRead = stored.isRead
     isAcknowledged = stored.isAcknowledged
     isQuestion = message.isQuestion
+    question = message.isQuestion ? QuestionLines(asker: message.title, body: message.body) : nil
   }
 
   /// What a list shows under the title: the body, or the rest of it when its first line already
   /// serves as the title. Line breaks stay; the view limits it to one line.
   public var preview: String {
+    if let question { return question.line }
     guard !hasTitle else { return body }
     return Self.lines(of: body, isMarkdown: isMarkdown).dropFirst().joined(separator: " ")
   }
@@ -77,5 +83,26 @@ public struct MessageRow: Sendable, Hashable, Identifiable {
       ? MessageBodyRenderer.lines(of: body).map(\.text)
       : body.split(whereSeparator: \.isNewline).map(String.init)
     return lines.filter { !$0.isEmpty }
+  }
+}
+
+/// A question of this Mac as a list shows it: the question is the headline, and the line under it
+/// names who asks, then the detail. The body is the question, then its detail on the lines after.
+public struct QuestionLines: Sendable, Hashable {
+  /// The question: the body's first line.
+  public let headline: String
+  /// What the body says after the question, as the detail pane shows it.
+  public let detail: String
+  /// Who asks, then the detail, on one line.
+  public let line: String
+
+  init(asker: String?, body: String) {
+    let asker = asker?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let lines = body.split(whereSeparator: \.isNewline)
+      .map { $0.trimmingCharacters(in: .whitespaces) }
+    headline = lines.first ?? asker
+    detail = lines.dropFirst().joined(separator: "\n")
+    let inline = lines.dropFirst().joined(separator: " ")
+    line = [asker, inline].filter { !$0.isEmpty }.joined(separator: " · ")
   }
 }

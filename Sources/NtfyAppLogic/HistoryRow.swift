@@ -6,7 +6,7 @@ public struct HistoryRow: Sendable, Hashable, Identifiable {
   /// Newest first, never empty.
   public let messages: [MessageRow]
   public let newest: MessageRow
-  /// The monitor of an outage, else the newest message's title.
+  /// The monitor of an outage, else the newest message's headline (a question's text, else its title).
   public let title: String
   /// How often it happened; for an outage, how often the monitor went down.
   public let count: Int
@@ -50,7 +50,7 @@ public struct HistoryRow: Sendable, Hashable, Identifiable {
     guard let newest = rows.first else { return nil }
     messages = rows
     self.newest = newest
-    title = group.isOutage ? group.title : newest.title
+    title = group.isOutage ? group.title : newest.headline
     count = group.count
     priority = group.priority
     isOpen = group.state == .open

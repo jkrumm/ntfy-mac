@@ -38,6 +38,43 @@ import Testing
     #expect(plain.preview == "### Next")
   }
 
+  private func question(
+    _ text: String, detail: String? = nil, sender: String? = nil
+  ) -> StoredMessage {
+    StoredMessage(
+      message: Question(text, detail: detail, sender: sender, timeout: 60).message(
+        id: "q", at: .distantPast))
+  }
+
+  @Test func aQuestionIsHeadedByItsTextAndTheLineNamesItsAsker() {
+    let asked = MessageRow(question("Deploy?", detail: "14 commits", sender: "ci"))
+    #expect(asked.headline == "Deploy?")
+    #expect(asked.title == "ci")
+    #expect(asked.preview == "ci · 14 commits")
+    #expect(asked.copyText == "ci\n\nDeploy?\n14 commits")
+  }
+
+  @Test func aQuestionWithoutFromOrDetailIsAskedByTheMac() {
+    let plain = MessageRow(question("Ship?"))
+    #expect(plain.headline == "Ship?")
+    #expect(plain.preview == "ntfy-mac")
+    let senderOnly = MessageRow(question("Ship?", sender: "ci"))
+    #expect(senderOnly.preview == "ci")
+    let detailOnly = MessageRow(question("Ship?", detail: "now"))
+    #expect(detailOnly.preview == "ntfy-mac · now")
+  }
+
+  @Test func aQuestionInHistoryAndItsDetailAreHeadedByTheQuestion() throws {
+    let stored = question("Deploy?", detail: "14 commits", sender: "ci")
+    let group = try #require(
+      HistoryRow.rows(of: [stored], calendar: .current, narrowed: false).first)
+    #expect(group.title == "Deploy?")
+    let detail = MessageDetail(stored, now: .distantPast)
+    #expect(detail.title == "Deploy?")
+    #expect(detail.body == "14 commits")
+    #expect(detail.copyText == MessageRow(stored).copyText)
+  }
+
   @Test func onlyOpenableClickURLsSurvive() {
     #expect(row(title: nil, body: "x", click: "https://example.com").clickURL != nil)
     #expect(row(title: nil, body: "x", click: "file:///etc/passwd").clickURL == nil)

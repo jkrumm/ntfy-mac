@@ -77,16 +77,17 @@ public struct MessageDetail: Sendable, Hashable, Identifiable {
 
   /// What Copy puts on the pasteboard: the title, a blank line, the body. A part that is empty
   /// is left out, and a title taken from the body's first line is not repeated.
-  public var copyText: String { MessageCopy.text(title: hasTitle ? title : "", body: body) }
+  public let copyText: String
 
   /// - Parameter answer: the option the user chose, when the message is an answered question.
   public init(_ stored: StoredMessage, answer: String? = nil, now: Date) {
     let message = stored.message
     let row = MessageRow(stored)
     key = row.key
-    title = row.title
+    title = row.headline
     hasTitle = !(message.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-    body = message.body
+    body = row.question?.detail ?? message.body
+    copyText = row.copyText
     isMarkdown = message.isMarkdown
     tagLabels = message.tags.map { TagEmoji.emoji(for: $0) ?? $0 }
     priority = message.priority

@@ -21,10 +21,12 @@ struct PanelAccessTests {
         // Done names what it finishes, once for each row.
         #expect(
           names.filter { $0.hasPrefix("Done: ") }.sorted() == titles.map { "Done: \($0)" }.sorted())
-        // A row is one element, topic first.
+        // A row is one element: topic first, or for a question its headline first.
         for row in panel.rows {
-          let start = "\(row.group.topic), \(row.title), "
-          #expect(names.filter { $0.hasPrefix(start) }.count == 1, "\(start)")
+          let topicFirst = "\(row.group.topic), \(row.title), "
+          let headlineFirst = "\(row.title), "
+          let count = names.filter { $0.hasPrefix(topicFirst) || $0.hasPrefix(headlineFirst) }.count
+          #expect(count == 1, "\(topicFirst)")
         }
       })
   }

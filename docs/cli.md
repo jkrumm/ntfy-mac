@@ -773,7 +773,7 @@ For scripts and agents that need a decision from the user of this Mac. Needs no 
 | `question` | positional | string |  | yes | The question. |
 | `--option` | option | string |  | no | An answer to offer; give two or three (default Yes and No). Repeatable. |
 | `--detail` | option | string |  | no | More text below the question. |
-| `--from` | option | string |  | no | Who asks, shown as the title (default ntfy-mac). |
+| `--from` | option | string |  | no | Who asks, shown under the question (default ntfy-mac). |
 | `--timeout` | option | number (seconds) | `300.0` | no | Give up after this many seconds (default 300, at most 86400). |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 

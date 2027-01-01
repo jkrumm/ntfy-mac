@@ -20,7 +20,7 @@ struct AskCommand: CLICommand {
   @Option(name: .long, help: "An answer to offer; give two or three (default Yes and No).")
   var option: [String] = []
   @Option(name: .long, help: "More text below the question.") var detail: String?
-  @Option(name: .long, help: "Who asks, shown as the title (default ntfy-mac).")
+  @Option(name: .long, help: "Who asks, shown under the question (default ntfy-mac).")
   var from: String?
   @Option(name: .long, help: "Give up after this many seconds (default 300, at most 86400).")
   var timeout: Double = Question.defaultTimeout
