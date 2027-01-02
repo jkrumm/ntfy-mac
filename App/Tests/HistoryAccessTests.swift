@@ -4,7 +4,7 @@ import NtfyAppLogic
 import Testing
 
 /// History and Settings as VoiceOver finds them, in every state the snapshots draw.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.serialized, .ownProcess)
 struct HistoryAccessTests {
   nonisolated static let targets = shard(
     unique(
