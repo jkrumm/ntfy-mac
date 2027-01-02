@@ -16,23 +16,28 @@ struct ServerSetup {
     let appRunning: Bool
   }
 
+  /// Also adds `topics` to the ones read.
+  ///
   /// - Throws: the server's `NtfyError` (unauthorized, unreachable, ...) or a `storage` one for a
   ///   config that cannot be read, both before anything is saved. When the config cannot be
-  ///   written, the Keychain gets its previous token back.
-  func connect(url: URL, token: String, keepTopics: Bool) async throws -> Report {
+  ///   written, the Keychain gets its previous token back, if that one could be read.
+  func connect(
+    url: URL, token: String, topics added: [String] = [], keepTopics: Bool
+  ) async throws -> Report {
     let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
     let stored = try await environment.config.loadChecked()
-    let previous = try await environment.secrets.token()
+    let previous = await previousToken()
     out.note("Testing connection...")
     let source = environment.topicSource(url, token, stored.allowInsecure)
-    let topics = try await source.subscribedTopics()
-    let dropped = keepTopics ? [] : stored.topicsLeftBehind(by: url)
+    let served = try await source.subscribedTopics()
+    let dropped = stored.topicsDropped(by: url, keepingTopics: keepTopics, adding: added)
     // Keychain first: the running app reloads on the file and reads the token then.
     let address = url.absoluteString
     try await environment.secrets.setToken(token, for: address)
     do {
       try await environment.config.update { config in
         config.move(to: url, keepingTopics: keepTopics)
+        config.addTopics(added)
         config.token = nil
         config.anonymous = false
       }
@@ -41,7 +46,8 @@ struct ServerSetup {
       throw error
     }
     return Report(
-      url: address, topics: topics, droppedTopics: dropped, appRunning: await startApp())
+      url: address, topics: served.addingTopics(added), droppedTopics: dropped,
+      appRunning: await startApp())
   }
 
   /// Connects without an account (`PublicServerSetup`), in the command line's words.
@@ -98,12 +104,30 @@ struct ServerSetup {
       .contains { $0?.isEmpty == false }
   }
 
-  private func restore(_ previous: String?) async {
+  /// The token a new one replaces. Not being able to read it (no Keychain dialog in a pipe) is
+  /// not the same as none stored: then there is nothing to restore, and nothing to delete.
+  private enum PreviousToken {
+    case stored(String?)
+    case unreadable(NtfyError)
+  }
+
+  private func previousToken() async -> PreviousToken {
     do throws(NtfyError) {
-      if let previous {
-        try await environment.secrets.setToken(previous)
-      } else {
-        try await environment.secrets.deleteToken()
+      return .stored(try await environment.secrets.token())
+    } catch {
+      return .unreadable(error)
+    }
+  }
+
+  private func restore(_ previous: PreviousToken) async {
+    do throws(NtfyError) {
+      switch previous {
+      case .stored(let token?): try await environment.secrets.setToken(token)
+      case .stored(nil): try await environment.secrets.deleteToken()
+      case .unreadable(let error):
+        out.note(
+          "The Keychain keeps the new token: the previous one could not be read "
+            + "(\(error.cliMessage)).")
       }
     } catch {
       out.note("Could not restore the previous token in the Keychain: \(error.cliMessage)")

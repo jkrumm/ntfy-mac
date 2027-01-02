@@ -66,7 +66,7 @@ struct AgentDocsTests {
     #expect(
       frontMatter.contains(
         "description: \"Reach the person at this Mac: ask a question and get the answer, "
-          + "or send a notification.\""))
+          + "or send a notification. Also set ntfy-mac up.\""))
 
     let commands = blocks("sh", in: skill).flatMap { $0.split(separator: "\n") }
       .filter { $0.contains("ntfy-mac") }

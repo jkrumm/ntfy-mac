@@ -117,7 +117,13 @@ Connect ntfy-mac to your ntfy server.
 ntfy-mac setup [--url <url>] [--token <string>] [--anonymous] [--topic <string>...] [--forget-token] [--keep-topics]
 ```
 
-Without options, an interactive wizard asks for the URL and token (terminal only). With no stored token, an empty token offers public topics without an account. --anonymous reads public topics without an account. It is refused while a token is stored, because that token would go to the new server; --forget-token deletes it. A topic name works like a password, so a URL of another server drops the topics added for the previous one and names them; --keep-topics takes them along.
+Without options, an interactive wizard asks for the URL and token (terminal only). With no stored token, an empty token offers public topics without an account. --token - reads the token from a pipe, so it stays out of the shell history and the process list. --topic adds a topic to read, with a token or with --anonymous.
+
+```sh
+pass show ntfy/token | ntfy-mac setup --url https://ntfy.example.com --token -
+```
+
+--anonymous reads public topics without an account. It is refused while a token is stored, because that token would go to the new server; --forget-token deletes it. A topic name works like a password, so a URL of another server drops the topics added for the previous one and names them; --keep-topics takes them along.
 
 ```sh
 ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
@@ -126,9 +132,9 @@ ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
 | `--url` | option | url |  | no | The ntfy server URL. |
-| `--token` | option | string |  | no | An access token for the server. |
+| `--token` | option | string |  | no | An access token for the server, or - to read it from stdin. |
 | `--anonymous` | flag | boolean | `false` | no | Read public topics without an account; needs --url. |
-| `--topic` | option | string |  | no | With --anonymous: a topic to read. Repeatable. |
+| `--topic` | option | string |  | no | A topic to read; with --token or --anonymous. Repeatable. |
 | `--forget-token` | flag | boolean | `false` | no | With --anonymous: delete the stored token. |
 | `--keep-topics` | flag | boolean | `false` | no | Keep the added topics when the URL is another server. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
@@ -148,6 +154,7 @@ ntfy-mac setup
 ntfy-mac setup --url https://ntfy.example.com --token tk_...
 ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds
 ntfy-mac setup --url https://ntfy.example.com --token tk_... --keep-topics
+pass show ntfy/token | ntfy-mac setup --url https://ntfy.example.com --token - --topic alerts
 ```
 
 ## `ntfy-mac doctor`
