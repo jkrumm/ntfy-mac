@@ -300,6 +300,7 @@ jobs:
   commitlint:
     if: github.event_name == 'pull_request' # a direct push is linted by the local commit-msg hook
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
