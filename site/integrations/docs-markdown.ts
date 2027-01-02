@@ -1,6 +1,7 @@
 // The pages of /docs are the released files of ../docs (released-docs.ts), rendered as they are. Three things differ on the site: the file's own
-// title is the page's, a link between the rendered files points to its page and any other relative link to GitHub, and
-// each table cell carries its column's name, which a narrow screen shows instead of the header row.
+// title is the page's, a link between the rendered files points to its page and any other relative link to GitHub, each
+// table cell carries its column's name, which a narrow screen shows instead of the header row, and a "--" stays as typed
+// (smart punctuation would make it a dash, and a copied flag such as --json would fail).
 import { satteri } from '@astrojs/markdown-satteri'
 
 const DOCS = new URL('../.released/docs/', import.meta.url)
@@ -29,6 +30,8 @@ const elements = (node: Node, tag: string): Node[] =>
 
 export function docsMarkdown(pages: readonly string[]) {
   return satteri({
+    // Quotes and ellipses stay smart; the dashes do not (`{ dashes: false }`, satteri's SmartPunctuationOptions).
+    features: { smartPunctuation: { dashes: false } },
     hastPlugins: [
       // A factory: only the files of the docs are changed, never a guide.
       ({ fileURL }) =>
