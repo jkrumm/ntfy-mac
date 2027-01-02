@@ -1,0 +1,85 @@
+---
+// The head, header and footer every guide page and the guide index share.
+import 'basalt-ui/prose.css'
+import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
+import SiteHead from 'basalt-ui/astro/SiteHead.astro'
+import type { SiteHeadProps } from 'basalt-ui/astro'
+import { GUIDES, META, REPO } from '../words.ts'
+
+interface Props extends Pick<SiteHeadProps, 'title' | 'description' | 'type' | 'published' | 'modified' | 'authors' | 'breadcrumbs'> {}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead
+      {...Astro.props}
+      siteName="ntfy-mac"
+      locale="en_US"
+      image={{ src: '/og.png', alt: META.card, width: 1200, height: 630 }}
+      icons={{ ico: '/favicon.ico', svg: '/favicon.svg', appleTouch: '/apple-touch-icon.png' }}
+    />
+    <BasaltFonts />
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <header class="frame">
+      <a class="brand focus-ring" href="/"><img src="/favicon.svg" alt="" width="32" height="32" />ntfy-mac</a>
+      <a class="focus-ring" href={REPO}>GitHub</a>
+    </header>
+
+    <main><slot /></main>
+
+    <footer class="frame">
+      <nav aria-label="Guides">
+        <ul>
+          {[GUIDES.all, ...GUIDES.links].map(({ label, href }) => (
+            <li><a class="focus-ring" href={href}>{label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <a class="focus-ring" href="/">Home</a>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .frame {
+    /* SiteArticle's column: the header and footer start on its edge. */
+    max-inline-size: 75rem;
+    margin-inline: auto;
+    padding-inline: calc(var(--basalt-space) * 4);
+  }
+
+  header,
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--basalt-space) * 4);
+    padding-block: calc(var(--basalt-space) * 4);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--basalt-space) * 2);
+    font-weight: var(--basalt-weight-strong);
+    text-decoration: none;
+  }
+
+  footer {
+    color: var(--basalt-ink-muted);
+    font-size: var(--basalt-text-sm);
+    padding-block: calc(var(--basalt-space) * 12);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--basalt-space) * 2) calc(var(--basalt-space) * 6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

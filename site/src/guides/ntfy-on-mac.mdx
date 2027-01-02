@@ -2,14 +2,23 @@
 title: How to get ntfy notifications on a Mac
 description: Three ways to get ntfy notifications on a Mac, with the steps and one limit of each.
 date: 2027-01-01
+order: 1
 ---
 Each way's steps and its one limit were checked on 1 January 2027: the two ntfy ways against ntfy's own documentation, ntfy-mac against this project's docs.
 
 ## The web app from Safari
 
-1. Open https://ntfy.sh/app in Safari, or your self-hosted server's address.
-2. Type the topic name and click Subscribe.
-3. Open the Share menu and choose Add to Dock. This needs macOS 14 (Sonoma) or later.
+### 1. Open the web app
+
+Open https://ntfy.sh/app in Safari, or your self-hosted server's address.
+
+### 2. Subscribe to a topic
+
+Type the topic name and click Subscribe.
+
+### 3. Add it to the Dock
+
+Open the Share menu and choose Add to Dock. This needs macOS 14 (Sonoma) or later.
 
 **Limit:** The browser or the installed web app must be open for notifications to reach the Mac, although the ntfy tab can stay closed.
 
@@ -21,8 +30,17 @@ On a self-hosted server, set up Web Push before using the installed app:
 
 ## The ntfy command line client
 
-1. Install it with Homebrew (`brew install ntfy`, a community formula) or use the macOS binary from ntfy's install page.
-2. Write the subscription into `~/Library/Application Support/ntfy/client.yml`. On a self-hosted setup, put the server address in `default-host`.
+### 1. Install the client
+
+Install it with Homebrew, which has a community formula, or use the macOS binary from ntfy's install page.
+
+```sh
+brew install ntfy
+```
+
+### 2. Write the subscription
+
+Write the subscription into `~/Library/Application Support/ntfy/client.yml`. On a self-hosted setup, put the server address in `default-host`.
 
 ```yaml
 default-host: https://ntfy.sh
@@ -33,7 +51,13 @@ subscribe:
       priority: high,urgent
 ```
 
-3. Run `ntfy subscribe --from-config`. A high or urgent message on `alerts` then runs the `osascript` command, which shows the notification. The message goes in as an argument, so its text cannot change the script.
+### 3. Start listening
+
+```sh
+ntfy subscribe --from-config
+```
+
+A high or urgent message on `alerts` then runs the `osascript` command, which shows the notification. The message goes in as an argument, so its text cannot change the script.
 
 **Limit:** The client shows no notification by itself; only the command you write makes one.
 
@@ -41,9 +65,29 @@ subscribe:
 
 ntfy-mac is a menu bar app.
 
-1. Install it with `brew install --cask jkrumm/tap/ntfy-mac`.
-2. Connect with `ntfy-mac setup`.
-3. Follow a topic with `ntfy-mac subscribe <topic>`.
+<Figure caption="The ntfy-mac panel in the menu bar.">
+  <div className="mx-auto max-w-90">
+    <Shot name="panel" alt="The ntfy-mac panel open in the menu bar, with a list of alerts" sizes="360px" />
+  </div>
+</Figure>
+
+### 1. Install the app
+
+```sh
+brew install --cask jkrumm/tap/ntfy-mac
+```
+
+### 2. Connect your server
+
+```sh
+ntfy-mac setup
+```
+
+### 3. Follow a topic
+
+```sh
+ntfy-mac subscribe <topic>
+```
 
 **Limit:** It runs only on Apple Silicon Macs with macOS 15 or later, and it connects to one server at a time.
 

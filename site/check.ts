@@ -20,6 +20,7 @@ const decode = (html: string) =>
   html
     .replace(/<[^>]*>/g, '')
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
@@ -41,12 +42,13 @@ function commandFault(command: string): string | undefined {
 }
 
 // The home page and the guides: each built page's commands are checked the same way.
-// Astro builds a guide to dist/guides/<slug>/index.html; an empty list must not pass with nothing checked.
-const guides = readdirSync(new URL('./dist/guides/', import.meta.url), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => `./dist/guides/${entry.name}/index.html`)
-if (guides.length === 0) faults.push('no guide page is built under dist/guides')
-const pages = ['./dist/index.html', ...guides]
+// Astro builds src/guides/<slug>.mdx to dist/guides/<slug>/index.html, so a guide with no page fails the read;
+// an empty list must not pass with nothing checked.
+const guides = readdirSync(new URL('./src/guides/', import.meta.url))
+  .filter((name) => /\.mdx?$/.test(name))
+  .map((name) => `./dist/guides/${name.replace(/\.mdx?$/, '')}/index.html`)
+if (guides.length === 0) faults.push('no guide is in src/guides')
+const pages = ['./dist/index.html', './dist/guides/index.html', ...guides]
 const html = pages.map(read).join('\n')
 const commands = [...html.matchAll(/<(code|pre)\b[^>]*>([\s\S]*?)<\/\1>/g)]
   .map(([, , body = '']) => decode(body))
@@ -82,8 +84,8 @@ const claudeStart = usage.indexOf('\n## Claude Code\n')
 const claudeNext = usage.indexOf('\n## ', claudeStart + 1)
 const hook = /```json\n([\s\S]*?)\n```/.exec(usage.slice(claudeStart, claudeNext === -1 ? undefined : claudeNext))?.[1]
 if (claudeStart === -1 || hook === undefined) faults.push('docs/usage.md: no hook JSON in its Claude Code section')
-else if (!read('./src/guides/claude-code-ntfy.md').includes(hook))
-  faults.push('src/guides/claude-code-ntfy.md: the hook JSON is not the one in docs/usage.md')
+else if (!read('./src/guides/claude-code-ntfy.mdx').includes(hook))
+  faults.push('src/guides/claude-code-ntfy.mdx: the hook JSON is not the one in docs/usage.md')
 
 // Claims
 

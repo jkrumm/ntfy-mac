@@ -1,8 +1,10 @@
 // @ts-check
 import { copyFileSync } from 'node:fs'
+import mdx from '@astrojs/mdx'
+import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
 import { defineConfig } from 'astro/config'
-import { basaltAstro } from 'basalt-ui/astro'
+import { basaltAstro, basaltShiki } from 'basalt-ui/astro'
 import { cspHashes } from './integrations/csp-hashes.ts'
 import { fetchShots } from './integrations/shots.ts'
 
@@ -18,10 +20,14 @@ await fetchShots({
 export default defineConfig({
   site: 'https://ntfy-mac.jkrumm.com',
   trailingSlash: 'never',
+  // Every code fence of a guide: highlighted at build time, with a copy button (siteMdxComponents).
+  markdown: { shikiConfig: basaltShiki },
   integrations: [
+    react(),
     // `llms: false`: the copy above is llms.txt.
     basaltAstro({ crawl: { llms: false, twins: { 'src/guides': '/guides/' } } }),
     sitemap(),
+    mdx(),
     // Last: it hashes the inline scripts of the finished pages.
     cspHashes(),
   ],
