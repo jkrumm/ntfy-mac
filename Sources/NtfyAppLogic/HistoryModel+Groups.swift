@@ -128,7 +128,7 @@ extension HistoryModel {
   ) async throws(NtfyError) -> [StoredMessage] {
     let topic = stored.message.topic
     if openOnly {
-      return try await openList(in: inbox, config: config.load())
+      return try await openList(in: inbox, config: config.loadChecked())
         .filter { $0.message.topic == topic }
     }
     var query = currentQuery(limit: Self.exportPageSize)

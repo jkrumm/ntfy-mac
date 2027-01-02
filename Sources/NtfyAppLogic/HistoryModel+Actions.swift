@@ -97,7 +97,7 @@ extension HistoryModel: SenderActionReporting {
   /// answered.
   public func clear(_ scope: Scope) async {
     await record("Not cleared") { handles throws(NtfyError) in
-      let stored = try await config.load()
+      let stored = try await config.loadChecked()
       let now = clock.now()
       var pending = try await handles.inbox.unacknowledged(
         minPriority: AcknowledgePolicy(config: stored).clearThreshold
@@ -223,7 +223,7 @@ extension HistoryModel: SenderActionReporting {
     guard let inbox = handles?.inbox else { return nil }
     let started = clock.now()
     if openOnly {
-      let open = try await openList(in: inbox, config: config.load())
+      let open = try await openList(in: inbox, config: config.loadChecked())
       guard !open.isEmpty else { return nil }
       return try HistoryExporter.export(open, as: format, scope: nil, now: started)
     }
