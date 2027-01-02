@@ -34,6 +34,34 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func readAllReadsEverythingAndLeavesWhatIsOpen() async throws {
+    let rig = await rig()
+    let open = await waiting(rig)
+    #expect(rig.model.canRead(.all))
+    await rig.model.readAll(.all)
+    #expect(rig.model.totalUnread == 0)
+    #expect(!rig.model.canRead(.all))
+    #expect(await waiting(rig) == open)
+    rig.model.show(.open)
+    await rig.model.refresh()
+    #expect(!rig.model.rows.isEmpty)
+    #expect(!rig.model.canRead(.open))
+    rig.model.stop()
+  }
+
+  @Test func readAllOfATopicOrTheOpenViewTouchesOnlyThat() async throws {
+    let rig = await rig()
+    await rig.model.readAll(.topic("alerts"))
+    #expect(!rig.model.canRead(.topic("alerts")))
+    #expect(rig.model.canRead(.topic("ci")))
+    #expect(rig.model.canRead(.open))
+    rig.model.show(.open)
+    await rig.model.readAll(.open)
+    #expect(!rig.model.canRead(.open))
+    #expect(rig.model.canRead(.topic("ci")))
+    rig.model.stop()
+  }
+
   @Test func theOpenViewClearsWhatItListsAndEmptiesIt() async {
     let rig = await rig()
     rig.model.show(.open)

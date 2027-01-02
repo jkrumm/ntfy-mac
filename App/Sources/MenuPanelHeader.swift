@@ -1,36 +1,43 @@
 import NtfyAppLogic
 import SwiftUI
 
-/// The top of the menu bar panel: the verdict, the line below it, and the two buttons whose options
-/// open in place. A SwiftUI `Menu` would close the panel.
+/// The top of the menu bar panel: the verdict, the line below it, Done All, Read All and the two
+/// buttons whose options open in place. A SwiftUI `Menu` would close the panel.
 struct MenuPanelHeader: View {
   let model: AppModel
   let updates: UpdateMenuModel
   let now: Date
   @Binding var selection: PanelSelection
   let choose: (PanelOption) -> Void
+  /// Something is left for Done All.
+  let canClear: Bool
+  let perform: (PanelSelection.Command) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .top, spacing: 8) {
-        VStack(alignment: .leading, spacing: 2) {
+      // The status line sits under both, so the buttons take no width from it.
+      VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: 8) {
           Text(verbatim: model.verdict)
             .font(.title3.weight(.semibold))
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
-          status
+          Spacer(minLength: 0)
+          HStack(spacing: 4) {
+            action(.clear, "Done All", "checkmark.circle", key: " (⌘K)", enabled: canClear)
+            action(
+              .readAll, "Read All", "envelope.open", key: " (⇧⌘K)", enabled: model.canReadAll)
+            button(.pause, "Pause", model.isHolding ? "bell.slash.fill" : "bell.slash", key: " (P)")
+            button(.more, "More", "gearshape", key: "")
+          }
+          .font(.system(size: 14))
+          .foregroundStyle(.secondary)
         }
-        Spacer(minLength: 0)
-        HStack(spacing: 4) {
-          button(.pause, "Pause", model.isHolding ? "bell.slash.fill" : "bell.slash", key: " (P)")
-          button(.more, "More", "gearshape", key: "")
-        }
-        .font(.system(size: 14))
-        .foregroundStyle(.secondary)
+        status
       }
       .padding(.leading, 14)
       .padding(.trailing, 8)
-      .padding(.top, 12)
+      .padding(.top, 10)
       .padding(.bottom, 10)
       if let menu = selection.menu { options(menu) }
     }
@@ -70,6 +77,21 @@ struct MenuPanelHeader: View {
     .buttonStyle(MenuRowStyle(chosen: selection.menu == menu))
     .help(title + key)
     .accessibilityValue(selection.menu == menu ? "Expanded" : "Collapsed")
+  }
+
+  private func action(
+    _ command: PanelSelection.Command, _ title: String, _ symbol: String, key: String, enabled: Bool
+  ) -> some View {
+    Button {
+      perform(command)
+    } label: {
+      Label(title, systemImage: symbol)
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 24)
+    }
+    .buttonStyle(MenuRowStyle())
+    .disabled(!enabled)
+    .help(title + key)
   }
 
   private func options(_ menu: PanelSelection.Menu) -> some View {

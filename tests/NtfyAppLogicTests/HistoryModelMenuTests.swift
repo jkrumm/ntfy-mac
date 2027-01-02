@@ -64,8 +64,8 @@ import Testing
     let rig = HistoryModelRig()
     await rig.add("a", priority: .high)
     await rig.start()
-    // Without a selection only Clear has something to act on.
-    #expect(MessageCommand.allCases.filter(rig.model.canRun) == [.clear])
+    // Without a selection only Done All and Read All have something to act on.
+    #expect(MessageCommand.allCases.filter(rig.model.canRun) == [.clear, .readAll])
     await rig.model.select(alerts)
     #expect(
       MessageCommand.allCases.filter(rig.model.canRun)

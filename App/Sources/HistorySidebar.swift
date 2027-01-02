@@ -128,8 +128,10 @@ struct HistorySidebar: View {
   private func menu(_ item: Item) -> some View {
     Group {
       if let topic = name(item) { topicSettingsMenu(topic) }
-      Button("Clear") { Task { await model.clear(scope(of: item)) } }
+      Button("Done All") { Task { await model.clear(scope(of: item)) } }
         .disabled(!model.canClear(scope(of: item)))
+      Button("Read All") { Task { await model.readAll(scope(of: item)) } }
+        .disabled(!model.canRead(scope(of: item)))
       if item != .open {
         Divider()
         Button("Delete All Messages…", role: .destructive) { state.deletingAll = scope(of: item) }

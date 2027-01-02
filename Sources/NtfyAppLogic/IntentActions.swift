@@ -6,7 +6,7 @@ import NtfyCore
 public protocol IntentActing: Sendable {
   func pause(_ choice: PauseChoice) async throws -> String
   func resume() async throws -> String
-  /// What the panel's Clear does, for every topic or for `topic` alone.
+  /// What the panel's Done All does, for every topic or for `topic` alone.
   func clear(topic: String?) async throws -> String
   func send(topic: String, text: String, priority: Priority) async throws -> String
 }

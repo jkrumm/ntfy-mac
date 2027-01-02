@@ -11,6 +11,22 @@ struct HistoryToolbar: ToolbarContent {
 
   var body: some ToolbarContent {
     ToolbarItemGroup {
+      Button {
+        Task { await model.clear(model.scope) }
+      } label: {
+        Label("Done All", systemImage: "checkmark.circle")
+      }
+      .disabled(!model.canClear(model.scope))
+      .help("Done All: acknowledge what is open in this view and mark it read")
+
+      Button {
+        Task { await model.readAll(model.scope) }
+      } label: {
+        Label("Read All", systemImage: "envelope.open")
+      }
+      .disabled(!model.canRead(model.scope))
+      .help("Read All: mark this view read; what is open stays open")
+
       Menu {
         Picker("Priority", selection: $model.minPriority) {
           Text("Any priority").tag(Priority?.none)

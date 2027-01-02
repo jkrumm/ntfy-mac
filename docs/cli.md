@@ -66,7 +66,7 @@ Everything the History window does to a message has a command, except running a 
 | Action in the window | Command | Example | Notes |
 |-|-|-|-|
 | Done | `ntfy-mac ack` | `ntfy-mac ack alerts m1` | `--all` acknowledges everything that waits for it, an unanswered question too, `--all --topic <topic>` a whole topic. |
-| Mark read | `ntfy-mac read` | `ntfy-mac read alerts m1 --json` | Reading a message marks it read; `--no-mark` leaves it. Mark unread and mark all read have no command; `ack --all --topic <topic>` also marks a topic read, and acknowledges it. |
+| Mark read | `ntfy-mac read` | `ntfy-mac read alerts m1 --json` | Reading a message marks it read; `--no-mark` leaves it. `--all` is the window's Read All, `--all --topic <topic>` for one topic; neither acknowledges. Mark unread has no command. |
 | Remind me | `ntfy-mac remind` | `ntfy-mac remind alerts m1 --in 1h` | The window offers 15 minutes, 1 hour and tomorrow 08:00; `--until` takes any time. |
 | Delete | `ntfy-mac delete` | `ntfy-mac delete alerts m1` | `--topic <topic> --all` deletes every message of a topic. |
 | Open click URL | `ntfy-mac read` | `ntfy-mac read alerts m1 --no-mark --json` | Read only: the URL is the `click` field. The window opens http, https and mailto links only. |
@@ -94,7 +94,7 @@ Everything the History window does to a message has a command, except running a 
 | [`ntfy-mac glance`](#ntfy-mac-glance) | Show what is open, what recovered and what else arrived. |
 | [`ntfy-mac ls`](#ntfy-mac-ls) | List messages from the history, newest first. |
 | [`ntfy-mac search`](#ntfy-mac-search) | Search the history by text, newest first. |
-| [`ntfy-mac read`](#ntfy-mac-read) | Show one message in full and mark it read. |
+| [`ntfy-mac read`](#ntfy-mac-read) | Show one message in full and mark it read, or mark all read. |
 | [`ntfy-mac ack`](#ntfy-mac-ack) | Acknowledge a message, or every unacknowledged one. |
 | [`ntfy-mac remind`](#ntfy-mac-remind) | Show a message again later. |
 | [`ntfy-mac delete`](#ntfy-mac-delete) | Delete a message, or every message of a topic. |
@@ -1091,19 +1091,21 @@ ntfy-mac search deploy --topic builds --since 1d
 
 ## `ntfy-mac read`
 
-Show one message in full and mark it read.
+Show one message in full and mark it read, or mark all read.
 
 ```
-ntfy-mac read <topic> <id> [--no-mark]
+ntfy-mac read [<topic>] [<id>] [--no-mark] [--all] [--topic <string>]
 ```
 
-Marking read writes to the history database directly (WAL with a busy timeout, safe next to the running app); --no-mark leaves the state alone. An unknown message exits 1 with the error code not-found.
+Marking read writes to the history database directly (WAL with a busy timeout, safe next to the running app); --no-mark leaves the state alone. An unknown message exits 1 with the error code not-found. read --all [--topic T] marks every message read and acknowledges nothing, so what is open stays open.
 
 | Argument | Kind | Type | Default | Required | Description |
 |-|-|-|-|-|-|
-| `topic` | positional | string |  | yes | The topic. |
-| `id` | positional | string |  | yes | The message id. |
+| `topic` | positional | string |  | no | The topic. |
+| `id` | positional | string |  | no | The message id. |
 | `--no-mark` | flag | boolean | `false` | no | Do not mark the message read. |
+| `--all` | flag | boolean | `false` | no | Mark every message read, without acknowledging. |
+| `--topic` | option | string |  | no | With --all: only this topic. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 **Needs**
@@ -1118,6 +1120,7 @@ Marking read writes to the history database directly (WAL with a busy timeout, s
 ```sh
 ntfy-mac read alerts m1 --json
 ntfy-mac read alerts m1 --no-mark
+ntfy-mac read --all --topic alerts
 ```
 
 ## `ntfy-mac ack`

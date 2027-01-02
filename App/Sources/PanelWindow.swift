@@ -69,13 +69,16 @@ private final class PanelKeyView: NSView {
   private func takes(_ event: NSEvent) -> Bool {
     guard let window, event.window === window else { return false }
     let held = event.modifierFlags.intersection([.command, .option, .control, .shift])
-    let isCommand = held == .command
+    let isShifted = held == [.command, .shift]
+    let isCommand = held == .command || isShifted
     guard held.isEmpty || isCommand else { return false }
     // With Command a layout without Latin letters still types them.
     let characters =
       isCommand
       ? event.characters(byApplyingModifiers: .command) : event.charactersIgnoringModifiers
-    guard let key = PanelKey(characters ?? "", command: isCommand) else { return false }
+    guard let key = PanelKey(characters ?? "", command: isCommand, shift: isShifted) else {
+      return false
+    }
     // A held key moves through the rows; it does not repeat an action.
     if !event.isARepeat || key == .arrowUp || key == .arrowDown { action(key) }
     return true

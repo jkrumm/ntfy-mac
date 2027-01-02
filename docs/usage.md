@@ -22,12 +22,13 @@ Opening the panel or the History window counts as looking. Muted topics and topi
 
 ## The panel
 
-The menu bar panel says whether something needs you, and you settle it there with Done or Clear. Click the bell: below that answer are open groups from the last 24 hours, then new ones since your last look, six rows at most. Repeats share a row; the rest is only counted.
+The menu bar panel says whether something needs you, and you settle it there with Done or Done All. Click the bell: below that answer are open groups from the last 24 hours, then new ones since your last look, six rows at most. Repeats share a row; the rest is only counted.
 
 - **Open**: click a row to read it in History and mark it read. Open ones stay until done.
 - **Buttons**: A panel row shows up to three buttons, either the options of a question from `ask` or the `view` and `http` buttons of its newest message. One click runs one. An answered question leaves the open rows. History shows the options under the question, then the answer.
 - **Done** acknowledges every message of a row. It appears on hover or arrow-key selection, or when you reach it with Tab (System Settings > Keyboard > Keyboard navigation). VoiceOver finds it after its row.
-- **Clear** does the same for everything shown or counted, including older open messages. A question that still waits for an answer stays; answer it or press Done. New arrivals stay; History keeps everything.
+- **Done All**, the check mark button at the top of the menu bar panel, does what Done does for everything shown or counted, including older open messages. A question that still waits for an answer stays until you answer it or press Done. New arrivals stay, and History keeps everything.
+- **Read All**, the envelope button beside it, marks every message read and acknowledges nothing, so what is open stays open. In the panel, it leaves muted topics and topics hidden from All messages alone.
 
 | Key | What it does |
 |-|-|
@@ -35,7 +36,8 @@ The menu bar panel says whether something needs you, and you settle it there wit
 | Return | Open the chosen row in History |
 | 1, 2, 3 | In the panel, press the chosen row's buttons (after an answer, inactive until Up or Down). In the History list, answer the selected question |
 | Cmd-D | Done, then on to the next row |
-| Cmd-K | Clear |
+| Cmd-K | Done All |
+| Shift-Cmd-K | Read All |
 | Cmd-Y | Open History |
 | P | Show the pause options; arrows choose, Return takes one |
 | Escape | Close the options, then drop the choice, then close the panel |
@@ -58,7 +60,8 @@ The window opens on Open, without the search or filters of last time, and in the
 | Option-Cmd-F | Find in the selected message; Escape returns to its text |
 | Cmd-Plus, Cmd-Minus, Cmd-0 | Bigger text, smaller text, actual size (five sizes, kept) |
 | Cmd-D | Done |
-| Cmd-K | Clear everything in the shown view |
+| Cmd-K | Done All: everything in the shown view |
+| Shift-Cmd-K | Read All: mark the shown view read |
 | Shift-Cmd-U | Mark as read or unread |
 | Cmd-R | Remind in an hour |
 | Shift-Cmd-C | Copy text |
@@ -75,7 +78,7 @@ ntfy-mac offers four actions, with no setup, to the Shortcuts app, Spotlight and
 |-|-|
 | Pause Alerts | Holds notifications for 30 minutes, 1 hour (default), until 08:00 or until resumed. |
 | Resume Alerts | Ends a pause. |
-| Clear Alerts | Like the panel's Clear, marks alerts read and stops their repeats. Name a topic to clear only that one. |
+| Clear Alerts | Like the panel's Done All, marks alerts read and stops their repeats. Name a topic to clear only that one. |
 | Send Message | Publishes text with a priority to a topic on your server, without asking first. |
 
 ## Notification sounds

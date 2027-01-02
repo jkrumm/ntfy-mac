@@ -197,7 +197,10 @@ extension CommandSpec {
       examples: ["ntfy-mac search disk --json", "ntfy-mac search deploy --topic builds --since 1d"]),
     CommandSpec(
       "read", files: true, errors: ["not-found"] + history,
-      examples: ["ntfy-mac read alerts m1 --json", "ntfy-mac read alerts m1 --no-mark"]),
+      examples: [
+        "ntfy-mac read alerts m1 --json", "ntfy-mac read alerts m1 --no-mark",
+        "ntfy-mac read --all --topic alerts",
+      ]),
     CommandSpec(
       "ack", app: .launches, errors: appErrors,
       examples: ["ntfy-mac ack alerts m1", "ntfy-mac ack --all --topic alerts"]),

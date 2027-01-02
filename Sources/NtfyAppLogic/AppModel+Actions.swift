@@ -17,6 +17,16 @@ extension AppModel: SenderActionReporting {
     await settle(clearable(Self.groups(of: glance)))
   }
 
+  /// "Read All": marks every message read that "All messages" lists, and leaves what is open open.
+  public func readAll() async {
+    await record("Not marked as read") { handles throws(NtfyError) in
+      // An unreadable file is no empty config: its muted topics would be marked read.
+      let hidden = try await config.loadChecked().hiddenFromAll
+      try await handles.inbox.markAllRead { !hidden.contains($0) }
+    }
+    await loadGlance()
+  }
+
   /// `clear` on a glance read now, for a caller that has no panel open; `topic` narrows it to one
   /// topic. Returns how many messages it acknowledged.
   func clearShown(topic: String?) async throws(NtfyError) -> Int {

@@ -14,16 +14,19 @@ struct MenuRowStyle: ButtonStyle {
     let label: Label
     let strong: Bool
     let radius: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
 
     var body: some View {
       label
+        .opacity(isEnabled ? 1 : 0.35)
         .contentShape(Rectangle())
         .background(RoundedRectangle(cornerRadius: radius).fill(.primary.opacity(opacity)))
         .onHover { hovering = $0 }
     }
 
     private var opacity: Double {
+      if !isEnabled { return 0 }
       if strong { return 0.09 }
       return hovering ? 0.05 : 0
     }

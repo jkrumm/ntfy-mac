@@ -145,10 +145,6 @@ public final class HistoryModel {
   public var isDetailCurrent: Bool { selection != nil && detail?.key == selection }
   /// The message the buttons and keys of the detail act on.
   public var shownKey: MessageKey? { isDetailCurrent ? detail?.key : nil }
-  /// Unread messages of "All messages": the topics hidden from it do not count.
-  public var totalUnread: Int {
-    topics.reduce(0) { $0 + (hiddenTopics.contains($1.topic) ? 0 : $1.unread) }
-  }
   /// The topics "All messages" lists.
   public var shownInAll: [TopicSummary] { topics.filter { !hiddenTopics.contains($0.topic) } }
   /// The topics kept out of "All messages" (`TopicSettings.isHiddenFromAll`).

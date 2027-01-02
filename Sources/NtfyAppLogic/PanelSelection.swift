@@ -1,6 +1,7 @@
 /// A key the menu bar panel answers to.
 public enum PanelKey: Sendable, Hashable, CaseIterable {
-  case arrowUp, arrowDown, open, escape, done, clear, history, pause, settings, quit
+  /// `clear` is "Done All".
+  case arrowUp, arrowDown, open, escape, done, clear, readAll, history, pause, settings, quit
   /// The buttons of the chosen row, by their place.
   case first, second, third
 
@@ -15,9 +16,13 @@ public enum PanelKey: Sendable, Hashable, CaseIterable {
 
   /// - Parameters:
   ///   - characters: what the key types, without its modifiers.
-  ///   - command: Command is held. Any other modifier makes it no key of the panel.
-  public init?(_ characters: String, command: Bool) {
-    let keys = command ? Self.commandKeys : Self.plainKeys
+  ///   - command: Command is held.
+  ///   - shift: Shift is held too, which only Read All takes. Any other modifier makes it no key of
+  ///     the panel.
+  public init?(_ characters: String, command: Bool, shift: Bool = false) {
+    let keys =
+      shift
+      ? (command ? Self.shiftCommandKeys : [:]) : (command ? Self.commandKeys : Self.plainKeys)
     guard let key = keys[characters.lowercased()] else { return nil }
     self = key
   }
@@ -30,6 +35,7 @@ public enum PanelKey: Sendable, Hashable, CaseIterable {
   private static let commandKeys: [String: PanelKey] = [
     "d": .done, "k": .clear, "y": .history, ",": .settings, "q": .quit,
   ]
+  private static let shiftCommandKeys: [String: PanelKey] = ["k": .readAll]
 }
 
 /// An entry of the two lists that open below the header.
@@ -69,7 +75,8 @@ public struct PanelSelection: Sendable, Hashable {
     /// The row with this group key.
     case open(String)
     case done(String)
-    case clear, history
+    /// `clear` is "Done All".
+    case clear, readAll, history
     case choose(PanelOption)
     /// A button of a row.
     case press(PanelButton)
@@ -136,7 +143,7 @@ public struct PanelSelection: Sendable, Hashable {
     case .settings: return .choose(.settings)
     case .quit: return .choose(.quit)
     // The keys that change the rows wait until the options are closed.
-    case .done, .clear: return menu == nil ? settle(key, rows: rows) : nil
+    case .done, .clear, .readAll: return menu == nil ? settle(key, rows: rows) : nil
     case .first, .second, .third: return number(key.place, rows: rows, buttons: buttons)
     }
   }
@@ -156,6 +163,7 @@ public struct PanelSelection: Sendable, Hashable {
   }
 
   private mutating func settle(_ key: PanelKey, rows: [String]) -> Command? {
+    if key == .readAll { return .readAll }
     guard key == .done else { return .clear }
     guard let done = row else { return nil }
     row = Self.neighbour(of: done, in: rows)
