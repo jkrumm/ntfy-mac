@@ -26,6 +26,10 @@ import {
   SCRIPTS,
   WAYS,
 } from '../words.ts'
+import shots from '../shots/sizes.json'
+
+// The History picture's own shape: a wide layout reserves its height before the file loads.
+const history = shots['history-light']
 ---
 
 <!doctype html>
@@ -126,7 +130,7 @@ import {
           {HISTORY.text.map((text) => <p>{text}</p>)}
         </div>
         <pre><Command text={HISTORY.command} /></pre>
-        <div class="window">
+        <div class="window" style={`--shot-ratio: ${history.width} / ${history.height}`}>
           <Shot
             name="history"
             alt={HISTORY.alt}
@@ -490,7 +494,7 @@ import {
     }
 
     .window :global(img) {
-      aspect-ratio: auto;
+      aspect-ratio: var(--shot-ratio);
     }
 
     .connected ul,
