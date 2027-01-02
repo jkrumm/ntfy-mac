@@ -1,7 +1,8 @@
 ---
-// One file of ../docs as a page. The command line page starts with six tasks, then the file.
+// One released file of ../docs as a page. The command line page starts with six tasks, then the file.
 import { getEntry, render } from 'astro:content'
 import { SiteArticle, SiteNav, SitePager, siteDocsNav } from 'basalt-ui/static'
+import released from '../../../.released/release.json'
 import Copy from '../../components/Copy.astro'
 import GuidePage from '../../components/GuidePage.astro'
 import { DOC_IDS, docHref, docPages, type DocId } from '../../docs.ts'
@@ -32,6 +33,7 @@ const toc = [
   <SiteArticle title={title} description={description} toc={toc} tocLabel="Contents" navLabel={DOCS.title}>
     <SiteNav slot="nav" groups={groups} />
     <div class:list={['doc', { stacked: slug === 'settings' }]}>
+      <p class="version">{DOCS.version} {released.version}</p>
       {
         tasks && (
           <section class="tasks" aria-labelledby="tasks">
@@ -63,6 +65,11 @@ const toc = [
      the tables stack. */
   .doc.stacked {
     max-inline-size: 38rem;
+  }
+
+  .version {
+    color: var(--basalt-ink-muted);
+    font-size: var(--basalt-text-sm);
   }
 
   .tasks ul {

@@ -8,9 +8,9 @@ const guides = defineCollection({
   schema: z.object({ title: z.string(), description: z.string(), date: z.coerce.date(), order: z.number() }),
 })
 
-// The repo's own docs, rendered where they lie: never a copy in this folder. Titles are in words.ts.
+// The repo's own docs as the newest release has them, fetched by the build (released-docs.ts). Titles are in words.ts.
 const docs = defineCollection({
-  loader: glob({ pattern: `{${DOC_IDS.join(',')}}.md`, base: '../docs' }),
+  loader: glob({ pattern: `{${DOC_IDS.join(',')}}.md`, base: './.released/docs' }),
 })
 
 export const collections = { guides, docs }

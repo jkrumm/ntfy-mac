@@ -19,6 +19,7 @@ site/.basalt/sources.css
 site/public/llms.txt
 site/public/shots/
 site/src/shots/
+site/.released/
 
 # Claude Code runtime
 .claude/scheduled_tasks.lock

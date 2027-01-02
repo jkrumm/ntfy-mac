@@ -23,10 +23,11 @@ interface Release {
   assets: { name: string; browser_download_url: string }[]
 }
 
+const published = (release: Release) => !release.draft && !release.prerelease
+
 /** The newest published release with all six pictures, and their addresses. The list comes newest first. */
 export function newestShots(releases: Release[]): { tag: string; urls: string[] } {
-  for (const release of releases) {
-    if (release.draft || release.prerelease) continue
+  for (const release of releases.filter(published)) {
     const urls = SHOTS.flatMap(
       (shot) => release.assets.find((a) => a.name === `${shot}.png`)?.browser_download_url ?? [],
     )
@@ -45,12 +46,14 @@ async function get(url: string, headers: Record<string, string> = {}): Promise<R
  * Downloads the app's pictures: `pngs` gets them as they are, `avifs` gets `<picture>-<width>.avif` for the page and
  * `sizes.json` (both directories are gitignored). The AVIFs are made here because Alchemy's Astro build replaces the
  * image service with one that converts nothing. `GH_TOKEN` is optional: without it GitHub answers 60 requests an hour
- * and address.
+ * and address. Returns the tag of the newest published release, which may be newer than the pictures' one: a release
+ * without a picture added since does not hold the docs back.
  */
-export async function fetchShots({ pngs, avifs }: { pngs: URL; avifs: URL }): Promise<void> {
+export async function fetchShots({ pngs, avifs }: { pngs: URL; avifs: URL }): Promise<string> {
   const token = process.env['GH_TOKEN']
   const list = await get(RELEASES, token ? { Authorization: `Bearer ${token}` } : {})
-  const { tag, urls } = newestShots((await list.json()) as Release[])
+  const releases = (await list.json()) as Release[]
+  const { tag, urls } = newestShots(releases)
   await Promise.all([pngs, avifs].map((directory) => mkdir(directory, { recursive: true })))
   const sizes = await Promise.all(
     SHOTS.map(async (shot, i) => {
@@ -70,4 +73,5 @@ export async function fetchShots({ pngs, avifs }: { pngs: URL; avifs: URL }): Pr
   )
   await writeFile(new URL('sizes.json', avifs), JSON.stringify(Object.fromEntries(sizes)))
   console.log(`Pictures of ${tag}`)
+  return releases.find(published)?.tag_name ?? tag
 }

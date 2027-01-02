@@ -1,5 +1,5 @@
 // The facts of the built page, run by `make site-check` after the build: every `ntfy-mac` command in dist/index.html is
-// in docs/cli.md with its flags, and every sentence of src/words.ts has a row in docs/claims.md whose source says so.
+// in docs/cli.md with its flags (on /docs/cli: in the released one), and every sentence of src/words.ts has a row in docs/claims.md whose source says so.
 import { readdirSync, readFileSync } from 'node:fs'
 import * as words from './src/words.ts'
 
@@ -9,12 +9,16 @@ const faults: string[] = []
 // Commands
 
 /** The sections of docs/cli.md by command, such as `config quiet-hours set`. */
-const sections = new Map(
-  read('../docs/cli.md')
-    .split(/^#{2,4} (?=`ntfy-mac )/m)
-    .slice(1)
-    .map((section) => [/^`ntfy-mac ([^`]+)`/.exec(section)?.[1] ?? '', section]),
-)
+const commandSections = (path: string) =>
+  new Map(
+    read(path)
+      .split(/^#{2,4} (?=`ntfy-mac )/m)
+      .slice(1)
+      .map((section) => [/^`ntfy-mac ([^`]+)`/.exec(section)?.[1] ?? '', section]),
+  )
+const sections = commandSections('../docs/cli.md')
+/** The file /docs/cli is built from (integrations/released-docs.ts). */
+const released = commandSections('./.released/docs/cli.md')
 
 const decode = (html: string) =>
   html
@@ -26,16 +30,16 @@ const decode = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
 
-function commandFault(command: string): string | undefined {
+function commandFault(command: string, documented = sections): string | undefined {
   // Quoted text is an argument, never a command word or a flag.
   const parts = command.replace(/"[^"]*"/g, '_').split(/\s+/).slice(1)
   const names = parts.slice(0, parts.findIndex((part) => !/^[a-z][a-z-]*$/.test(part)) >>> 0)
-  while (names.length > 0 && !sections.has(names.join(' '))) names.pop()
-  const section = sections.get(names.join(' '))
+  while (names.length > 0 && !documented.has(names.join(' '))) names.pop()
+  const section = documented.get(names.join(' '))
   if (section === undefined) return 'no such command in docs/cli.md'
   // A group is documented, its bare name is not a way to call one of its commands.
   const next = parts[names.length]
-  if (next !== undefined && [...sections.keys()].some((name) => name.startsWith(names.join(' ') + ' ')))
+  if (next !== undefined && [...documented.keys()].some((name) => name.startsWith(names.join(' ') + ' ')))
     return `no command "${[...names, next].join(' ')}" in docs/cli.md`
   const flag = parts.find((part) => /^--?[a-z]/.test(part) && !section.includes(`\`${part}\``))
   return flag && `no flag ${flag} in its section of docs/cli.md`
@@ -64,7 +68,7 @@ for (const command of new Set(commands)) {
   if (fault) faults.push(`${command}: ${fault}`)
 }
 
-// The docs pages are the files of ../docs: every command of cli.md is a heading of /docs/cli, its six tasks are real
+// The docs pages are the released files of ../docs: every command of cli.md is a heading of /docs/cli, its six tasks are real
 // commands, and every link between the pages leads to a page and a heading that are there.
 const docs = ['', ...Object.keys(words.DOCS.pages)].map((id) => (id === '' ? '/docs' : `/docs/${id}`))
 const built = new Map(docs.map((path) => [path, read(`./dist${path}/index.html`)]))
@@ -73,11 +77,11 @@ const headings = new Set(
     decode(body).trim(),
   ),
 )
-for (const name of sections.keys())
+for (const name of released.keys())
   if (!headings.has(`ntfy-mac ${name}`)) faults.push(`/docs/cli has no heading: ntfy-mac ${name}`)
 for (const { command } of words.DOCS.tasks.items) {
-  const fault = commandFault(command)
-  if (fault) faults.push(`${command}: ${fault}`)
+  const fault = commandFault(command, released)
+  if (fault) faults.push(`/docs/cli: ${command}: ${fault}`)
 }
 for (const [path, page] of built)
   for (const [, href = ''] of page.matchAll(/<a\b[^>]*?\shref="((?:\/docs|#)[^"]*)"/g)) {
