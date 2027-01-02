@@ -6,8 +6,26 @@ import Command from '../components/Command.astro'
 import Copy from '../components/Copy.astro'
 import Desk from '../components/Desk.astro'
 import Shot from '../components/Shot.astro'
+import Ways from '../components/Ways.astro'
 import { DATE, DATE_TEXT, VERSION } from '../release.ts'
-import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META, PROMPT, REPO, SCRIPTS } from '../words.ts'
+import {
+  ALERT,
+  ASK,
+  BREW,
+  CONNECTED,
+  FEATURES,
+  FOOTER,
+  GUIDES,
+  HERO,
+  HISTORY,
+  INSTALL,
+  LABELS,
+  META,
+  PROMPT,
+  REPO,
+  SCRIPTS,
+  WAYS,
+} from '../words.ts'
 ---
 
 <!doctype html>
@@ -19,7 +37,7 @@ import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META,
       siteName="ntfy-mac"
       locale="en_US"
       icons={{ ico: '/favicon.ico', svg: '/favicon.svg', appleTouch: '/apple-touch-icon.png' }}
-      image={{ src: '/og.png', alt: `ntfy-mac: ${HERO.title}`, width: 1200, height: 630 }}
+      image={{ src: '/og.png', alt: META.card, width: 1200, height: 630 }}
       site={{
         name: 'ntfy-mac',
         type: 'SoftwareApplication',
@@ -58,6 +76,26 @@ import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META,
           </p>
         </div>
         <Desk count={2}><Shot name="panel" alt={HERO.alt} sizes="360px" first /></Desk>
+      </section>
+
+      <section class="frame connected" aria-labelledby="connected">
+        <h2 id="connected" class="text-title">{CONNECTED.title}</h2>
+        <ul>
+          {
+            CONNECTED.items.map(({ name, text }) => (
+              <li>
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="frame three" aria-labelledby="ways">
+        <h2 id="ways" class="text-title">{WAYS.title}</h2>
+        <Ways />
+        <p>{WAYS.text}</p>
       </section>
 
       <section class="frame alert" aria-labelledby="alert">
@@ -114,6 +152,11 @@ import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META,
           <p>{SCRIPTS.text}</p>
           {SCRIPTS.links.map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
         </div>
+      </section>
+
+      <section class="frame features" aria-labelledby="features">
+        <h2 id="features" class="text-title">{FEATURES.title}</h2>
+        <ul>{FEATURES.items.map((item) => <li>{item}</li>)}</ul>
       </section>
 
       <section class="frame setup" aria-labelledby="install">
@@ -250,7 +293,10 @@ import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META,
   .ask .frame,
   .history,
   .scripts,
-  .setup {
+  .setup,
+  .connected,
+  .three,
+  .features {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: calc(var(--basalt-space) * 8) calc(var(--basalt-space) * 16);
@@ -260,7 +306,10 @@ import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META,
   .ask .frame,
   .history,
   .scripts,
-  .setup {
+  .setup,
+  .connected,
+  .three,
+  .features {
     padding-block: calc(var(--basalt-space) * 14);
   }
 
@@ -371,8 +420,19 @@ import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META,
     gap: calc(var(--basalt-space) * 1);
   }
 
+  .connected li p,
+  .three > p,
   .scripts li p {
     color: var(--basalt-ink-muted);
+  }
+
+  .three > p {
+    justify-self: center;
+    text-align: center;
+  }
+
+  .features ul {
+    gap: calc(var(--basalt-space) * 3) calc(var(--basalt-space) * 16);
   }
 
   .scripts li pre {
@@ -433,6 +493,8 @@ import { ALERT, ASK, BREW, FOOTER, GUIDES, HERO, HISTORY, INSTALL, LABELS, META,
       aspect-ratio: auto;
     }
 
+    .connected ul,
+    .features ul,
     .scripts ul {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

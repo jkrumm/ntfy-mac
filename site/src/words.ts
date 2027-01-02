@@ -7,7 +7,9 @@ export const REPO = 'https://github.com/jkrumm/ntfy-mac'
 export const META = {
   title: 'ntfy client for Mac: menu bar app and CLI | ntfy-mac',
   description:
-    'ntfy-mac is a native ntfy client for the Mac: a menu bar app with history, and a CLI for scripts and agents.',
+    'ntfy-mac is an ntfy client that stays connected in the background of your Mac, shows alerts in the menu bar and works from the terminal.',
+  // The words drawn on public/og.png (brand/build.sh).
+  card: 'ntfy-mac: ntfy on your Mac',
 }
 
 export const BREW = 'brew install --cask jkrumm/tap/ntfy-mac'
@@ -33,13 +35,57 @@ export const LABELS = {
 }
 
 export const HERO = {
-  title: 'ntfy on your Mac',
+  title: 'The ntfy client that stays connected',
   text: [
-    'The menu bar panel shows what needs you.',
-    'You answer with a button, and the script that asked gets your answer.',
+    'It runs in the background, reconnects when your Mac wakes or comes back online, and fetches what it missed.',
+    'You see it in the menu bar, and your scripts and agents work with the same app from the terminal.',
   ],
   terms: 'Free, MIT. macOS 15, Apple Silicon.',
   alt: 'The menu bar panel: what is open with its buttons, what is new, and a count of the rest',
+}
+
+export const CONNECTED = {
+  title: 'Stays connected',
+  items: [
+    {
+      name: 'Wake and network',
+      text: 'When the Mac or its display wakes, or the network comes back, a lost connection is retried at once.',
+    },
+    { name: 'Silent connections', text: 'A connection that stops sending keepalives is replaced.' },
+    {
+      name: 'Gaps',
+      text: 'What arrived meanwhile is fetched, each message once, as long as the server still keeps it.',
+    },
+    {
+      name: 'Honest',
+      text: 'You get a notification when a rejected token stops it, and a note after a gap of more than an hour.',
+    },
+  ],
+}
+
+export const WAYS = {
+  title: 'One app, three ways in',
+  app: { name: 'The app, in the background', text: 'Connection, history, notifications' },
+  menu: 'Menu bar and History',
+  command: 'The ntfy-mac command',
+  agent: 'Your agent',
+  text: 'Every setting of the app has a command.',
+}
+
+export const FEATURES = {
+  title: 'What it does',
+  items: [
+    'Alerts carry the buttons their sender gave them.',
+    'A script can ask you a question and wait for the answer.',
+    'An urgent alert repeats until you press Done, up to twelve times.',
+    'Urgent and high alerts are time-sensitive, so a Focus can let them through.',
+    'Quiet hours and meetings can hold alerts back.',
+    'Each topic can be muted or given a minimum priority.',
+    'History is searchable and goes back 90 days.',
+    "An optional away digest can be summed up by your Mac's own model or an endpoint you choose.",
+    'Shortcuts actions can pause, resume and clear alerts, or send a message.',
+    'Your access token is kept in the Keychain.',
+  ],
 }
 
 export const ALERT = {
@@ -68,10 +114,7 @@ export const ASK = {
 
 export const HISTORY = {
   title: 'Searchable history',
-  text: [
-    'Messages stay on your Mac for 90 days, up to 1,000 per topic.',
-    'What arrived while you were offline is fetched later, without duplicates.',
-  ],
+  text: ['Messages stay on your Mac for 90 days, up to 1,000 per topic.'],
   command: 'ntfy-mac search deploy --since 1d',
   alt: 'The History window: topics on the left, messages by day beside them',
 }

@@ -1,0 +1,81 @@
+---
+// One app in the middle, the three ways into it around it. HTML rather than an SVG, so its words wrap on a phone.
+import { WAYS } from '../words.ts'
+---
+
+<ul class="ways">
+  <li class="menu">{WAYS.menu}</li>
+  <li class="app">
+    <strong>{WAYS.app.name}</strong>
+    <span>{WAYS.app.text}</span>
+  </li>
+  <li class="command">{WAYS.command}</li>
+  <li class="agent">{WAYS.agent}</li>
+</ul>
+
+<style>
+  .ways {
+    --join: calc(var(--basalt-space) * 8);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--join) calc(var(--basalt-space) * 3);
+    inline-size: 100%;
+    max-inline-size: 36rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+  }
+
+  li {
+    position: relative;
+    display: grid;
+    align-content: center;
+    padding: calc(var(--basalt-space) * 4) calc(var(--basalt-space) * 3);
+    border: 1px solid var(--basalt-input);
+    border-radius: var(--basalt-radius-card);
+    background: var(--basalt-card);
+    box-shadow: var(--basalt-shadow-raised);
+  }
+
+  .menu,
+  .app {
+    grid-column: 1 / -1;
+  }
+
+  .menu {
+    justify-self: center;
+    inline-size: calc(50% - var(--basalt-space) * 1.5);
+    min-inline-size: 12rem;
+  }
+
+  .app {
+    border-color: var(--basalt-ink-muted);
+    padding-block: calc(var(--basalt-space) * 6);
+  }
+
+  .app span {
+    color: var(--basalt-ink-muted);
+  }
+
+  /* The line from each way to the app. */
+  .menu::after,
+  .command::before,
+  .agent::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inline-size: 1px;
+    block-size: var(--join);
+    background: var(--basalt-ink-faint);
+  }
+
+  .menu::after {
+    inset-block-start: 100%;
+  }
+
+  .command::before,
+  .agent::before {
+    inset-block-end: 100%;
+  }
+</style>

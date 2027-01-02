@@ -18,6 +18,7 @@ on:
       # The sources of site/docs/claims.md; site/check.ts fails when one is missing here.
       - LICENSE
       - README.md
+      - Sources/NtfyCore/Config.swift
       - Sources/NtfyCore/History.swift
       - docs/cli.md
       - docs/how-it-works.md
