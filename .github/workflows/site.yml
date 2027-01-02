@@ -24,6 +24,7 @@ on:
       - docs/how-it-works.md
       - docs/install.md
       - docs/settings.md
+      - docs/troubleshooting.md
       - docs/usage.md
       - .github/workflows/site.yml
   pull_request:

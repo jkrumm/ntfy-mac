@@ -1,10 +1,16 @@
 import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
+import { DOC_IDS } from './docs.ts'
 
 const guides = defineCollection({
   loader: glob({ pattern: '*.mdx', base: './src/guides' }),
   schema: z.object({ title: z.string(), description: z.string(), date: z.coerce.date(), order: z.number() }),
 })
 
-export const collections = { guides }
+// The repo's own docs, rendered where they lie: never a copy in this folder. Titles are in words.ts.
+const docs = defineCollection({
+  loader: glob({ pattern: `{${DOC_IDS.join(',')}}.md`, base: '../docs' }),
+})
+
+export const collections = { guides, docs }

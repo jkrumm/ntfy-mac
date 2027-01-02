@@ -5,6 +5,7 @@ import { buttonVariants } from 'basalt-ui/ui/button'
 import Command from '../components/Command.astro'
 import Copy from '../components/Copy.astro'
 import Desk from '../components/Desk.astro'
+import HeaderNav from '../components/HeaderNav.astro'
 import Shot from '../components/Shot.astro'
 import Ways from '../components/Ways.astro'
 import { DATE, DATE_TEXT, VERSION } from '../release.ts'
@@ -59,7 +60,7 @@ const history = shots['history-light']
   <body class="bg-background text-foreground antialiased">
     <header class="frame">
       <span><img src="/favicon.svg" alt="" width="32" height="32" />ntfy-mac</span>
-      <a class="focus-ring" href={REPO}>{LABELS.github}</a>
+      <HeaderNav />
     </header>
 
     <main>
@@ -232,7 +233,6 @@ const history = shots['history-light']
     color: var(--basalt-ink-muted);
   }
 
-  header a,
   .links a {
     padding-block: calc(var(--basalt-space) * 1);
     text-decoration-line: underline;
@@ -241,7 +241,6 @@ const history = shots['history-light']
     color: var(--basalt-ink);
   }
 
-  header a:hover,
   .links a:hover {
     text-decoration-color: currentColor;
   }

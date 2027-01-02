@@ -11,7 +11,7 @@
   # no-transform: Cloudflare then injects no script (Web Analytics beacon, JavaScript detections) into a page, which the
   # CSP would block; this site has no analytics. The two rules below replace it for their files, which stay compressed.
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'inline-hashes'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'inline-hashes'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 # Content-hashed build output: a changed file is a new URL. Not a one-year cache: this rule also answers a file the
 # deploy does not have yet (a 404 during a rollout), and a browser would keep that answer for a year.

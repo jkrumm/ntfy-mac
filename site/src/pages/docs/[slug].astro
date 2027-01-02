@@ -1,0 +1,128 @@
+---
+// One file of ../docs as a page. The command line page starts with six tasks, then the file.
+import { getEntry, render } from 'astro:content'
+import { SiteArticle, SiteNav, SitePager, siteDocsNav } from 'basalt-ui/static'
+import Copy from '../../components/Copy.astro'
+import GuidePage from '../../components/GuidePage.astro'
+import { DOC_IDS, docHref, docPages, type DocId } from '../../docs.ts'
+import { DOCS, LABELS } from '../../words.ts'
+
+export function getStaticPaths() {
+  return DOC_IDS.map((slug) => ({ params: { slug } }))
+}
+
+const slug = Astro.params.slug as DocId
+const entry = await getEntry('docs', slug)
+if (!entry) throw new Error(`docs/${slug}.md is not there`)
+const { Content, headings } = await render(entry)
+const { title, description } = DOCS.pages[slug]
+const { groups, prev, next } = siteDocsNav(docPages, docHref(slug))
+const tasks = slug === 'cli' ? DOCS.tasks : undefined
+const toc = [
+  ...(tasks ? [{ id: 'tasks', label: tasks.title, level: 2 }] : []),
+  ...headings.map(({ slug, text, depth }) => ({ id: slug, label: text, level: depth })),
+]
+---
+
+<GuidePage
+  title={`${title} | ntfy-mac`}
+  description={description}
+  breadcrumbs={[{ label: 'Home', href: '/' }, { label: DOCS.title, href: DOCS.all.href }, { label: title }]}
+>
+  <SiteArticle title={title} description={description} toc={toc} tocLabel="Contents" navLabel={DOCS.title}>
+    <SiteNav slot="nav" groups={groups} />
+    <div class:list={['doc', { stacked: slug === 'settings' }]}>
+      {
+        tasks && (
+          <section class="tasks" aria-labelledby="tasks">
+            <h2 id="tasks">{tasks.title}</h2>
+            <ul>
+              {tasks.items.map(({ title, command }) => (
+                <li>
+                  <h3>{title}</h3>
+                  <Copy text={command} label={LABELS.copy} name={`Copy the command: ${title}`} shown />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      <Content />
+    </div>
+    <SitePager slot="footer" label={DOCS.title} prevLabel="Previous" nextLabel="Next" prev={prev} next={next} />
+  </SiteArticle>
+</GuidePage>
+
+<style>
+  .doc {
+    container-type: inline-size;
+    overflow-wrap: break-word;
+  }
+
+  /* Settings' rows hold long commands and keys that no five columns fit: below the width where
+     the tables stack. */
+  .doc.stacked {
+    max-inline-size: 38rem;
+  }
+
+  .tasks ul {
+    display: grid;
+    gap: calc(var(--basalt-space) * 4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .tasks h3 {
+    margin: 0 0 calc(var(--basalt-space) * 1);
+    font-size: var(--basalt-text-sm);
+  }
+
+  /* A command's usage line wraps rather than hiding its last flags. */
+  .doc :global(pre) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .doc :global(table) {
+    inline-size: 100%;
+  }
+
+  /* `break-word` keeps a column at least as wide as its longest word, so none is cut in two. */
+  .doc :global(:is(th, td)) {
+    overflow-wrap: break-word;
+  }
+
+  /* Too narrow for columns: each row is a block, each cell says its column's name. */
+  @container (max-width: 38rem) {
+    .doc :global(:is(table, tbody, tr, td)) {
+      display: block;
+    }
+
+    .doc :global(thead) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .doc :global(tr) {
+      padding-block: calc(var(--basalt-space) * 2);
+      border-block-end: 1px solid var(--basalt-hairline);
+    }
+
+    .doc :global(td) {
+      padding: calc(var(--basalt-space) * 0.5) 0;
+      border: 0;
+    }
+
+    .doc :global(td:empty) {
+      display: none;
+    }
+
+    .doc :global(td)::before {
+      content: attr(data-label) ': ';
+      color: var(--basalt-ink-muted);
+    }
+  }
+</style>
