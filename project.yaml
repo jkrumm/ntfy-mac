@@ -54,7 +54,7 @@ hygiene:
 # The public record of the project (factory project schema, `about`): what the owner's About line and the product page show.
 about:
   title: "ntfy-mac"
-  line: "Native ntfy client for Mac. Menu bar app, searchable history, and a CLI for scripts and agents."
+  line: "Native Mac ntfy client, self-reconnecting in the background. Menu bar, CLI for scripts and agents."
   text: "A menu bar app that keeps the stream open, recovers messages missed offline and drops duplicates. A full CLI for scripts and agents."
   site: https://ntfy-mac.jkrumm.com
   state: live

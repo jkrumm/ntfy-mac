@@ -38,7 +38,7 @@ Pull request: https://github.com/jaywcjlove/awesome-mac/pull/7227 (Menu Bar Tool
 
 ## AlternativeTo
 
-Not submitted: it needs the owner's account. "Suggest new application" in the user menu; search for ntfy-mac first.
+Submitted by the owner on 2 January 2027, not yet confirmed. The description below is the one to send if the entry is edited.
 
 | Field | Text |
 |-|-|
@@ -53,7 +53,7 @@ Not submitted: it needs the owner's account. "Suggest new application" in the us
 
 Description:
 
-> ntfy-mac is a native ntfy client for the Mac. Its menu bar panel shows what needs you, and messages stay searchable on your Mac. Quiet hours hold alerts back overnight, and a CLI with JSON output serves scripts and coding agents. It needs macOS 15 or later on Apple Silicon and is not affiliated with ntfy LLC.
+> ntfy-mac is a native ntfy client for the Mac that stays connected in the background. It reconnects after sleep or a network change and fetches missed messages the server still keeps. Alerts show in the menu bar with their sender's buttons; an urgent one repeats until you press Done, up to twelve times. Quiet hours can hold alerts back. History is searchable and goes back 90 days. A command line with JSON output lets scripts and coding agents ask you a question and wait for the answer. Free, MIT, for macOS 15 or later on Apple Silicon. One server at a time. Not affiliated with ntfy LLC.
 
 Link: not yet listed.
 
