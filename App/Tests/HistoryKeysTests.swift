@@ -5,7 +5,7 @@ import NtfyCore
 import Testing
 
 /// The History window's keys: where the focus goes and what may run while a field has it.
-@MainActor @Suite(.serialized, .timeLimit(.minutes(1)))
+@MainActor @Suite(.serialized, .timeLimit(.minutes(1)), .ownProcess)
 struct HistoryKeysTests {
   private func popover(of host: WindowHost) -> NSWindow? {
     NSApplication.shared.windows.first {
