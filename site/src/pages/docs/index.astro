@@ -1,0 +1,13 @@
+---
+// The docs index: one row per rendered file of ../docs.
+import { SiteArticle, SitePostList } from 'basalt-ui/static'
+import GuidePage from '../../components/GuidePage.astro'
+import { docPages } from '../../docs.ts'
+import { DOCS } from '../../words.ts'
+---
+
+<GuidePage title={DOCS.page} description={DOCS.text}>
+  <SiteArticle title={DOCS.title} description={DOCS.text}>
+    <SitePostList label={DOCS.title} posts={docPages} />
+  </SiteArticle>
+</GuidePage>

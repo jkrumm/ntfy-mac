@@ -1,11 +1,12 @@
 ---
-// The head, header and footer every guide page and the guide index share.
+// The head, header and footer every guide and docs page shares.
 import 'basalt-ui/prose.css'
 import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
 import SiteHead from 'basalt-ui/astro/SiteHead.astro'
 import type { SiteHeadProps } from 'basalt-ui/astro'
+import HeaderNav from './HeaderNav.astro'
 import { guideLinks } from '../guides.ts'
-import { GUIDES, META, REPO } from '../words.ts'
+import { DOCS, GUIDES, META } from '../words.ts'
 
 interface Props extends Pick<SiteHeadProps, 'title' | 'description' | 'type' | 'published' | 'modified' | 'authors' | 'breadcrumbs'> {}
 
@@ -27,15 +28,15 @@ const links = await guideLinks()
   <body class="bg-background text-foreground antialiased">
     <header class="frame">
       <a class="brand focus-ring" href="/"><img src="/favicon.svg" alt="" width="32" height="32" />ntfy-mac</a>
-      <a class="focus-ring" href={REPO}>GitHub</a>
+      <HeaderNav />
     </header>
 
     <main><slot /></main>
 
     <footer class="frame">
-      <nav aria-label="Guides">
+      <nav aria-label="Pages">
         <ul>
-          {[GUIDES.all, ...links].map(({ label, href }) => (
+          {[DOCS.all, GUIDES.all, ...links].map(({ label, href }) => (
             <li><a class="focus-ring" href={href}>{label}</a></li>
           ))}
         </ul>

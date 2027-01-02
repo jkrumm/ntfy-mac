@@ -146,7 +146,7 @@ export const SCRIPTS = {
   text: 'Every command can print JSON, and exit codes are stable.',
   links: [
     { label: 'llms.txt for your agent', href: '/llms.txt' },
-    { label: 'All commands', href: `${REPO}/blob/master/docs/cli.md` },
+    { label: 'All commands', href: '/docs/cli' },
   ],
 }
 
@@ -171,6 +171,49 @@ export const GUIDES = {
   page: 'Guides | ntfy-mac',
   text: 'Steps to get ntfy notifications on your Mac and to hear from Claude Code when it waits for you.',
   all: { label: 'All guides', href: '/guides' },
+}
+
+export const DOCS = {
+  title: 'Docs',
+  page: 'Docs | ntfy-mac',
+  text: 'The command line, every setting and how ntfy-mac works.',
+  all: { label: 'Docs', href: '/docs' },
+  /** One page per file of ../docs, by the file's name, in reading order. */
+  pages: {
+    cli: { title: 'Command line', description: 'Every command with its flags, exit codes and error codes.' },
+    settings: { title: 'Settings', description: 'Every app setting and the command that sets it.' },
+    usage: { title: 'Usage', description: 'Menu bar panel, History window, sounds, Shortcuts and scripts.' },
+    'how-it-works': {
+      title: 'How it works',
+      description: 'How the app holds the server connection, keeps history and notifies you.',
+    },
+    troubleshooting: { title: 'Troubleshooting', description: 'What to check when no notification or banner appears.' },
+  },
+  /** The top of the command line page. */
+  tasks: {
+    title: 'Six common tasks',
+    items: [
+      { title: 'Ask a person', command: 'ntfy-mac ask "Deploy v2 to production?"' },
+      { title: 'Notify', command: 'ntfy-mac notify -t Build -m "Tests passed"' },
+      { title: 'Wait for a message', command: 'ntfy-mac wait --topic builds --match approve --timeout 600' },
+      { title: 'Search', command: 'ntfy-mac search deploy --since 1d' },
+      { title: 'Change a setting', command: 'ntfy-mac config quiet-hours set --start 22:00 --end 07:00' },
+      { title: 'Check health', command: 'ntfy-mac doctor' },
+    ],
+  },
+}
+
+/** The words of the site search. */
+export const SEARCH = {
+  label: 'Search',
+  placeholder: 'Search docs and guides',
+  closeLabel: 'Close search',
+  allLabel: 'All',
+  typeLabels: { docs: 'Docs', guide: 'Guides' },
+  emptyLabel: 'No page matches.',
+  resultsLabel: 'Results',
+  loadingLabel: 'Searching',
+  errorLabel: 'Search could not load.',
 }
 
 export const FOOTER = {

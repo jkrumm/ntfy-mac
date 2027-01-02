@@ -64,6 +64,29 @@ for (const command of new Set(commands)) {
   if (fault) faults.push(`${command}: ${fault}`)
 }
 
+// The docs pages are the files of ../docs: every command of cli.md is a heading of /docs/cli, its six tasks are real
+// commands, and every link between the pages leads to a page and a heading that are there.
+const docs = ['', ...Object.keys(words.DOCS.pages)].map((id) => (id === '' ? '/docs' : `/docs/${id}`))
+const built = new Map(docs.map((path) => [path, read(`./dist${path}/index.html`)]))
+const headings = new Set(
+  [...(built.get('/docs/cli') ?? '').matchAll(/<h([2-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map(([, , body = '']) =>
+    decode(body).trim(),
+  ),
+)
+for (const name of sections.keys())
+  if (!headings.has(`ntfy-mac ${name}`)) faults.push(`/docs/cli has no heading: ntfy-mac ${name}`)
+for (const { command } of words.DOCS.tasks.items) {
+  const fault = commandFault(command)
+  if (fault) faults.push(`${command}: ${fault}`)
+}
+for (const [path, page] of built)
+  for (const [, href = ''] of page.matchAll(/<a\b[^>]*?\shref="((?:\/docs|#)[^"]*)"/g)) {
+    const [to = '', id] = href.split('#')
+    const target = built.get(to || path)
+    if (target === undefined) faults.push(`${path}: link to no page: ${href}`)
+    else if (id && !target.includes(`id="${id}"`)) faults.push(`${path}: link to no heading: ${href}`)
+  }
+
 // The README's commands are checked the same way: the ntfy-mac lines of its code blocks and its code spans.
 const readme = read('../README.md')
 const readmeCommands: string[] = []
@@ -95,7 +118,8 @@ const collect = (value: unknown): void => {
     if (value.endsWith('.')) sentences.add(value)
   } else if (value !== null && typeof value === 'object') Object.values(value).forEach(collect)
 }
-const { PROMPT: _instructions, ...claims } = words
+// The search's words are labels of its controls, not claims about the app.
+const { PROMPT: _instructions, SEARCH: _labels, ...claims } = words
 collect(claims)
 
 const rows = read('./docs/claims.md')

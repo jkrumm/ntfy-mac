@@ -9,6 +9,7 @@
     "alchemy": "bun --bun node_modules/.bin/alchemy"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.1",
     "@astrojs/mdx": "8.2.1",
     "@astrojs/react": "7.1.11",
     "@astrojs/sitemap": "3.7.8",
@@ -26,6 +27,7 @@
     "@tailwindcss/vite": "4.3.5",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.2",
+    "pagefind": "1.6.0",
     "tailwindcss": "4.3.5"
   },
   "overrides": {

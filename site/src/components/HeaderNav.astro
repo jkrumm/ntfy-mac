@@ -1,0 +1,32 @@
+---
+// The right side of every page's header.
+import SiteSearch from 'basalt-ui/astro/SiteSearch.astro'
+import { DOCS, LABELS, REPO, SEARCH } from '../words.ts'
+---
+
+<div>
+  <a class="focus-ring" href={DOCS.all.href}>{DOCS.all.label}</a>
+  <a class="focus-ring" href={REPO}>{LABELS.github}</a>
+  <SiteSearch {...SEARCH} />
+</div>
+
+<style>
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--basalt-space) * 5);
+  }
+
+  a {
+    padding-block: calc(var(--basalt-space) * 1);
+    color: var(--basalt-ink);
+    text-decoration-line: underline;
+    text-decoration-color: var(--basalt-ink-faint);
+    text-underline-offset: 0.25em;
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+</style>

@@ -55,3 +55,11 @@ Each sentence of the page (`src/words.ts`) and the words in this repo that prove
 | Connects to one server at a time. | docs/settings.md | Server URL \| config.json: `url` |
 | Steps to get ntfy notifications on your Mac and to hear from Claude Code when it waits for you. | docs/usage.md | ## Claude Code |
 | Not affiliated with ntfy LLC. | README.md | Not affiliated with ntfy LLC. |
+| The command line, every setting and how ntfy-mac works. | docs/how-it-works.md | The CLI is a second front end over the same core. |
+| Every command with its flags, exit codes and error codes. | docs/cli.md | ## Exit codes |
+| Every command with its flags, exit codes and error codes. | docs/cli.md | ## Error codes |
+| Every app setting and the command that sets it. | docs/settings.md | Every setting the app's Settings window shows has a command. |
+| Menu bar panel, History window, sounds, Shortcuts and scripts. | docs/usage.md | ## The History window |
+| Menu bar panel, History window, sounds, Shortcuts and scripts. | docs/usage.md | ## Shortcuts, Spotlight and launchers |
+| How the app holds the server connection, keeps history and notifies you. | docs/how-it-works.md | it holds the stream, posts notifications and writes the history |
+| What to check when no notification or banner appears. | docs/troubleshooting.md | **No notifications appearing** |
