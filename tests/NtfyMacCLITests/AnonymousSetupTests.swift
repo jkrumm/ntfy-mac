@@ -151,7 +151,6 @@ private actor ReadOnlyConfigStore: ConfigStore {
     ["--anonymous", "--topic", "builds"],
     ["--anonymous", "--url", "https://new.test"],
     ["--anonymous", "--url", "https://new.test", "--topic", "bad topic"],
-    ["--url", "https://new.test", "--token", "tk_x", "--topic", "builds"],
     ["--url", "https://new.test", "--token", "tk_x", "--forget-token"],
   ])
   func wrongCombinationsAreUsageErrors(flags: [String]) async {

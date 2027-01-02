@@ -56,9 +56,10 @@ public struct PublicServerSetup: Sendable {
     } catch {
       throw .unreadable(error)
     }
-    let left = keepTopics ? [] : stored.topicsLeftBehind(by: url)
-    let dropped = left.filter { !added.contains($0) }
-    let wanted = Self.adding(added, to: stored.extraTopics.filter { !left.contains($0) })
+    let dropped = stored.topicsDropped(by: url, keepingTopics: keepTopics, adding: added)
+    var moved = stored
+    moved.move(to: url, keepingTopics: keepTopics)
+    let wanted = moved.extraTopics.addingTopics(added)
     guard !wanted.isEmpty else { throw .noTopic(dropped: dropped) }
     // Any stored token counts, whichever server it was saved for.
     let held = [previous, stored.token].contains { $0?.isEmpty == false }
@@ -85,7 +86,7 @@ public struct PublicServerSetup: Sendable {
         stored.move(to: url, keepingTopics: keepTopics)
         stored.token = nil
         stored.anonymous = true
-        stored.extraTopics = Self.adding(added, to: stored.extraTopics)
+        stored.addTopics(added)
       }
     } catch {
       var restore: NtfyError?
@@ -98,9 +99,5 @@ public struct PublicServerSetup: Sendable {
       }
       throw .notSaved(error, restore: restore)
     }
-  }
-
-  private static func adding(_ topics: [String], to existing: [String]) -> [String] {
-    topics.reduce(into: existing) { if !$0.contains($1) { $0.append($1) } }
   }
 }

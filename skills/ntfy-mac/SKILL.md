@@ -1,6 +1,6 @@
 ---
 name: ntfy-mac
-description: "Reach the person at this Mac: ask a question and get the answer, or send a notification."
+description: "Reach the person at this Mac: ask a question and get the answer, or send a notification. Also set ntfy-mac up."
 ---
 
 # ntfy-mac
@@ -10,6 +10,25 @@ Run this before asking, to see what already waits for the person:
 ```sh
 ntfy-mac glance
 ```
+
+## Set up
+
+Install unless `ntfy-mac version` works: `brew install --cask jkrumm/tap/ntfy-mac`. Ask for the server, the topics and where the token sits in a password manager, never for the token. Pipe it from the manager's CLI into `ntfy-mac setup --url <server> --token - --topic <topic>`, never into an argument, a file or your output. A public topic needs none: `ntfy-mac setup --anonymous --url <server> --topic <topic>`.
+
+Then set what the person wants (the values are examples) and check. A digest key is piped into `ntfy-mac config summary-key set`.
+
+```sh
+ntfy-mac config quiet-hours set --start 22:00 --end 07:00
+ntfy-mac config set summary.enabled on
+ntfy-mac config set summary.provider openai
+ntfy-mac config set summary.endpoint https://llm.example.com/v1
+ntfy-mac login-item on
+ntfy-mac start
+ntfy-mac publish builds -m "ntfy-mac is set up"
+ntfy-mac doctor
+```
+
+Only the person can allow notifications (macOS asks, or System Settings, Notifications).
 
 ## Ask
 
@@ -34,13 +53,6 @@ ntfy-mac notify --clear deploy
 
 ## Exit codes
 
-| Code | Meaning |
-|-|-|
-| 0 | Done |
-| 1 | Failed; `--json` names the reason in `error.code` |
-| 2 | Invalid flags or values; nothing was done |
-| 3 | The server rejected the token |
-| 4 | The app is not running, or a permission is missing |
-| 7 | The ntfy server is unreachable |
+0 done. 1 failed, `--json` names the reason in `error.code`. 2 invalid flags or values, nothing was done. 3 the server rejected the token. 4 the app is not running or a permission is missing. 7 the ntfy server is unreachable.
 
 `ntfy-mac <command> --help` tells more about one command.

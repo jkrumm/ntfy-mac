@@ -88,6 +88,8 @@ extension CommandSpec {
         "ntfy-mac setup", "ntfy-mac setup --url https://ntfy.example.com --token tk_...",
         "ntfy-mac setup --anonymous --url https://ntfy.sh --topic builds",
         "ntfy-mac setup --url https://ntfy.example.com --token tk_... --keep-topics",
+        "pass show ntfy/token | ntfy-mac setup --url https://ntfy.example.com --token - "
+          + "--topic alerts",
       ]),
     CommandSpec(
       "doctor", app: .optional, server: true, files: true,

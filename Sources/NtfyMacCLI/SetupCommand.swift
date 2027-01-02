@@ -9,6 +9,9 @@ struct SetupCommand: CLICommand {
     discussion: """
       Without options, an interactive wizard asks for the URL and token (terminal only). With no
       stored token, an empty token offers public topics without an account.
+      --token - reads the token from a pipe, so it stays out of the shell history and the process
+      list. --topic adds a topic to read, with a token or with --anonymous.
+        pass show ntfy/token | ntfy-mac setup --url https://ntfy.example.com --token -
       --anonymous reads public topics without an account. It is refused while a token is stored,
       because that token would go to the new server; --forget-token deletes it.
       A topic name works like a password, so a URL of another server drops the topics added for
@@ -18,11 +21,12 @@ struct SetupCommand: CLICommand {
   )
 
   @Option(name: .long, help: "The ntfy server URL.") var url: String?
-  @Option(name: .long, help: "An access token for the server.") var token: String?
+  @Option(name: .long, help: "An access token for the server, or - to read it from stdin.")
+  var token: String?
   @Flag(name: .long, help: "Read public topics without an account; needs --url.")
   var anonymous = false
   @Option(
-    name: .customLong("topic"), help: "With --anonymous: a topic to read.")
+    name: .customLong("topic"), help: "A topic to read; with --token or --anonymous.")
   var topics: [String] = []
   @Flag(name: .long, help: "With --anonymous: delete the stored token.")
   var forgetToken = false
@@ -31,6 +35,12 @@ struct SetupCommand: CLICommand {
   @OptionGroup var output: OutputOptions
 
   static let loginItemHint = "Start ntfy-mac at login with: ntfy-mac login-item on"
+
+  /// The value of `--token` that stands for stdin.
+  static let standardInput = "-"
+
+  static let pipeHint =
+    "Pipe it in: <password manager> | ntfy-mac setup --url <url> --token -"
 
   func validate() throws {
     try validateMode()
@@ -55,11 +65,12 @@ struct SetupCommand: CLICommand {
       guard url != nil else { throw ValidationError("--anonymous needs --url.") }
       return
     }
-    guard topics.isEmpty, !forgetToken else {
-      throw ValidationError("--topic and --forget-token need --anonymous.")
-    }
+    guard !forgetToken else { throw ValidationError("--forget-token needs --anonymous.") }
     guard (url == nil) == (token == nil) else {
       throw ValidationError("--url and --token must both be provided.")
+    }
+    guard topics.isEmpty || token != nil else {
+      throw ValidationError("--topic needs --anonymous, or --url and --token.")
     }
   }
 
@@ -70,14 +81,16 @@ struct SetupCommand: CLICommand {
       report = try await setup.connectPublic(
         url: ServerURL.parse(url), topics: topics, forgetToken: forgetToken,
         keepTopics: keepTopics)
-    } else if let url, let token {
+    } else if let url, var token {
+      if token == Self.standardInput { token = try Self.tokenFromStandardInput(environment) }
       report = try await setup.connect(
-        url: ServerURL.parse(url), token: token, keepTopics: keepTopics)
+        url: ServerURL.parse(url), token: token, topics: topics, keepTopics: keepTopics)
     } else {
       guard environment.terminal.isInteractive else {
         throw CLIFailure.usage(
           "setup needs a terminal to ask questions. "
-            + "Pass them instead: ntfy-mac setup --url <url> --token <token>")
+            + "Pass them instead: ntfy-mac setup --url <url> --token <token>. "
+            + "--token - reads the token from a pipe.")
       }
       report = try await SetupWizard(
         setup: setup, prompter: environment.prompter, out: out, keepTopics: keepTopics
@@ -92,5 +105,20 @@ struct SetupCommand: CLICommand {
     }
     lines.append(Self.loginItemHint)
     out.result(report, text: lines.joined(separator: "\n"))
+  }
+
+  /// No message here repeats what was read: it is the token.
+  private static func tokenFromStandardInput(_ environment: CLIEnvironment) throws -> String {
+    guard !environment.terminal.stdinIsTTY else {
+      throw CLIFailure.usage("--token - reads the token from stdin, not a terminal. \(pipeHint)")
+    }
+    let token =
+      String(bytes: environment.readStandardInput(), encoding: .utf8)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    guard !token.isEmpty else { throw CLIFailure.usage("No token on stdin. \(pipeHint)") }
+    guard !token.contains(where: \.isWhitespace) else {
+      throw CLIFailure.usage("Stdin holds more than the token. Pipe the token alone. \(pipeHint)")
+    }
+    return token
   }
 }
