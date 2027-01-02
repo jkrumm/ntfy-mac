@@ -4,9 +4,12 @@ import 'basalt-ui/prose.css'
 import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
 import SiteHead from 'basalt-ui/astro/SiteHead.astro'
 import type { SiteHeadProps } from 'basalt-ui/astro'
+import { guideLinks } from '../guides.ts'
 import { GUIDES, META, REPO } from '../words.ts'
 
 interface Props extends Pick<SiteHeadProps, 'title' | 'description' | 'type' | 'published' | 'modified' | 'authors' | 'breadcrumbs'> {}
+
+const links = await guideLinks()
 ---
 
 <!doctype html>
@@ -32,7 +35,7 @@ interface Props extends Pick<SiteHeadProps, 'title' | 'description' | 'type' | '
     <footer class="frame">
       <nav aria-label="Guides">
         <ul>
-          {[GUIDES.all, ...GUIDES.links].map(({ label, href }) => (
+          {[GUIDES.all, ...links].map(({ label, href }) => (
             <li><a class="focus-ring" href={href}>{label}</a></li>
           ))}
         </ul>
