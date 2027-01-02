@@ -53,7 +53,7 @@ Submitted by the owner on 2 January 2027, not yet confirmed. The description bel
 
 Description:
 
-> ntfy-mac is a native ntfy client for the Mac that stays connected in the background. It reconnects after sleep or a network change and fetches missed messages the server still keeps. Alerts show in the menu bar with their sender's buttons; an urgent one repeats until you press Done, up to twelve times. Quiet hours can hold alerts back. History is searchable and goes back 90 days. A command line with JSON output lets scripts and coding agents ask you a question and wait for the answer. Free, MIT, for macOS 15 or later on Apple Silicon. One server at a time. Not affiliated with ntfy LLC.
+> ntfy-mac is a native ntfy client for the Mac that stays connected in the background. It reconnects when your Mac wakes or comes back online and fetches missed messages the server still keeps. Alerts show in the menu bar with their sender's buttons; an urgent one repeats until you press Done, up to twelve times. Quiet hours can hold alerts back. History is searchable and goes back 90 days. A command line with JSON output lets scripts and coding agents ask you a question and wait for the answer. Free, MIT, for macOS 15 or later on Apple Silicon. One server at a time. Not affiliated with ntfy LLC.
 
 Link: not yet listed.
 

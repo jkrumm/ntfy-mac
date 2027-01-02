@@ -18,7 +18,7 @@ The away digest (off by default), its summary engine and the summary key: before
 
 Rules: actors own mutable state (stream supervisor, delivery queue); no singletons or global state; one composition root each in the app and the CLI; logging via `os.Logger` (subsystem `com.jkrumm.ntfy-mac`, categories per area); tests go through module interfaces, not internals.
 
-- `site/` is the website, ntfy-mac.jkrumm.com (Astro, basalt-ui, own lockfile): `make site-check` builds it and fails when a command on the page is not in `docs/cli.md` or a sentence of `site/src/words.ts` has no row in `site/docs/claims.md`; `.github/workflows/site.yml` previews a pull request and deploys master; commit it as `chore(site)`, since `feat` and `fix` raise the app's version.
+- `site/` is the website, ntfy-mac.jkrumm.com (Astro, basalt-ui, own lockfile); its `/docs` pages and `llms.txt` are the newest release's files, not the checkout's: `make site-check` builds it and fails when a command on the page is not in `docs/cli.md` or a sentence of `site/src/words.ts` has no row in `site/docs/claims.md`; `.github/workflows/site.yml` previews a pull request and deploys master; commit it as `chore(site)`, since `feat` and `fix` raise the app's version.
 
 ## Gate
 

@@ -1,9 +1,9 @@
-// The pages of /docs are the files of ../docs, rendered where they lie. Three things differ on the site: the file's own
+// The pages of /docs are the released files of ../docs (released-docs.ts), rendered as they are. Three things differ on the site: the file's own
 // title is the page's, a link between the rendered files points to its page and any other relative link to GitHub, and
 // each table cell carries its column's name, which a narrow screen shows instead of the header row.
 import { satteri } from '@astrojs/markdown-satteri'
 
-const DOCS = new URL('../../docs/', import.meta.url)
+const DOCS = new URL('../.released/docs/', import.meta.url)
 const BLOB = 'https://github.com/jkrumm/ntfy-mac/blob/master/'
 const ROOT = new URL('../', DOCS)
 
@@ -30,7 +30,7 @@ const elements = (node: Node, tag: string): Node[] =>
 export function docsMarkdown(pages: readonly string[]) {
   return satteri({
     hastPlugins: [
-      // A factory: only the files of docs/ are changed, never a guide.
+      // A factory: only the files of the docs are changed, never a guide.
       ({ fileURL }) =>
         fileURL?.pathname.startsWith(DOCS.pathname) && {
           name: 'ntfy-mac:docs',

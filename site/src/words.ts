@@ -178,6 +178,8 @@ export const DOCS = {
   page: 'Docs | ntfy-mac',
   text: 'The command line, every setting and how ntfy-mac works.',
   all: { label: 'Docs', href: '/docs' },
+  /** Before the version of the release the pages are taken from. */
+  version: 'For ntfy-mac',
   /** One page per file of ../docs, by the file's name, in reading order. */
   pages: {
     cli: { title: 'Command line', description: 'Every command with its flags, exit codes and error codes.' },

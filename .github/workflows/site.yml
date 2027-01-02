@@ -5,7 +5,7 @@ name: Site
 #   pull request that touches the site    → build, then stage `pr-<n>`, URL posted as a comment
 #   pull request closed                   → that stage is destroyed
 #   push to master that touches the site  → stage `prod` (also by hand: Run workflow)
-#   a release                             → stage `prod` (job `site` in release.yml), for its version and pictures
+#   a release                             → stage `prod` (job `site` in release.yml), for its version, pictures and docs
 #
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. A fork's pull request gets neither and is only built.
 
