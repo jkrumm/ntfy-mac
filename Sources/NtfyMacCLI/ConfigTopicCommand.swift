@@ -1,5 +1,6 @@
 import ArgumentParser
 import NtfyCore
+import NtfyPlatform
 
 /// One topic's settings as `config topic` prints them.
 struct TopicSettingsRow: Encodable, Sendable {
@@ -8,11 +9,12 @@ struct TopicSettingsRow: Encodable, Sendable {
   let minPriority: Int?
   let emoji: String?
   let hideFromAll: Bool
+  let run: String?
   /// What applies, for the text output; the JSON carries the stored fields.
   private let isHiddenFromAll: Bool
 
   private enum CodingKeys: String, CodingKey {
-    case topic, mute, minPriority, emoji, hideFromAll
+    case topic, mute, minPriority, emoji, hideFromAll, run
   }
 
   init(topic: String, settings: TopicSettings) {
@@ -21,6 +23,7 @@ struct TopicSettingsRow: Encodable, Sendable {
     minPriority = settings.minPriority
     emoji = settings.emoji
     hideFromAll = settings.hideFromAll
+    run = settings.run
     isHiddenFromAll = settings.isHiddenFromAll
   }
 
@@ -29,6 +32,7 @@ struct TopicSettingsRow: Encodable, Sendable {
       + ", minimum priority " + (minPriority.map(String.init) ?? "none")
       + ", emoji " + (emoji ?? "none")
       + (isHiddenFromAll ? ", hidden from All messages" : "")
+      + (run.map { ", runs \($0)" } ?? "")
   }
 }
 
@@ -106,16 +110,22 @@ struct ConfigTopicSet: CLICommand {
   static let configuration = CommandConfiguration(
     commandName: "set",
     abstract:
-      "Mute a topic, filter it by priority, give it an emoji, or hide it from All messages.",
+      "Mute, filter, hide or give an emoji to a topic, or run a script for its messages.",
     discussion: """
       At least one option is required. --min-priority takes 1 to 5, or none to remove the filter;
       --emoji takes an emoji for the notification title, or none to remove it. --hide-from-all
       keeps the topic's messages out of All messages, the unread count and the menu bar;
       --show-in-all undoes it. A muted topic is left out the same way until --unmute.
 
+      --run takes the absolute path of an executable file, or none to remove it. The app starts it,
+      without arguments, once for each new message of the topic, with the message as JSON on stdin
+      and in NTFY_ variables. Whoever may publish to the topic decides what it reads. The file must
+      be yours and writable by nobody else, and the server must be read with a token.
+
         ntfy-mac config topic set builds --mute
         ntfy-mac config topic set builds --min-priority 4 --emoji 🔨
         ntfy-mac config topic set updates --hide-from-all
+        ntfy-mac config topic set builds --run ~/bin/on-build
       """)
 
   @Argument(help: "The topic.") var topic: String
@@ -129,6 +139,8 @@ struct ConfigTopicSet: CLICommand {
   var hideFromAll = false
   @Flag(name: .long, help: "Undo --hide-from-all; a muted topic stays hidden.") var showInAll =
     false
+  @Option(name: .long, help: "Executable to start for each new message, or none.")
+  var run: String?
   @OptionGroup var output: OutputOptions
 
   func validate() throws {
@@ -139,10 +151,13 @@ struct ConfigTopicSet: CLICommand {
     guard !(hideFromAll && showInAll) else {
       throw ValidationError("Use either --hide-from-all or --show-in-all, not both.")
     }
-    guard mute || unmute || minPriority != nil || emoji != nil || hideFromAll || showInAll else {
+    guard
+      mute || unmute || minPriority != nil || emoji != nil || hideFromAll || showInAll
+        || run != nil
+    else {
       throw ValidationError(
-        "Nothing to set: pass --mute, --unmute, --min-priority, --emoji, --hide-from-all "
-          + "or --show-in-all.")
+        "Nothing to set: pass --mute, --unmute, --min-priority, --emoji, --hide-from-all, "
+          + "--show-in-all or --run.")
     }
     _ = try parsedMinPriority()
     _ = try parsedEmoji()
@@ -166,6 +181,23 @@ struct ConfigTopicSet: CLICommand {
     return .some(trimmed)
   }
 
+  /// Nil leaves the script alone; both values nil removes it. A path is checked before it is
+  /// saved, as it is again before each run.
+  private func parsedScript(_ environment: CLIEnvironment) async throws -> (
+    path: String?, origin: String?
+  )? {
+    guard let run else { return nil }
+    if run == "none" { return (nil, nil) }
+    let settings = try await environment.settings(adopting: false)
+    let origin = ServerOrigin.key(for: settings.url)
+    let refusal =
+      ScriptPolicy.serverRefusal(
+        chosenOn: origin, server: settings.url, hasToken: settings.token != nil)
+      ?? ScriptPolicy.fileRefusal(run, runner: PosixScriptRunner())
+    if let refusal { throw CLIFailure.runtime("script-refused", "Not set: \(refusal)") }
+    return (run, origin)
+  }
+
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
     let minPriority = try parsedMinPriority()
     let emoji = try parsedEmoji()
@@ -174,6 +206,7 @@ struct ConfigTopicSet: CLICommand {
     let unmute = unmute
     let hideFromAll = hideFromAll
     let showInAll = showInAll
+    let script = try await parsedScript(environment)
     try await environment.config.update { config in
       config.updateTopic(topic) { settings in
         if mute { settings.mute = true }
@@ -182,6 +215,10 @@ struct ConfigTopicSet: CLICommand {
         if let emoji { settings.emoji = emoji }
         if hideFromAll { settings.hideFromAll = true }
         if showInAll { settings.hideFromAll = false }
+        if let script {
+          settings.run = script.path
+          settings.runOrigin = script.origin
+        }
       }
     }
     let config = try await environment.config.load()

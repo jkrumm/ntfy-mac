@@ -103,7 +103,8 @@ extension CommandSpec {
       "unsubscribe", files: true, errors: ["topic-not-local", "storage"],
       examples: ["ntfy-mac unsubscribe builds"]),
     CommandSpec(
-      "config", files: true, errors: ["storage", "insecure-server", "permission-denied"],
+      "config", files: true,
+      errors: ["storage", "insecure-server", "permission-denied", "script-refused"],
       domains: [
         "priority": .priority, "--min-priority": .priority, "--start": .time, "--end": .time,
       ],
@@ -115,6 +116,7 @@ extension CommandSpec {
         "ntfy-mac config reset reAlertIntervalSeconds", "ntfy-mac config topic list",
         "ntfy-mac config topic set builds --mute --min-priority 4 --emoji 🔨",
         "ntfy-mac config topic set updates --hide-from-all",
+        "ntfy-mac config topic set builds --run none",
         "ntfy-mac config topic show builds", "ntfy-mac config topic reset builds",
         "ntfy-mac config quiet-hours show",
         "ntfy-mac config quiet-hours set --start 22:00 --end 07:00 --no-digest",
@@ -285,6 +287,9 @@ enum ErrorCatalog {
       meaning: "No server URL, or no token and no anonymous setup."),
     Entry(code: "config-invalid", exitCode: 1, meaning: "The configured URL or token is unusable."),
     Entry(code: "not-found", exitCode: 1, meaning: "No such message in the history."),
+    Entry(
+      code: "script-refused", exitCode: 1,
+      meaning: "The script may not run: its file or the connection is not safe enough."),
     Entry(
       code: "timeout", exitCode: 1,
       meaning: "wait found no matching message in time, or nobody answered ask."),

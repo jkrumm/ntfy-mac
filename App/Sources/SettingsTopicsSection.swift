@@ -25,6 +25,14 @@ struct SettingsTopicsSection: View {
             .truncationMode(.middle)
             .help(row.name)
           Text(origin(row)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          if let script = row.settings.run {
+            Text(verbatim: "Runs \(script)")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .lineLimit(1)
+              .truncationMode(.middle)
+              .help("\(script)\n\(settingCommandHint(.topicRun))")
+          }
         }
       }
       .width(min: 110, ideal: 200)

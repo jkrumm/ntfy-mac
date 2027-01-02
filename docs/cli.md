@@ -34,6 +34,7 @@ Every command takes --json for machine-readable output on stdout.
 | not-configured | 1 | No server URL, or no token and no anonymous setup. |
 | config-invalid | 1 | The configured URL or token is unusable. |
 | not-found | 1 | No such message in the history. |
+| script-refused | 1 | The script may not run: its file or the connection is not safe enough. |
 | timeout | 1 | wait found no matching message in time, or nobody answered ask. |
 | held | 1 | A pause, quiet hours or a meeting holds notifications back; nothing was asked. |
 | not-subscribed | 1 | The app does not follow the topic; run subscribe. |
@@ -262,7 +263,7 @@ ntfy-mac config
 - Does not use the app.
 - Reads or writes the local config or history files.
 
-**Error codes:** `usage`, `insecure-server`, `permission-denied`, `storage`. See [Error codes](#error-codes).
+**Error codes:** `usage`, `insecure-server`, `permission-denied`, `script-refused`, `storage`. See [Error codes](#error-codes).
 
 **Examples**
 
@@ -280,6 +281,7 @@ ntfy-mac config reset reAlertIntervalSeconds
 ntfy-mac config topic list
 ntfy-mac config topic set builds --mute --min-priority 4 --emoji 🔨
 ntfy-mac config topic set updates --hide-from-all
+ntfy-mac config topic set builds --run none
 ntfy-mac config topic show builds
 ntfy-mac config topic reset builds
 ntfy-mac config quiet-hours show
@@ -515,18 +517,21 @@ ntfy-mac config topic show <topic>
 
 #### `ntfy-mac config topic set`
 
-Mute a topic, filter it by priority, give it an emoji, or hide it from All messages.
+Mute, filter, hide or give an emoji to a topic, or run a script for its messages.
 
 ```
-ntfy-mac config topic set <topic> [--mute] [--unmute] [--min-priority <integer>] [--emoji <string>] [--hide-from-all] [--show-in-all]
+ntfy-mac config topic set <topic> [--mute] [--unmute] [--min-priority <integer>] [--emoji <string>] [--hide-from-all] [--show-in-all] [--run <string>]
 ```
 
 At least one option is required. --min-priority takes 1 to 5, or none to remove the filter; --emoji takes an emoji for the notification title, or none to remove it. --hide-from-all keeps the topic's messages out of All messages, the unread count and the menu bar; --show-in-all undoes it. A muted topic is left out the same way until --unmute.
+
+--run takes the absolute path of an executable file, or none to remove it. The app starts it, without arguments, once for each new message of the topic, with the message as JSON on stdin and in NTFY_ variables. Whoever may publish to the topic decides what it reads. The file must be yours and writable by nobody else, and the server must be read with a token.
 
 ```sh
 ntfy-mac config topic set builds --mute
 ntfy-mac config topic set builds --min-priority 4 --emoji 🔨
 ntfy-mac config topic set updates --hide-from-all
+ntfy-mac config topic set builds --run ~/bin/on-build
 ```
 
 | Argument | Kind | Type | Default | Required | Description |
@@ -538,6 +543,7 @@ ntfy-mac config topic set updates --hide-from-all
 | `--emoji` | option | string |  | no | Prefix for the notification title, or none. |
 | `--hide-from-all` | flag | boolean | `false` | no | Keep the topic's messages out of All messages and the unread count. |
 | `--show-in-all` | flag | boolean | `false` | no | Undo --hide-from-all; a muted topic stays hidden. |
+| `--run` | option | string |  | no | Executable to start for each new message, or none. |
 | `--json` | flag | boolean | `false` | no | Print machine-readable JSON on stdout instead of text. |
 
 #### `ntfy-mac config topic reset`

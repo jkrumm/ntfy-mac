@@ -93,6 +93,7 @@
         config.topicSettings["deploys"] = TopicSettings(mute: true)
         config.topicSettings["backups"] = TopicSettings(minPriority: 4)
         config.topicSettings["weather"] = TopicSettings(hideFromAll: true)
+        config.topicSettings["builds"] = TopicSettings(run: "/usr/local/bin/on-build")
       }
     }
 

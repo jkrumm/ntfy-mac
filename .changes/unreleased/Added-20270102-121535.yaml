@@ -1,0 +1,3 @@
+kind: Added
+body: A topic can start a script of yours for each new message, set with config topic set <topic> --run <path>.
+time: 2027-01-02T12:15:35.102291+01:00
