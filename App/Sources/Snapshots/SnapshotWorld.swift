@@ -122,7 +122,7 @@
       switch scenario {
       case .calm: settled = true
       case .away: (settled, calm) = (true, true)
-      case .open, .chosen, .options: break
+      case .open, .chosen, .options, .tooltip: break
       case .older: older = true
       case .busy: useBusySet()
       case .question: asking = true

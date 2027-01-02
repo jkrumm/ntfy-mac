@@ -1,5 +1,6 @@
 #if SNAPSHOT_HARNESS
   import AppKit
+  import BasaltCore
   import NtfyAppLogic
   import NtfyCore
   import SwiftUI
@@ -18,6 +19,7 @@
             model: world.app, windows: world.windows, coordinator: world.coordinator,
             updates: UpdateMenuModel(), initialSelection: selection(scenario, world: world)
           )
+          .overlay(alignment: .topTrailing) { tooltip(for: scenario) }
           .background(Color(nsColor: .windowBackgroundColor))
           .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
       case .history(let scenario):
@@ -35,6 +37,15 @@
         AnyView(SettingsWindow(model: world.settings, section: .server))
       case .onboarding:
         AnyView(OnboardingWindow(model: world.onboarding))
+      }
+    }
+
+    /// Under the Done All button, where the pointer would bring it up.
+    @ViewBuilder private static func tooltip(for scenario: PopoverScenario) -> some View {
+      if scenario == .tooltip {
+        MacTooltipView(Tooltips.doneAll(enabled: true))
+          .padding(.top, 40)
+          .padding(.trailing, 8)
       }
     }
 

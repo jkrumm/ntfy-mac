@@ -81,6 +81,10 @@ draw() {
 
   step "$look panel: open" open-panel
   step "$look panel: three open rows" expect-rows 3
+  step "$look panel: pointer on Done All" hover "Done All"
+  step "$look panel: its tooltip" expect-tooltip "Marks everything open here"
+  step "$look panel: the panel stayed open" expect-rows 3
+  step "$look panel: picture with the tooltip" shot "$out/tooltip-$look.png"
   step "$look panel: Down" key down
   step "$look panel: Down again" key down
   step "$look panel: the second row is chosen" expect-selected "Disk almost full"
@@ -107,6 +111,8 @@ draw() {
   step "$look history: opens on what is open" expect-rows 2
   step "$look history: All messages" click "All messages"
   step "$look history: six messages" expect-rows 6
+  step "$look history: pointer on Read All" hover "Read All"
+  step "$look history: its tooltip" expect-tooltip "Marks everything here as read"
   step "$look history: Cmd-F" key cmd-f
   step "$look history: the search has the focus" expect-focus AXSearchField
   step "$look history: type" type demo

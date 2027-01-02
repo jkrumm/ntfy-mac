@@ -74,6 +74,52 @@ public enum SettingsSection: String, Sendable, CaseIterable, Identifiable {
 /// A row label from the catalog, so the window and the docs name a setting the same way.
 public func settingLabel(_ id: SettingID) -> String { SettingsCatalog.entry(id).label }
 
+// One flat case per setting, so a new setting does not compile without its sentence.
+// swiftlint:disable cyclomatic_complexity
+/// What changing the setting does, in one sentence, for its tooltip.
+public func settingSentence(_ id: SettingID) -> String {
+  switch id {
+  case .serverURL: "The ntfy server that messages come from."
+  case .token: "Signs in to the server with your access token."
+  case .anonymous: "Reads public topics without an account, or signs in with a token."
+  case .allowInsecure: "Lets your access token travel over plain http."
+  case .allowPrivateNetworkActions:
+    "Lets message buttons reach devices on your own network without asking first."
+  case .topicSubscribe: "Adds a topic to the ones ntfy-mac reads."
+  case .topicUnsubscribe: "Stops reading a topic that you added here."
+  case .topicMute: "Keeps the topic's messages without notifying you."
+  case .topicMinPriority: "Sets how urgent a message of this topic has to be to notify you."
+  case .topicEmoji: "Shows an emoji in front of the topic and its notification titles."
+  case .topicHideFromAll: "Shows or hides this topic in All messages."
+  case .sounds, .soundList: "Sets the sound that a message of this priority plays."
+  case .soundPreview: "Plays the chosen sound once."
+  case .dismiss: "Sets how long a notification of this priority stays on screen."
+  case .quietHoursEnabled: "Holds notifications back during the hours below."
+  case .quietHoursStart: "Sets when quiet hours begin."
+  case .quietHoursEnd: "Sets when quiet hours end."
+  case .quietHoursUrgentBypass: "Lets urgent messages notify during quiet hours."
+  case .quietHoursDigest: "Shows one summary of the held messages when quiet hours end."
+  case .reAlert: "Notifies again while a message waits for Done."
+  case .reAlertIntervalSeconds: "Sets the time between two reminders."
+  case .reAlertMinPriority: "Sets which priority is high enough to be reminded."
+  case .reAlertMaxRepeats: "Sets how often one message reminds you."
+  case .summaryEnabled: "Sums up what came while you were away."
+  case .summaryEngine: "Chooses what writes the summary line."
+  case .summaryProvider: "Chooses the service that writes the summary."
+  case .summaryEndpoint: "The address that the summary request goes to."
+  case .summaryKey: "The key that the summary service asks for."
+  case .summaryModel: "The model that writes the summary."
+  case .summaryMinAwayMinutes: "Sets how long you are away before a summary shows."
+  case .meetingMode: "Chooses what happens to notifications during a meeting."
+  case .meetingUrgentBypass: "Lets urgent messages notify during a meeting."
+  case .presenting: "Holds notifications for an hour while you share your screen."
+  case .loginItem: "Starts ntfy-mac when you log in."
+  case .pause: "Ends the pause, so notifications come through again."
+  case .notificationPermission: "Says whether macOS shows the notifications."
+  }
+}
+// swiftlint:enable cyclomatic_complexity
+
 /// The command that does the same from a terminal, for a tooltip.
 public func settingCommandHint(_ id: SettingID) -> String {
   SettingsCatalog.entry(id).example.map { "Terminal: \($0)" } ?? ""

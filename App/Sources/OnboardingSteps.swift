@@ -89,6 +89,7 @@ struct OnboardingSeeStep: View {
           .focused($focus, equals: .newTopic)
         Button("Subscribe") { Task { await model.subscribeTopic() } }
           .keyboardShortcut(.defaultAction)
+          .macTooltip(Tooltips.subscribe)
       }
     }
   }
@@ -103,6 +104,7 @@ struct OnboardingSeeStep: View {
       HStack {
         Button("Send a message") { Task { await model.send() } }
           .disabled(!model.canSend)
+          .macTooltip(Tooltips.sendTest(enabled: model.canSend))
         arrival
       }
       if let topic = model.selectedTopic {
@@ -121,6 +123,7 @@ struct OnboardingSeeStep: View {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(command, forType: .string)
           }
+          .macTooltip(Tooltips.copyCommand)
         }
       }
     }

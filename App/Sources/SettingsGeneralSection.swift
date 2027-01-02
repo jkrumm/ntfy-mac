@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -14,7 +15,7 @@ struct SettingsGeneralSection: View {
             get: { model.loginItem.isEnabled || model.loginItem == .requiresApproval },
             set: { value in Task { await model.setLaunchAtLogin(value) } })
         )
-        .help(settingCommandHint(.loginItem))
+        .macTooltip(Tooltips.setting(.loginItem))
         if let note = model.loginItemNote {
           Text(note).font(.callout).foregroundStyle(.secondary)
         }
@@ -32,7 +33,7 @@ struct SettingsGeneralSection: View {
             )
             Spacer()
             Button("Resume") { Task { await model.resume() } }
-              .help(settingCommandHint(.pause))
+              .macTooltip(Tooltips.setting(.pause, title: "Resume"))
           }
         }
       }
@@ -42,6 +43,7 @@ struct SettingsGeneralSection: View {
       Section("About") {
         LabeledContent("Version", value: model.appVersion)
         Button("Set up again…") { model.setUpAgain() }
+          .macTooltip(Tooltips.setUpAgain)
       }
     }
     .formStyle(.grouped)

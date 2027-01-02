@@ -110,7 +110,7 @@ struct HistorySidebar: View {
         Image(systemName: "exclamationmark.circle.fill")
           .font(.caption)
           .foregroundStyle(Theme.Status.bad)
-          .help("Urgent message waiting")
+          .macTooltip(Tooltips.urgentWaiting)
           .accessibilityLabel("Urgent message waiting")
       }
       if unread > 0 {
@@ -147,14 +147,16 @@ struct HistorySidebar: View {
       isOn: Binding(
         get: { settings.mute },
         set: { value in Task { await model.setMute(value, topic: topic) } }))
+    // A menu entry takes no tooltip: while it is off, a second line says why.
     Toggle(
-      "Show in All Messages",
       isOn: Binding(
         get: { !settings.isHiddenFromAll },
         set: { value in Task { await model.setHideFromAll(!value, topic: topic) } })
-    )
+    ) {
+      Text("Show in All Messages")
+      if settings.mute { Text("Muted topics stay out") }
+    }
     .disabled(settings.mute)
-    .help("Muted topics stay out of All messages.")
     Menu("Minimum Priority") {
       Picker(
         "Minimum Priority",

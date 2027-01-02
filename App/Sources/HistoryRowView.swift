@@ -31,7 +31,7 @@ struct HistoryRowView: View {
             Image(systemName: "checkmark")
               .font(.caption2.weight(.semibold))
               .foregroundStyle(.secondary)
-              .help("Done")
+              .macTooltip(Tooltips.acknowledged)
               .accessibilityLabel("Done")
           }
           rowTime

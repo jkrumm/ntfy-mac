@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -25,7 +26,7 @@ struct SettingsSoundsSection: View {
       }
       Section {
         Button("Reset all to defaults") { Task { await model.resetSoundsAndDismiss() } }
-          .help("Terminal: ntfy-mac config sounds reset, ntfy-mac config dismiss reset")
+          .macTooltip(Tooltips.resetSounds)
       }
     }
     .formStyle(.grouped)
@@ -75,19 +76,22 @@ private struct PriorityRow: View {
       }
       .labelsHidden()
       .frame(width: 104)
-      .help(settingCommandHint(.sounds))
+      .macTooltip(Tooltips.setting(.sounds))
       Button {
         model.previewSound(for: priority)
       } label: {
         Image(systemName: "play.circle")
       }
       .buttonStyle(.borderless)
-      .help("Preview the sound")
+      .macTooltip(Tooltips.setting(.soundPreview))
       .accessibilityLabel("Preview the \(SettingsModel.priorityTitle(priority)) sound")
       Toggle(compact ? "Keep" : "Keep until I act", isOn: keep)
         .toggleStyle(.checkbox)
         .fixedSize()
-        .help("Keep the notification until you act on it. \(settingCommandHint(.dismiss))")
+        .macTooltip(
+          Tooltips.command(
+            "Keep until I act", "Keeps the notification on screen until you act on it.",
+            settingCommandHint(.dismiss)))
       dismissTime
         .frame(width: 92, alignment: .leading)
       Button {
@@ -96,7 +100,7 @@ private struct PriorityRow: View {
         Image(systemName: "arrow.counterclockwise")
       }
       .buttonStyle(.borderless)
-      .help("Back to the default for this priority")
+      .macTooltip(Tooltips.resetPriority(SettingsModel.priorityTitle(priority)))
       .accessibilityLabel("Reset \(SettingsModel.priorityTitle(priority)) to the default")
       .opacity(model.isCustomized(priority) ? 1 : 0)
       .disabled(!model.isCustomized(priority))

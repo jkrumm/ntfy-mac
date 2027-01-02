@@ -15,11 +15,13 @@ struct HistoryList: View {
       if let filtered = model.filterSummary {
         NoticeStrip(.neutral, filtered) {
           Button("Show all") { model.clearNarrowing() }
+            .macTooltip(Tooltips.showAll)
         }
       }
       if model.digest != nil {
         NoticeStrip(.neutral, "Messages from the digest") {
           Button("Show all") { model.show(.all) }
+            .macTooltip(Tooltips.showAll)
         }
       }
       if let failure = model.actionFailure {
@@ -58,6 +60,7 @@ struct HistoryList: View {
         Text("Widen the priority or date, or clear the search.")
       } actions: {
         Button("Clear") { model.clearNarrowing() }
+          .macTooltip(Tooltips.clearFilters)
       }
     } else if model.digest != nil {
       ContentUnavailableView("The digest's messages were deleted.", systemImage: "tray")

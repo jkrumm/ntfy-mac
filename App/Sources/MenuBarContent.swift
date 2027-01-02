@@ -1,4 +1,5 @@
 import AppKit
+import BasaltCore
 import NtfyAppLogic
 import SwiftUI
 
@@ -161,10 +162,13 @@ struct MenuBarContent: View {
     HStack(spacing: 14) {
       if let row = selection.row {
         command("Open", key: "↩") { perform(.open(row)) }
+          .macTooltip(Tooltips.openRow)
         command("Done", key: "⌘D") { press(.done) }
+          .macTooltip(Tooltips.done)
       }
       Spacer()
       command("History", key: "⌘Y") { perform(.history) }
+        .macTooltip(Tooltips.openHistory)
     }
     .padding(.horizontal, 14)
     .frame(height: 36)

@@ -111,6 +111,7 @@ struct HistoryWindow: View {
           Text(verbatim: failure)
         } actions: {
           Button("Try Again") { model.setSelection(model.selection) }
+            .macTooltip(Tooltips.retryMessage)
         }
       } else if let shown = model.detail, let group = model.shownGroup {
         HistoryDetail(

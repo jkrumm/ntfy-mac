@@ -33,11 +33,13 @@ struct PermissionStatusView: View {
         if flow.canRequest {
           Button("Allow notifications") { Task { await flow.requestAuthorization() } }
             .disabled(flow.isRequesting)
+            .macTooltip(Tooltips.allowNotifications(enabled: !flow.isRequesting))
         }
         if flow.needsSystemSettings || flow.scheduledSummaryWarning != nil
           || flow.timeSensitiveWarning != nil
         {
           Button("Open Notification Settings") { Task { await flow.openSystemSettings() } }
+            .macTooltip(Tooltips.openNotificationSettings)
         }
       }
     }

@@ -26,6 +26,7 @@ struct HistoryNewMessage: View {
       HStack {
         Spacer()
         Button("Cancel", action: dismiss).keyboardShortcut(.cancelAction)
+          .macTooltip(Tooltips.cancelMessage)
         Button {
           Task {
             await model.send()
@@ -41,7 +42,7 @@ struct HistoryNewMessage: View {
         .keyboardShortcut(.return, modifiers: .command)
         .buttonStyle(.borderedProminent)
         .disabled(!model.canSend)
-        .help("Send (⌘Return)")
+        .macTooltip(Tooltips.send(enabled: model.canSend))
       }
     }
     .padding(14)

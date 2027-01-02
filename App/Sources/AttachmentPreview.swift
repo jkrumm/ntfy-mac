@@ -39,15 +39,18 @@ struct AttachmentPreview: View {
       } label: {
         Label(file.isImage ? "Load Image" : "Download", systemImage: "arrow.down.circle")
       }
+      .macTooltip(Tooltips.loadAttachment)
     case .loading:
       HStack {
         ProgressView().controlSize(.small)
         Text("Loading…")
         Button("Cancel") { model.cancelAttachment(for: key) }
+          .macTooltip(Tooltips.cancelAttachment)
       }
     case .failed(let reason):
       StatusLabel(.bad, reason)
       Button("Try Again") { model.loadAttachment(for: key) }
+        .macTooltip(Tooltips.retryAttachment)
     case .ready(let url):
       ready(url)
     }
@@ -68,7 +71,7 @@ struct AttachmentPreview: View {
         }
       }
       .buttonStyle(.plain)
-      .help("Quick Look")
+      .macTooltip(Tooltips.quickLook)
       // Whole labels while they fit, else icons with the label as help: a label never truncates.
       ViewThatFits(in: .horizontal) {
         fileActions(url).fixedSize()
@@ -84,13 +87,13 @@ struct AttachmentPreview: View {
       } label: {
         Label("Quick Look", systemImage: "eye")
       }
-      .help("Quick Look")
+      .macTooltip(Tooltips.quickLook)
       Button {
         NSWorkspace.shared.activateFileViewerSelecting([url])
       } label: {
         Label("Reveal in Finder", systemImage: "folder")
       }
-      .help("Reveal in Finder")
+      .macTooltip(Tooltips.reveal)
       Button {
         Task {
           do { try await HistoryFiles.saveCopy(of: url, named: file.name) } catch {
@@ -100,7 +103,7 @@ struct AttachmentPreview: View {
       } label: {
         Label("Save As…", systemImage: "square.and.arrow.down")
       }
-      .help("Save a copy")
+      .macTooltip(Tooltips.saveAs)
     }
     .controlSize(.small)
   }

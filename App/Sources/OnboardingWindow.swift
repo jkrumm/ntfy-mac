@@ -47,15 +47,18 @@ struct OnboardingWindow: View {
       switch model.step {
       case .connect:
         Button("Later") { dismiss() }
+          .macTooltip(Tooltips.later)
         Button("Connect") { Task { await model.connect() } }
           .keyboardShortcut(.defaultAction)
           .disabled(!model.canConnect)
+          .macTooltip(Tooltips.connect(enabled: model.canConnect))
       case .see:
         // Without a topic, Return belongs to Subscribe.
         Button("Done") {
           Task { if await model.finish() { dismiss() } }
         }
         .keyboardShortcut(model.topics.isEmpty ? nil : .defaultAction)
+        .macTooltip(Tooltips.finishSetup)
       }
     }
   }

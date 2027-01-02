@@ -46,7 +46,7 @@ struct PriorityMarker: View {
         .foregroundStyle(
           prominence == .increased ? AnyShapeStyle(Color.onSelection) : AnyShapeStyle(priority.tint)
         )
-        .help("\(priority.name) priority")
+        .macTooltip(Tooltips.priority(priority.name))
         .accessibilityLabel("\(priority.name) priority")
     }
   }

@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import SwiftUI
 
@@ -24,11 +25,16 @@ struct MenuPanelHeader: View {
             .accessibilityAddTraits(.isHeader)
           Spacer(minLength: 0)
           HStack(spacing: 4) {
-            action(.clear, "Done All", "checkmark.circle", key: " (⌘K)", enabled: canClear)
             action(
-              .readAll, "Read All", "envelope.open", key: " (⇧⌘K)", enabled: model.canReadAll)
-            button(.pause, "Pause", model.isHolding ? "bell.slash.fill" : "bell.slash", key: " (P)")
-            button(.more, "More", "gearshape", key: "")
+              .clear, "Done All", "checkmark.circle", tip: Tooltips.doneAll(enabled: canClear),
+              enabled: canClear)
+            action(
+              .readAll, "Read All", "envelope.open",
+              tip: Tooltips.readAll(enabled: model.canReadAll), enabled: model.canReadAll)
+            button(
+              .pause, "Pause", model.isHolding ? "bell.slash.fill" : "bell.slash",
+              tip: Tooltips.pause)
+            button(.more, "More", "gearshape", tip: Tooltips.more)
           }
           .font(.system(size: 14))
           .foregroundStyle(.secondary)
@@ -55,6 +61,7 @@ struct MenuPanelHeader: View {
           Text("Resume").frame(minHeight: 24).contentShape(Rectangle())
         }
         .buttonStyle(.link)
+        .macTooltip(Tooltips.resume)
         // The hit area is taller than the line; the line keeps its height.
         .padding(.vertical, -5)
         .padding(.leading, 4)
@@ -65,7 +72,7 @@ struct MenuPanelHeader: View {
   }
 
   private func button(
-    _ menu: PanelSelection.Menu, _ title: String, _ symbol: String, key: String
+    _ menu: PanelSelection.Menu, _ title: String, _ symbol: String, tip: MacTooltip
   ) -> some View {
     Button {
       selection.toggle(menu)
@@ -75,12 +82,13 @@ struct MenuPanelHeader: View {
         .frame(width: 28, height: 24)
     }
     .buttonStyle(MenuRowStyle(chosen: selection.menu == menu))
-    .help(title + key)
+    .macTooltip(tip)
     .accessibilityValue(selection.menu == menu ? "Expanded" : "Collapsed")
   }
 
   private func action(
-    _ command: PanelSelection.Command, _ title: String, _ symbol: String, key: String, enabled: Bool
+    _ command: PanelSelection.Command, _ title: String, _ symbol: String, tip: MacTooltip,
+    enabled: Bool
   ) -> some View {
     Button {
       perform(command)
@@ -91,7 +99,7 @@ struct MenuPanelHeader: View {
     }
     .buttonStyle(MenuRowStyle())
     .disabled(!enabled)
-    .help(title + key)
+    .macTooltip(tip)
   }
 
   private func options(_ menu: PanelSelection.Menu) -> some View {
