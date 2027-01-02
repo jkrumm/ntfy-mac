@@ -3,7 +3,7 @@ import { getCollection, render } from 'astro:content'
 import 'basalt-ui/prose.css'
 import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
 import SiteHead from 'basalt-ui/astro/SiteHead.astro'
-import { GUIDES, HERO, REPO } from '../../words.ts'
+import { GUIDES, META, REPO } from '../../words.ts'
 
 export async function getStaticPaths() {
   const guides = await getCollection('guides')
@@ -24,7 +24,7 @@ const label = entry.data.date.toLocaleDateString('en-GB', { day: 'numeric', mont
       description={entry.data.description}
       siteName="ntfy-mac"
       locale="en_US"
-      image={{ src: '/og.png', alt: `ntfy-mac: ${HERO.title}`, width: 1200, height: 630 }}
+      image={{ src: '/og.png', alt: META.card, width: 1200, height: 630 }}
       icons={{ ico: '/favicon.ico', svg: '/favicon.svg', appleTouch: '/apple-touch-icon.png' }}
     />
     <BasaltFonts />

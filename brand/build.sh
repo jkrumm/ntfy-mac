@@ -64,7 +64,7 @@ magick "$tmp/favicon-16.png" "$tmp/favicon-32.png" "$tmp/favicon-48.png" site/pu
 magick brand/master-soft.png -filter Lanczos -resize 180x180 -strip site/public/apple-touch-icon.png
 magick brand/master-soft.png -filter Lanczos -resize 512x512 -strip site/public/icon.png
 
-# card <width> <height> <out>: the icon, the name and the page's first line (HERO.title in site/src/words.ts).
+# card <width> <height> <out>: the icon, the name and a line that META.card in site/src/words.ts repeats as its alt text.
 card() {
 	local x=$((($1 - 960) / 2)) y=$((($2 - 320) / 2))
 	svg "$tmp/card.svg" "$1" "$2" "<rect width=\"$1\" height=\"$2\" fill=\"#f6f5f1\"/>
