@@ -175,6 +175,29 @@ import Testing
     #expect(await absent.run("read", "alerts", "a1").exit == .runtime)
   }
 
+  @Test func readAllMarksEverythingOrATopicAndAcknowledgesNothing() async throws {
+    let rig = await seeded()
+    let one = await rig.run("read", "--all", "--topic", "alerts", "--json")
+    #expect(try one.json()["marked"] as? Int == 2)
+    #expect(try await rig.store.message(topic: "builds", id: "b1")?.isRead == false)
+    let all = await rig.run("read", "--all", "--json")
+    #expect(all.exit == .success)
+    #expect(try all.json()["marked"] as? Int == 2)
+    let first = try await rig.store.message(topic: "alerts", id: "a1")
+    #expect(first?.isRead == true)
+    #expect(first?.isAcknowledged == false)
+    #expect(await rig.app.calls.isEmpty)
+  }
+
+  @Test(arguments: [
+    ["read"], ["read", "alerts"], ["read", "--all", "alerts", "a1"],
+    ["read", "--all", "--no-mark"],
+    ["read", "alerts", "a1", "--topic", "x"],
+  ])
+  func readNeedsExactlyOneForm(arguments: [String]) async {
+    #expect(await CLIRig().run(arguments).exit == .usage, "\(arguments)")
+  }
+
   // MARK: ack
 
   @Test func ackOneGoesThroughTheAppAndLaunchesIt() async throws {

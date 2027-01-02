@@ -14,4 +14,4 @@ What the owner decided about the windows and the menu bar panel. Check a UI chan
 | Opening the app shows messages, never Settings | no: `WindowRouterTests` |
 | What is done often is one click or a right click | partly |
 | Text, symbols and switches are drawn right in light and dark | yes |
-| Everything works by keyboard, and a key means the same in every window: Cmd-D Done, Cmd-K Clear, Cmd-Y History, Return open (in History it goes to the message's text, and Cmd-O opens the link), P pause, 1 2 3 answer | no |
+| Everything works by keyboard, and a key means the same in every window: Cmd-D Done, Cmd-K Done All, Shift-Cmd-K Read All, Cmd-Y History, Return open (in History it goes to the message's text, and Cmd-O opens the link), P pause, 1 2 3 answer | no |

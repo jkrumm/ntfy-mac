@@ -140,6 +140,47 @@ extension HistoryModel: SenderActionReporting {
     }
   }
 
+  /// Unread messages of "All messages": the topics hidden from it do not count.
+  public var totalUnread: Int {
+    topics.reduce(0) { $0 + (hiddenTopics.contains($1.topic) ? 0 : $1.unread) }
+  }
+
+  /// "Read All" of one view: marks it read and acknowledges nothing, so what is open stays open.
+  public func readAll(_ scope: Scope) async {
+    await record("Not marked as read") { handles throws(NtfyError) in
+      switch scope {
+      case .open:
+        let shown = try await openMessages(in: handles.inbox, config: config.loadChecked())
+        for entry in shown where !entry.isRead {
+          try await handles.inbox.markRead(topic: entry.message.topic, id: entry.message.id)
+        }
+      case .all:
+        let hidden = try await config.loadChecked().hiddenFromAll
+        try await handles.inbox.markAllRead { !hidden.contains($0) }
+      case .topic(let name):
+        try await handles.inbox.markAllRead(topic: name)
+      }
+    }
+  }
+
+  /// Whether `readAll(_:)` would change anything in this view.
+  public func canRead(_ scope: Scope) -> Bool {
+    switch scope {
+    case .open: holdsUnreadOpen
+    case .all: totalUnread > 0
+    case .topic(let name): topics.contains { $0.topic == name && $0.unread > 0 }
+    }
+  }
+
+  /// The Open view answers from what it lists. Seen from another view (the sidebar's menu) it
+  /// goes by the topics that hold something open, so the history is not read for it.
+  private var holdsUnreadOpen: Bool {
+    if openOnly, !isNarrowing { return loaded.contains { !$0.isRead } }
+    return topics.contains {
+      $0.unread > 0 && clearableByTopic[$0.topic] != nil && !settings(for: $0.topic).mute
+    }
+  }
+
   public func markRead(_ key: MessageKey? = nil) async {
     guard let key = key ?? shownKey else { return }
     await perform("Not marked as read") { inbox throws(NtfyError) in

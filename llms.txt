@@ -97,7 +97,7 @@ ntfy-mac wait --topic approvals --after "$id" --match '/^(yes|no)/i' --timeout 6
 - [`ntfy-mac glance [--since <duration-or-timestamp>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-glance): Show what is open, what recovered and what else arrived.
 - [`ntfy-mac ls [--topic <string>] [--unread] [--unacked] [--min-priority <integer>] [--since <duration-or-timestamp>] [--limit <integer>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-ls): List messages from the history, newest first.
 - [`ntfy-mac search <query> [--topic <string>] [--unread] [--unacked] [--min-priority <integer>] [--since <duration-or-timestamp>] [--limit <integer>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-search): Search the history by text, newest first.
-- [`ntfy-mac read <topic> <id> [--no-mark]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-read): Show one message in full and mark it read.
+- [`ntfy-mac read [<topic>] [<id>] [--no-mark] [--all] [--topic <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-read): Show one message in full and mark it read, or mark all read.
 - [`ntfy-mac ack [<topic>] [<id>] [--all] [--topic <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-ack): Acknowledge a message, or every unacknowledged one.
 - [`ntfy-mac remind <topic> <id> [--in <duration>] [--until <timestamp>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-remind): Show a message again later.
 - [`ntfy-mac delete [<topic>] [<id>] [--all] [--topic <string>]`](https://github.com/jkrumm/ntfy-mac/blob/master/docs/cli.md#ntfy-mac-delete): Delete a message, or every message of a topic.

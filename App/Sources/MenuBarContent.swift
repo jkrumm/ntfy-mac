@@ -44,7 +44,8 @@ struct MenuBarContent: View {
             choose: { option in
               selection.closeMenu()
               perform(.choose(option))
-            })
+            },
+            canClear: content?.canClear(at: now) ?? false, perform: perform)
           MenuPanelNotices(model: model, updates: updates, windows: windows, close: close)
           Divider().padding(.horizontal, 14)
           if let content {
@@ -54,7 +55,7 @@ struct MenuBarContent: View {
             }
             Divider().padding(.horizontal, 14)
           }
-          footer(canClear: content?.canClear(at: now) ?? false)
+          footer
         }
         .frame(width: Self.width)
       }
@@ -156,14 +157,13 @@ struct MenuBarContent: View {
 
   // MARK: Footer
 
-  private func footer(canClear: Bool) -> some View {
+  private var footer: some View {
     HStack(spacing: 14) {
       if let row = selection.row {
         command("Open", key: "↩") { perform(.open(row)) }
         command("Done", key: "⌘D") { press(.done) }
       }
       Spacer()
-      if canClear { command("Clear", key: "⌘K") { perform(.clear) } }
       command("History", key: "⌘Y") { perform(.history) }
     }
     .padding(.horizontal, 14)
@@ -204,6 +204,7 @@ struct MenuBarContent: View {
       guard let row = row(id) else { return }
       Task { await model.done(row.group) }
     case .clear: Task { await model.clear() }
+    case .readAll: Task { await model.readAll() }
     case .history:
       close()
       coordinator.show(.history)

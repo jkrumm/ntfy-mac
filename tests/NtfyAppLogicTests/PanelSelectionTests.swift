@@ -25,7 +25,11 @@ import Testing
     ]
     for (characters, key) in plain { #expect(PanelKey(characters, command: false) == key) }
     for (characters, key) in command { #expect(PanelKey(characters, command: true) == key) }
-    #expect(Set(plain.values).union(command.values) == Set(PanelKey.allCases))
+    #expect(Set(plain.values).union(command.values).union([.readAll]) == Set(PanelKey.allCases))
+    #expect(PanelKey("k", command: true, shift: true) == .readAll)
+    #expect(PanelKey("K", command: true, shift: true) == .readAll)
+    #expect(PanelKey("d", command: true, shift: true) == nil)
+    #expect(PanelKey("k", command: false, shift: true) == nil)
     #expect(PanelKey("d", command: false) == nil)
     #expect(PanelKey("p", command: true) == nil)
     #expect(PanelKey("", command: false) == nil)
@@ -71,6 +75,7 @@ import Testing
   @Test func theCommandKeysNeedNoRow() {
     var selection = PanelSelection()
     #expect(press(.clear, on: &selection) == .clear)
+    #expect(press(.readAll, on: &selection) == .readAll)
     #expect(press(.history, on: &selection) == .history)
     #expect(press(.settings, on: &selection) == .choose(.settings))
     #expect(press(.quit, on: &selection) == .choose(.quit))
@@ -98,6 +103,7 @@ import Testing
     #expect(selection.row == "a")
     #expect(press(.done, on: &selection) == nil)
     #expect(press(.clear, on: &selection) == nil)
+    #expect(press(.readAll, on: &selection) == nil)
   }
 
   @Test func escapeClosesTheOptionsThenTheChoiceThenThePanel() {

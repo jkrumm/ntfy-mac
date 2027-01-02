@@ -284,6 +284,32 @@ private let day: TimeInterval = 24 * 60 * 60
 }
 
 extension PanelModelTests {
+  @Test func readAllTakesTheNewOnesAndLeavesTheOpenOnes() async throws {
+    let rig = ModelRig()
+    let history = rig.pipeline.history
+    try await history.append(rig.pipeline.message("h", age: 60, title: "Disk", priority: .high))
+    try await history.append(rig.pipeline.message("n", age: 50, title: "Build"))
+    await started(rig)
+    #expect(rig.model.canReadAll)
+    await rig.model.readAll()
+    #expect(!rig.model.canReadAll)
+    #expect(try panel(rig).open.map(\.newest?.id) == ["h"])
+    #expect(try panel(rig).fresh.isEmpty)
+    #expect(await history.unacknowledged(minPriority: .min).map(\.message.id) == ["h", "n"])
+    rig.model.stop()
+  }
+
+  @Test func readAllOverAnUnreadableConfigMarksNothing() async throws {
+    let rig = ModelRig()
+    let history = rig.pipeline.history
+    try await history.append(rig.pipeline.message("n", age: 50, title: "Build"))
+    await started(rig)
+    await rig.pipeline.config.breakFile()
+    await rig.model.readAll()
+    #expect(try await history.message(topic: "alerts", id: "n")?.isRead == false)
+    rig.model.stop()
+  }
+
   @Test func clearLeavesAQuestionThatStillWaitsAndTakesAnExpiredOne() async throws {
     let rig = ModelRig()
     let history = rig.pipeline.history

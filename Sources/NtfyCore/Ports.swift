@@ -180,6 +180,22 @@ public protocol HistoryInbox: Sendable {
   func nextReminder(after: Date) async throws(NtfyError) -> Date?
 }
 
+extension HistoryInbox {
+  /// "Read all": marks the unread messages of every topic `include` takes read and leaves what is
+  /// open open. Returns how many messages that were.
+  @discardableResult
+  public func markAllRead(where include: @Sendable (String) -> Bool) async throws(NtfyError)
+    -> Int
+  {
+    var count = 0
+    for summary in try await topics() where summary.unread > 0 && include(summary.topic) {
+      try await markAllRead(topic: summary.topic)
+      count += summary.unread
+    }
+    return count
+  }
+}
+
 /// Tells an in-process observer that the history changed.
 public protocol HistoryObserving: Sendable {
   /// One element after a committed write (append, read, acknowledge, snooze, withdraw, clear,

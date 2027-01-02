@@ -5,23 +5,43 @@ import NtfyIPC
 
 struct ReadCommand: CLICommand {
   static let configuration = CommandConfiguration(
-    commandName: "read", abstract: "Show one message in full and mark it read.",
+    commandName: "read",
+    abstract: "Show one message in full and mark it read, or mark all read.",
     discussion: """
       Marking read writes to the history database directly (WAL with a busy timeout, safe next
       to the running app); --no-mark leaves the state alone. An unknown message exits 1 with the
-      error code not-found.
+      error code not-found. read --all [--topic T] marks every message read and acknowledges
+      nothing, so what is open stays open.
       """)
 
-  @Argument(help: "The topic.") var topic: String
-  @Argument(help: "The message id.") var id: String
+  @Argument(help: "The topic.") var topic: String?
+  @Argument(help: "The message id.") var id: String?
   @Flag(name: .long, help: "Do not mark the message read.") var noMark = false
+  @Flag(name: .long, help: "Mark every message read, without acknowledging.") var all = false
+  @Option(name: .customLong("topic"), help: "With --all: only this topic.") var onlyTopic: String?
   @OptionGroup var output: OutputOptions
 
+  private struct Report: Encodable {
+    let marked: Int
+  }
+
   func validate() throws {
-    try validateTopic(topic)
+    if all {
+      guard topic == nil, id == nil, !noMark else {
+        throw ValidationError("--all takes no topic, id or --no-mark; narrow it with --topic.")
+      }
+    } else {
+      guard topic != nil, id != nil else {
+        throw ValidationError("Pass <topic> <id>, or --all.")
+      }
+      guard onlyTopic == nil else { throw ValidationError("--topic only goes with --all.") }
+    }
+    if let name = topic ?? onlyTopic { try validateTopic(name) }
   }
 
   func execute(_ environment: CLIEnvironment, _ out: Output) async throws {
+    if all { return try await markAll(environment, out) }
+    guard let topic, let id else { return }
     guard let inbox = try await environment.openHistory(),
       let entry = try await inbox.message(topic: topic, id: id)
     else {
@@ -33,6 +53,19 @@ struct ReadCommand: CLICommand {
       shown.readAt = environment.clock.now()
     }
     out.result(MessageView(shown), text: MessageText.full(shown))
+  }
+
+  private func markAll(_ environment: CLIEnvironment, _ out: Output) async throws {
+    var count = 0
+    // Without a history there is nothing to mark, and none is created for it.
+    if try await environment.openHistory() != nil,
+      let server = try await environment.historyServer()
+    {
+      let writer = try environment.history.writer(server: server)
+      let only = onlyTopic
+      count = try await writer.markAllRead { only == nil || $0 == only }
+    }
+    out.result(Report(marked: count), text: "Marked \(count) message(s) read.")
   }
 }
 

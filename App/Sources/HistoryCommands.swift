@@ -120,6 +120,12 @@ struct HistoryCommandTarget {
   func run(_ command: MessageCommand) async {
     guard state.allowsMessageCommands, model.canRun(command) else { return }
     if command == .clear { return await model.clear(model.scope) }
+    if command == .readAll { return await model.readAll(model.scope) }
+    await runOnMessage(command)
+  }
+
+  @MainActor
+  private func runOnMessage(_ command: MessageCommand) async {
     guard let key = model.shownKey, let detail = model.detail, let group = model.shownGroup else {
       return
     }
@@ -130,7 +136,7 @@ struct HistoryCommandTarget {
     case .copyText: HistoryClipboard.copy(detail.copyText)
     case .delete: state.deleting = await model.deletion(of: key)
     case .openLink: _ = await model.openClickURL()
-    case .clear: break
+    case .clear, .readAll: break
     }
   }
 }
@@ -140,6 +146,7 @@ extension MessageCommand {
     switch self {
     case .done: KeyboardShortcut("d")
     case .clear: KeyboardShortcut("k")
+    case .readAll: KeyboardShortcut("k", modifiers: [.command, .shift])
     case .toggleRead: KeyboardShortcut("u", modifiers: [.command, .shift])
     case .remind: KeyboardShortcut("r")
     case .copyText: KeyboardShortcut("c", modifiers: [.command, .shift])
@@ -151,7 +158,8 @@ extension MessageCommand {
   func title(isRead: Bool) -> String {
     switch self {
     case .done: "Done"
-    case .clear: "Clear"
+    case .clear: "Done All"
+    case .readAll: "Read All"
     case .toggleRead: isRead ? "Mark as Unread" : "Mark as Read"
     case .remind: "Remind in an Hour"
     case .copyText: "Copy Text"
@@ -173,6 +181,7 @@ struct HistoryMessageCommands: Commands {
     CommandMenu("Message") {
       entry(.done)
       entry(.clear)
+      entry(.readAll)
       entry(.toggleRead)
       entry(.remind)
       Divider()

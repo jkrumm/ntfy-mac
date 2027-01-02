@@ -31,8 +31,8 @@ public enum UIActionCatalog {
       id: .markRead, label: "Mark read", command: "read",
       example: "ntfy-mac read alerts m1 --json",
       note: "Reading a message marks it read; `--no-mark` leaves it. "
-        + "Mark unread and mark all read have no command; "
-        + "`ack --all --topic <topic>` also marks a topic read, and acknowledges it."
+        + "`--all` is the window's Read All, `--all --topic <topic>` for one topic; neither "
+        + "acknowledges. Mark unread has no command."
     ),
     UIActionEntry(
       id: .remind, label: "Remind me", command: "remind",

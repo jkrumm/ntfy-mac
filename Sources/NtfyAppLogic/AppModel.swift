@@ -26,6 +26,8 @@ public final class AppModel {
   public private(set) var glance: Glance?
   /// Newest first.
   public private(set) var recent: [MessageRow] = []
+  /// "Read All" has something to mark.
+  public private(set) var canReadAll = false
   /// The end of a pause that is still running, nil when notifications are on.
   public private(set) var pausedUntil: Date?
   /// Nil until the first check.
@@ -188,6 +190,7 @@ public final class AppModel {
     handles = next
     guard let next else {
       glance = nil
+      canReadAll = false
       connection =
         await source.historyFailure().map(ConnectionSummary.init(historyFailure:)) ?? .connecting
       return
@@ -239,6 +242,7 @@ public final class AppModel {
       let hidden = stored.hiddenFromAll
       let rows = try await inbox.entries(HistoryQuery(limit: recentLimit, excludingTopics: hidden))
       recent = rows.map(MessageRow.init)
+      canReadAll = try await inbox.topics().contains { $0.unread > 0 && !hidden.contains($0.topic) }
     } catch {
       log("history not read: \(error)")
     }
