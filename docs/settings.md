@@ -25,6 +25,7 @@ Settings in `config.json` apply to the running app through its config watcher; n
 | Minimum priority of a topic | config.json: `topicSettings.<topic>.minPriority` | `ntfy-mac config topic set` | `ntfy-mac config topic set builds --min-priority 4` | `--min-priority none` removes the filter. |
 | Emoji of a topic | config.json: `topicSettings.<topic>.emoji` | `ntfy-mac config topic set` | `ntfy-mac config topic set builds --emoji 🔨` | `--emoji none` removes it. |
 | Hide a topic from All messages | config.json: `topicSettings.<topic>.hideFromAll` | `ntfy-mac config topic set` | `ntfy-mac config topic set updates --hide-from-all` | Its messages still notify (unless muted) and show in the topic's own view and in Open; they leave All messages, its unread count and the menu bar. `--show-in-all` undoes it. Muted topics are always hidden. |
+| Run a script for each message of a topic | config.json: `topicSettings.<topic>.run` | `ntfy-mac config topic set` | `ntfy-mac config topic set builds --run none` | `--run <path>` sets the script, `--run none` removes it. Whoever may publish to the topic decides what the script reads. |
 
 ## Sounds and dismiss timing
 

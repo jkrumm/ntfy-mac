@@ -43,6 +43,8 @@ final class AppPipeline: Sendable {
   let digest: AwayDigestRunner
   /// Behind the banner buttons and the History window's action buttons.
   let responses: ResponseHandler
+  /// Starts the topics' scripts; nil in the local pipeline.
+  private let scripts: ScriptDispatcher?
   private let retention: Task<Void, Never>
   /// Hands the stream's status to the health record.
   private let connectionRecord: Task<Void, Never>?
@@ -75,21 +77,20 @@ final class AppPipeline: Sendable {
 
     var supervisor: StreamSupervisor?
     var connectionRecord: Task<Void, Never>?
+    var scripts: ScriptDispatcher?
     if let settings {
       var options = options(settings: settings, delivery: delivery)
       let health = services.health
-      options.onStored = { await health.received($0) }
+      let dispatcher = scriptDispatcher(settings: settings, services: services)
+      scripts = dispatcher
+      options.onStored = {
+        await health.received($0)
+        await dispatcher.enqueue($0)
+      }
       let stream = StreamSupervisor(
         ports: ports(settings: settings, store: store, delivery: delivery, services: services),
         options: options)
-      // Subscribed before the start, so no status is missed.
-      let statuses = stream.status
-      let gapNotice = services.gapNotice
-      connectionRecord = Task {
-        for await status in statuses {
-          if let gap = await health.connection(status) { await gapNotice.note(gap) }
-        }
-      }
+      connectionRecord = recordConnection(of: stream, services: services)
       supervisor = stream
     }
     let digest = AwayDigestRunner(
@@ -104,7 +105,33 @@ final class AppPipeline: Sendable {
     return AppPipeline(
       services: services, store: store, delivery: delivery, supervisor: supervisor,
       attachments: attachments(settings: settings), digest: digest,
-      connectionRecord: connectionRecord, responses: responses)
+      connectionRecord: connectionRecord, responses: responses, scripts: scripts)
+  }
+
+  /// Subscribes before the stream starts, so no status is missed.
+  private static func recordConnection(of stream: StreamSupervisor, services: AppServices)
+    -> Task<Void, Never>
+  {
+    let statuses = stream.status
+    let health = services.health
+    let gapNotice = services.gapNotice
+    return Task {
+      for await status in statuses {
+        if let gap = await health.connection(status) { await gapNotice.note(gap) }
+      }
+    }
+  }
+
+  private static func scriptDispatcher(settings: Settings, services: AppServices)
+    -> ScriptDispatcher
+  {
+    let log = Log.logger(.delivery)
+    return ScriptDispatcher(
+      server: settings.url, hasToken: settings.token != nil, config: services.config,
+      runner: PosixScriptRunner(),
+      failures: FileScriptFailureStore(
+        url: FileScriptFailureStore.defaultURL(applicationSupport: applicationSupport())),
+      clock: services.clock, log: { log.error("\($0, privacy: .private)") })
   }
 
   /// Who may write the extra line of the away digest.
@@ -117,8 +144,9 @@ final class AppPipeline: Sendable {
   private init(
     services: AppServices, store: SQLiteHistoryStore, delivery: DeliveryService,
     supervisor: StreamSupervisor?, attachments: any AttachmentFetching, digest: AwayDigestRunner,
-    connectionRecord: Task<Void, Never>?, responses: ResponseHandler
+    connectionRecord: Task<Void, Never>?, responses: ResponseHandler, scripts: ScriptDispatcher?
   ) {
+    self.scripts = scripts
     self.connectionRecord = connectionRecord
     self.responses = responses
     self.services = services
@@ -137,6 +165,7 @@ final class AppPipeline: Sendable {
   func shutdown() async {
     await services.router.use(nil)
     await supervisor?.stop()
+    await scripts?.stop()
     connectionRecord?.cancel()
     await connectionRecord?.value
     await services.health.connection(.stopped)

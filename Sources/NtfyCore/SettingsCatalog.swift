@@ -12,6 +12,7 @@ public enum SettingID: String, Sendable, CaseIterable, Hashable {
   case topicMinPriority
   case topicEmoji
   case topicHideFromAll
+  case topicRun
   case sounds
   case soundList
   case soundPreview
@@ -180,6 +181,12 @@ public enum SettingsCatalog {
       note: "Its messages still notify (unless muted) and show in the topic's own view and in "
         + "Open; they leave All messages, its unread count and the menu bar. "
         + "`--show-in-all` undoes it. Muted topics are always hidden."),
+    SettingEntry(
+      .topicRun, .topics, "Run a script for each message of a topic",
+      key: "topicSettings.<topic>.run", command: "config topic set",
+      example: "ntfy-mac config topic set builds --run none",
+      note: "`--run <path>` sets the script, `--run none` removes it. Whoever may publish to "
+        + "the topic decides what the script reads."),
     SettingEntry(
       .sounds, .sounds, "Sound per priority", key: "sounds", command: "config sounds set",
       example: "ntfy-mac config sounds set 5 Sosumi",

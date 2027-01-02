@@ -148,6 +148,9 @@ private enum Exposure {
   /// Set from the menu bar panel's pause options, not in the window.
   private static let shownInTheMenuBar: Set<SettingID> = [.presenting]
 
+  /// Shown with the topic but changed only from the CLI: choosing a program to run is no click.
+  private static let shownReadOnly: Set<SettingID> = [.topicRun]
+
   private func rig(_ scratch: SettingsScratch) throws -> SettingsRig {
     try scratch.write(Exposure.base)
     let rig = SettingsRig(
@@ -171,6 +174,7 @@ private enum Exposure {
     #expect(Set(exposed).count == exposed.count, "a setting appears in two sections")
     let expected = Set(SettingsCatalog.entries.map(\.id))
       .subtracting(Self.shownDifferently).subtracting(Self.shownInTheMenuBar)
+      .subtracting(Self.shownReadOnly)
     #expect(Set(exposed) == expected)
     for id in Self.shownDifferently {
       #expect(

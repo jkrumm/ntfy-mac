@@ -91,6 +91,7 @@ public func settingSentence(_ id: SettingID) -> String {
   case .topicMinPriority: "Sets how urgent a message of this topic has to be to notify you."
   case .topicEmoji: "Shows an emoji in front of the topic and its notification titles."
   case .topicHideFromAll: "Shows or hides this topic in All messages."
+  case .topicRun: "Runs a program of yours for each new message of the topic."
   case .sounds, .soundList: "Sets the sound that a message of this priority plays."
   case .soundPreview: "Plays the chosen sound once."
   case .dismiss: "Sets how long a notification of this priority stays on screen."

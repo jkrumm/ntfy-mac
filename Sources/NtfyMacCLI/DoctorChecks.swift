@@ -22,7 +22,10 @@ struct DoctorChecks {
     checks.append(duplicateCheck())
     checks.append(updateCheck())
     checks.append(timeSensitiveCheck())
-    if case .success(let config) = loaded { checks.append(overridesCheck(config)) }
+    if case .success(let config) = loaded {
+      checks.append(overridesCheck(config))
+      checks += await scriptChecks(config)
+    }
     if sendTest { checks.append(await testNotification(appIsUp: app.first?.status != .fail)) }
     return checks
   }

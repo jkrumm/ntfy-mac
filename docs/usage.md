@@ -122,6 +122,34 @@ ntfy-mac config                                          # show it all
 
 [docs/settings.md](settings.md) lists every setting, where it lives and the command that sets it.
 
+## Run a script when a message arrives
+
+A topic can start a program of yours for each new message, and you stay safe if you treat the message as untrusted input. Save the example script as `~/bin/on-build` and make it executable with `chmod 700 ~/bin/on-build`.
+
+```bash
+#!/bin/sh
+# The whole message also arrives as JSON on stdin.
+if [ "$NTFY_PRIORITY" -ge 4 ]; then
+  printf '%s %s: %s\n' "$NTFY_TIME" "$NTFY_TITLE" "$NTFY_MESSAGE" >> "$HOME/urgent-builds.log"
+fi
+```
+
+```bash
+ntfy-mac config topic set builds --run ~/bin/on-build    # start it for each new message
+ntfy-mac config topic set builds --run none              # stop
+```
+
+The app starts the file itself, without arguments and without a shell, so the script needs its `#!` line. It receives the message on stdin, as the object `ntfy-mac ls --json` prints, and in `NTFY_ID`, `NTFY_TOPIC`, `NTFY_TITLE`, `NTFY_MESSAGE`, `NTFY_PRIORITY`, `NTFY_TAGS` (comma-separated), `NTFY_TIME` and `NTFY_CLICK`. The rest of its environment is only `HOME`, `USER`, `TMPDIR` and `PATH` (`/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`), and never includes your token. Output is discarded.
+
+Safety rules:
+
+- Whoever may publish to the topic decides what the script reads, so quote every value, and never `eval` it or put it into a command line that a shell reads again.
+- The script's path comes only from this Mac's config, never from a message, and nothing runs until you set it.
+- Give the file by full path. It must be yours, executable and writable by nobody else, which is checked when you set it and again before each run.
+- The server must be read with a token, and a script set for one server does not run for another.
+
+The script runs once for each new message, one at a time per topic, and is ended after 60 seconds. When it ends, whatever it started and left running is ended too. Per topic, at most 20 messages wait and at most 10 runs start per minute, so a script publishing to its own topic cannot run away; the excess is skipped. Messages older than five minutes when they arrive, for example after a long sleep, start nothing. Mute, quiet hours and pause do not stop the script. A run that fails or is refused is logged, and `ntfy-mac doctor` shows the last one.
+
 ## Local notifications
 
 Post a notification from the command line — no ntfy server involved. The app shows it, and `notify` starts the app if it is down. Without notification permission it exits 4. Useful for shell scripts, cron jobs, CI pipelines, or AI coding agent hooks.
