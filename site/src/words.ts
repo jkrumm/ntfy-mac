@@ -168,6 +168,9 @@ export const INSTALL = {
 
 export const GUIDES = {
   title: 'Guides',
+  page: 'Guides | ntfy-mac',
+  text: 'Steps to get ntfy notifications on your Mac and to hear from Claude Code when it waits for you.',
+  all: { label: 'All guides', href: '/guides' },
   links: [
     { label: 'How to get ntfy notifications on a Mac', href: '/guides/ntfy-on-mac' },
     { label: 'Claude Code notifications with ntfy', href: '/guides/claude-code-ntfy' },

@@ -181,7 +181,7 @@ const history = shots['history-light']
       <section class="frame guides" aria-labelledby="guides">
         <h2 id="guides" class="text-title">{GUIDES.title}</h2>
         <div class="links">
-          {GUIDES.links.map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
+          {[...GUIDES.links, GUIDES.all].map(({ label, href }) => <a class="focus-ring" href={href}>{label}</a>)}
         </div>
       </section>
     </main>

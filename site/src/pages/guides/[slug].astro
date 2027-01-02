@@ -1,131 +1,53 @@
 ---
-import { getCollection, render } from 'astro:content'
-import 'basalt-ui/prose.css'
-import BasaltFonts from 'basalt-ui/astro/BasaltFonts.astro'
-import SiteHead from 'basalt-ui/astro/SiteHead.astro'
-import { GUIDES, META, REPO } from '../../words.ts'
+// A guide: every MDX file of the `guides` collection is a page here. The contents list, the reading time, the date,
+// the copy buttons and the pager are basalt-ui's; `Shot` is the one tag of this site a guide writes.
+import { render } from 'astro:content'
+import { SiteArticle, SitePager, siteMdxComponents } from 'basalt-ui/static'
+import GuidePage from '../../components/GuidePage.astro'
+import Shot from '../../components/Shot.astro'
+import { guideHref, guides, readingTime, type Guide } from '../../guides.ts'
+import { GUIDES, REPO } from '../../words.ts'
 
 export async function getStaticPaths() {
-  const guides = await getCollection('guides')
-  return guides.map((entry) => ({ params: { slug: entry.id }, props: { entry } }))
+  const all = await guides()
+  return all.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: { entry, prev: all[i - 1], next: all[i + 1] },
+  }))
 }
 
-const { entry } = Astro.props
-const { Content } = await render(entry)
-const date = entry.data.date.toISOString().slice(0, 10)
-const label = entry.data.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const { entry, prev, next } = Astro.props
+const { title, description, date } = entry.data
+const { Content, headings } = await render(entry)
+const components = { ...siteMdxComponents({ copyLabel: 'Copy code', copiedLabel: 'Copied' }), Shot }
+const toc = headings.map(({ slug, text, depth }) => ({ id: slug, label: text, level: depth }))
+const link = (guide: Guide) => ({ href: guideHref(guide), label: guide.data.title })
+const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <SiteHead
-      title={entry.data.title}
-      description={entry.data.description}
-      siteName="ntfy-mac"
-      locale="en_US"
-      image={{ src: '/og.png', alt: META.card, width: 1200, height: 630 }}
-      icons={{ ico: '/favicon.ico', svg: '/favicon.svg', appleTouch: '/apple-touch-icon.png' }}
+<GuidePage
+  title={title}
+  description={description}
+  type="article"
+  published={date}
+  modified={date}
+  authors={[{ name: 'Johannes Krumm', url: 'https://github.com/jkrumm' }]}
+  breadcrumbs={[{ label: 'Home', href: '/' }, { label: GUIDES.title, href: GUIDES.all.href }, { label: title }]}
+>
+  <SiteArticle title={title} description={description} toc={toc} tocLabel="Contents">
+    <Fragment slot="meta">
+      <time datetime={date.toISOString().slice(0, 10)}>{day}</time>
+      <span aria-hidden="true">·</span>
+      <span>{readingTime(entry)}</span>
+    </Fragment>
+    <Content components={components} />
+    <SitePager
+      slot="footer"
+      label="Guides"
+      prevLabel="Previous"
+      nextLabel="Next"
+      prev={prev && link(prev)}
+      next={next && link(next)}
     />
-    <BasaltFonts />
-  </head>
-  <body class="bg-background text-foreground antialiased">
-    <header class="frame">
-      <a class="brand focus-ring" href="/"><img src="/favicon.svg" alt="" width="32" height="32" />ntfy-mac</a>
-      <a class="focus-ring" href={REPO}>GitHub</a>
-    </header>
-
-    <!-- basalt-ui's article pairing: as a container, prose.css headings step down under 64rem, below the title. -->
-    <main class="@container">
-      <article>
-        <h1 class="font-head text-display font-semibold leading-tight text-balance @[64rem]:text-headline">{entry.data.title}</h1>
-        <p class="lead">{entry.data.description}</p>
-        <p class="meta"><time datetime={date}>{label}</time></p>
-        <div class="basalt-prose">
-          <Content />
-        </div>
-      </article>
-    </main>
-
-    <footer class="frame">
-      <nav aria-label="Guides">
-        <ul>
-          {GUIDES.links.map(({ label, href }) => (
-            <li><a class="focus-ring" href={href}>{label}</a></li>
-          ))}
-        </ul>
-      </nav>
-      <a class="focus-ring" href="/">Home</a>
-    </footer>
-  </body>
-</html>
-
-<style>
-  .frame {
-    max-inline-size: 72rem;
-    margin-inline: auto;
-    padding-inline: calc(var(--basalt-space) * 4);
-  }
-
-  header,
-  footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--basalt-space) * 4);
-    padding-block: calc(var(--basalt-space) * 4);
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--basalt-space) * 2);
-    font-weight: var(--basalt-weight-strong);
-    text-decoration: none;
-  }
-
-  article {
-    /* The text column stays 42rem; the side padding is the frame's, so on a phone it starts on the logo's line. */
-    max-inline-size: calc(42rem + var(--basalt-space) * 8);
-    margin-inline: auto;
-    padding-inline: calc(var(--basalt-space) * 4);
-    padding-block: calc(var(--basalt-space) * 8);
-  }
-
-  .lead {
-    margin-block-start: calc(var(--basalt-space) * 4);
-  }
-
-  .meta {
-    margin-block-start: calc(var(--basalt-space) * 2);
-  }
-
-  .basalt-prose {
-    margin-block-start: calc(var(--basalt-space) * 8);
-  }
-
-  .lead,
-  .meta,
-  footer {
-    color: var(--basalt-ink-muted);
-  }
-
-  .meta {
-    font-size: var(--basalt-text-sm);
-  }
-
-  footer {
-    font-size: var(--basalt-text-sm);
-    padding-block: calc(var(--basalt-space) * 12);
-  }
-
-  ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(var(--basalt-space) * 2) calc(var(--basalt-space) * 6);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-</style>
+  </SiteArticle>
+</GuidePage>

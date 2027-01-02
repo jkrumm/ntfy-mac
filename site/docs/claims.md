@@ -53,4 +53,5 @@ Each sentence of the page (`src/words.ts`) and the words in this repo that prove
 | Notarized by Apple. | docs/install.md | notarized by Apple and stapled |
 | Updates itself. | docs/install.md | The app updates itself (Sparkle). |
 | Connects to one server at a time. | docs/settings.md | Server URL \| config.json: `url` |
+| Steps to get ntfy notifications on your Mac and to hear from Claude Code when it waits for you. | docs/usage.md | ## Claude Code |
 | Not affiliated with ntfy LLC. | README.md | Not affiliated with ntfy LLC. |

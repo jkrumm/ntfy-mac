@@ -1,0 +1,21 @@
+---
+// The guide index: the collection in the order of its series.
+import { SiteArticle, SitePostList } from 'basalt-ui/static'
+import GuidePage from '../../components/GuidePage.astro'
+import { guideHref, guides, readingTime } from '../../guides.ts'
+import { GUIDES } from '../../words.ts'
+
+const posts = (await guides()).map((guide) => ({
+  href: guideHref(guide),
+  title: guide.data.title,
+  description: guide.data.description,
+  date: guide.data.date,
+  meta: readingTime(guide),
+}))
+---
+
+<GuidePage title={GUIDES.page} description={GUIDES.text}>
+  <SiteArticle title={GUIDES.title} description={GUIDES.text}>
+    <SitePostList label={GUIDES.title} locale="en-GB" posts={posts} />
+  </SiteArticle>
+</GuidePage>
