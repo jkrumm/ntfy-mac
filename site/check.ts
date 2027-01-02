@@ -114,6 +114,13 @@ if (claudeStart === -1 || hook === undefined) faults.push('docs/usage.md: no hoo
 else if (!read('./src/guides/claude-code-ntfy.mdx').includes(hook))
   faults.push('src/guides/claude-code-ntfy.mdx: the hook JSON is not the one in docs/usage.md')
 
+// Dashes: a page below /docs keeps a typed "--" (a flag such as --json); an en or em dash before a lowercase letter is one
+// the Markdown processor made of it.
+for (const [path, page] of built) {
+  const dashes = [...page.matchAll(/[–—][a-z]/g)].length
+  if (dashes > 0) faults.push(`${path}: ${dashes} en or em dash before a lowercase letter, a typed "--" became a dash`)
+}
+
 // Claims
 
 const sentences = new Set<string>()
