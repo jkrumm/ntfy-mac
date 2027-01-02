@@ -8,6 +8,9 @@ export const guides = async (): Promise<Guide[]> =>
 
 export const guideHref = (guide: Guide) => `/guides/${guide.id}`
 
+/** The guides as a list of links, for the landing page and the footer. */
+export const guideLinks = async () => (await guides()).map((guide) => ({ label: guide.data.title, href: guideHref(guide) }))
+
 const WORDS_PER_MINUTE = 220
 
 export const readingTime = ({ body = '' }: Guide) =>
