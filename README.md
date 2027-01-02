@@ -3,7 +3,7 @@
 <!-- about:start -->
 # ntfy-mac
 
-Native ntfy client for Mac. Menu bar app, searchable history, and a CLI for scripts and agents.
+Native Mac ntfy client, self-reconnecting in the background. Menu bar, CLI for scripts and agents.
 
 [![CI](https://github.com/jkrumm/ntfy-mac/actions/workflows/ci.yml/badge.svg)](https://github.com/jkrumm/ntfy-mac/actions/workflows/ci.yml) [![Scan](https://github.com/jkrumm/ntfy-mac/actions/workflows/security.yml/badge.svg)](https://github.com/jkrumm/ntfy-mac/actions/workflows/security.yml) [![Release](https://img.shields.io/github/v/release/jkrumm/ntfy-mac)](https://github.com/jkrumm/ntfy-mac/releases) [![Licence](https://img.shields.io/github/license/jkrumm/ntfy-mac)](https://github.com/jkrumm/ntfy-mac)
 
@@ -17,7 +17,49 @@ Native ntfy client for Mac. Menu bar app, searchable history, and a CLI for scri
   </picture>
 </p>
 
-Alerts from ntfy.sh or your own server show in the panel with their sender's buttons and stay open until you press Done. Requires macOS 15 or later on Apple Silicon.
+Alerts from ntfy.sh or your own server show in the panel with their sender's buttons and stay open until you press Done. Requires macOS 15 or later on Apple Silicon. It connects to one server at a time.
+
+## Features
+
+**Connection**
+
+- **Wake and network**: When the Mac or its display wakes, or the network comes back, a lost connection is retried at once.
+- **Silent connections**: A connection that stops sending keepalives is replaced.
+- **Gaps**: What arrived while it was offline is fetched later, each message once, as long as the server still keeps it.
+- **Says when it stops**: You get a notification when a rejected token stops it, and a note after a gap of more than an hour.
+
+**Alerts**
+
+- **Buttons**: Alerts carry the buttons their sender gave them.
+- **Repeats until Done**: An urgent alert repeats until you press Done, up to twelve times.
+- **Quiet hours and meetings**: Either can hold alerts back.
+- **Topics**: Each topic can be muted or given a minimum priority.
+
+**History**
+
+- **Search**: History is searchable and goes back 90 days.
+- **Away digest**: An optional digest of what you missed can be summed up by your Mac's own model or an endpoint you choose.
+
+**Terminal and agents**
+
+- **Questions**: A script can ask you a question and wait for the answer.
+- **Settings**: Every setting of the app has a command.
+
+**System**
+
+- **Keychain**: Your access token is kept in the Keychain.
+- **Shortcuts**: Shortcuts actions can pause, resume and clear alerts, or send a message.
+
+## How it fits together
+
+The menu bar is one view of the app that runs in the background.
+
+```mermaid
+flowchart TB
+  menu["Menu bar and History"] --- app["The app, in the background<br/>Connection, history, notifications"]
+  app --- command["The ntfy-mac command"]
+  command --- agent["Your agent"]
+```
 
 ## Install
 
@@ -61,7 +103,7 @@ Every command takes `--json`, and exit codes are stable. Agents start with the [
 
 ## Searchable history
 
-Messages stay on your Mac for 90 days, up to 1,000 per topic. What arrived while it was offline is fetched later, without duplicates.
+Messages stay on your Mac for 90 days, up to 1,000 per topic.
 
 ```sh
 ntfy-mac search deploy --since 1d
