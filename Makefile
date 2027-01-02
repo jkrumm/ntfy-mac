@@ -253,7 +253,7 @@ installer-check:
 site-check:
 	cd site && bun install --frozen-lockfile && bun run build && bun run check
 
-# The real panel, History and Settings in a throwaway macOS guest, driven by keyboard (gui/): six pictures in
+# The real panel, History and Settings in a throwaway macOS guest, driven by keyboard (gui/): eight pictures in
 # .build/gui. By hand or by an agent, never from `check`, CI or a timer.
 gui-check:
 	$(MAKE) app FORCE=1

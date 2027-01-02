@@ -1,3 +1,6 @@
+// One file: `swiftc` takes top-level code from a single one, and gui/check.sh compiles it alone.
+// swiftlint:disable file_length
+
 // gui-drive: reads the running app through the accessibility API and posts real key presses and clicks.
 // Runs only in the throwaway guest of `make gui-check` (gui/guest.sh).
 //
@@ -8,6 +11,8 @@
 //   key <[cmd-]name>          down, up, return, escape, delete, tab, or one letter or comma
 //   type <text>
 //   click <label>             clicks the button or text with this label (of the question, if one is open)
+//   hover <label>             moves the pointer onto the button with this label
+//   expect-tooltip <text>     a tooltip with this text is shown, and the window it belongs to is still there
 //   appearance <light|dark>   switches the guest's appearance
 //   expect-focus <label>      the keyboard is in the element with this label or kind, or inside it
 //   expect-selected <title>   a selected row shows this title
@@ -89,10 +94,12 @@ func text(of root: AXUIElement) -> String {
   return parts.joined(separator: " | ")
 }
 
-/// The menu bar panel is the app's one system dialog.
+/// The menu bar panel is the app's system dialog with buttons: a tooltip's window calls itself a
+/// system dialog too, and has none.
 func panel() -> AXUIElement? {
   elements(application(), kAXWindowsAttribute).first {
     string($0, kAXSubroleAttribute) == "AXSystemDialog"
+      && !all($0) { role($0) == kAXButtonRole }.isEmpty
   }
 }
 
@@ -181,6 +188,36 @@ func click(_ area: CGRect) {
     usleep(80_000)
   }
   usleep(300_000)
+}
+
+/// The first button of the front window with this label.
+func button(labelled label: String) -> CGRect {
+  var target: CGRect?
+  waitFor("a button labelled '\(label)'", "none in the front window") {
+    target = frontWindow().flatMap { window in
+      all(window) {
+        [kAXButtonRole, kAXMenuButtonRole].contains(role($0)) && names($0).contains(label)
+      }.first.flatMap(frame)
+    }
+    return target != nil
+  }
+  guard let target else { fail("no button labelled '\(label)'") }
+  return target
+}
+
+/// Comes onto the button from beside it, as a pointer does: a view hears of the pointer only when
+/// it moves in.
+func hover(_ area: CGRect) {
+  let points = [
+    CGPoint(x: area.midX, y: area.maxY + 40), CGPoint(x: area.midX - 2, y: area.midY),
+    CGPoint(x: area.midX, y: area.midY),
+  ]
+  for point in points {
+    CGEvent(
+      mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?
+      .post(tap: .cghidEventTap)
+    usleep(100_000)
+  }
 }
 
 func argument() -> String {
@@ -352,6 +389,22 @@ case "shot":
     guard (light > 0.5) == (look == "light") else {
       fail("expected a \(look) picture; its mean brightness is \(light)")
     }
+  }
+
+case "hover":
+  hover(button(labelled: argument()))
+
+case "expect-tooltip":
+  let wanted = argument()
+  var seen = ""
+  waitFor("a tooltip saying '\(wanted)'", seen) {
+    let windows = elements(application(), kAXWindowsAttribute)
+    seen = "windows: \(windows.map { text(of: $0) })"
+    // A tooltip is a window of its own without a button; the panel or History stays beside it.
+    let tooltip = windows.contains { window in
+      text(of: window).contains(wanted) && all(window) { role($0) == kAXButtonRole }.isEmpty
+    }
+    return tooltip && windows.count > 1
   }
 
 case "appearance":

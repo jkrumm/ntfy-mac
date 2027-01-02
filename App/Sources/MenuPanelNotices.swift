@@ -18,6 +18,7 @@ struct MenuPanelNotices: View {
         strip(
           NoticeStrip(.warn, problem.hint) {
             Button("Settings") { open { windows.showSettings(section: .general) } }
+              .macTooltip(Tooltips.permissionSettings)
           })
       }
       if let failure = model.actionFailure ?? model.presentingError {
@@ -30,12 +31,14 @@ struct MenuPanelNotices: View {
         strip(
           NoticeStrip(.warn, gap) {
             Button("Dismiss") { model.dismissGapNotice() }
+              .macTooltip(Tooltips.dismissNotice)
           })
       }
       if case .available(let version) = updates.state {
         strip(
           NoticeStrip(.neutral, "Version \(version) is available.") {
             Button("Update") { open { updates.check() } }
+              .macTooltip(Tooltips.update)
           })
       }
     }
@@ -46,8 +49,12 @@ struct MenuPanelNotices: View {
       strip(
         NoticeStrip(.bad, problem.text) {
           switch problem.remedy {
-          case .reconnect: Button("Reconnect") { Task { await model.reconnect() } }
-          case .settings: Button("Settings") { open { windows.showSettings(section: .server) } }
+          case .reconnect:
+            Button("Reconnect") { Task { await model.reconnect() } }
+              .macTooltip(Tooltips.reconnect)
+          case .settings:
+            Button("Settings") { open { windows.showSettings(section: .server) } }
+              .macTooltip(Tooltips.serverSettings)
           case nil: EmptyView()
           }
         })
@@ -55,6 +62,7 @@ struct MenuPanelNotices: View {
       strip(
         NoticeStrip(.neutral, "Connect a server to get its messages.") {
           Button("Set Up…") { open { windows.showOnboarding() } }
+            .macTooltip(Tooltips.setUp)
         })
     }
   }

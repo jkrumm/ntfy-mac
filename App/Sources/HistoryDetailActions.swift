@@ -24,13 +24,13 @@ struct HistoryDetailActions: View {
         Label("Remind", systemImage: "bell")
       }
       .fixedSize()
-      .help("Show this message again later")
+      .macTooltip(Tooltips.remind)
       Button(role: .destructive) {
         Task { deleting = await model.deletion(of: detail.key) }
       } label: {
         Label("Delete", systemImage: "trash")
       }
-      .help("Delete")
+      .macTooltip(Tooltips.delete)
       Menu("More") {
         Button(group.isRead ? "Mark Unread" : "Mark Read") {
           Task { await model.setRead(!group.isRead, groupOf: detail.key) }
@@ -38,6 +38,7 @@ struct HistoryDetailActions: View {
         Button("Copy") { HistoryClipboard.copy(detail.copyText) }
       }
       .fixedSize()
+      .macTooltip(Tooltips.moreActions)
     }
     .controlSize(.small)
   }
@@ -54,6 +55,8 @@ struct HistoryDetailActions: View {
           Label("Done", systemImage: "checkmark.circle")
         }
         .buttonStyle(.borderedProminent)
+        // The hidden half of the swap has no tooltip.
+        .macTooltip(pending ? Tooltips.done : nil)
       } second: {
         Label("Done", systemImage: "checkmark.circle.fill")
           .font(.subheadline)

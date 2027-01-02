@@ -10,7 +10,7 @@ A snapshot does not show glass or vibrancy as the screen does, so judge those in
 
 ## The real windows
 
-`make gui-check` looks at the app's real windows: it builds the Release app and hands it to a throwaway macOS guest (`mac-guest`, `gui/`), where `gui/drive.swift` drives the menu bar panel, History and Settings by keys and clicks against a local fake server, checking focus, selection and row counts through accessibility. Run it by hand or by an agent, never from `check`, CI or a timer. It ends with an exit code and six pictures in `.build/gui`, light and dark; the first step that fails is named, with `failure.png` and `failure.txt` beside them. Exit 75 of the guest command means no room now.
+`make gui-check` looks at the app's real windows: it builds the Release app and hands it to a throwaway macOS guest (`mac-guest`, `gui/`), where `gui/drive.swift` drives the menu bar panel, History and Settings by keys, clicks and the pointer against a local fake server, checking focus, selection, row counts and a tooltip of the panel and of History through accessibility. Run it by hand or by an agent, never from `check`, CI or a timer. It ends with an exit code and eight pictures in `.build/gui`, light and dark; the first step that fails is named, with `failure.png` and `failure.txt` beside them. Exit 75 of the guest command means no room now.
 
 Where the snapshots differ from the screen, trust the guest:
 

@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import SwiftUI
 
@@ -33,11 +34,14 @@ struct TopicEmojiSheet: View {
           save()
         }
         .disabled(model.emoji(for: topic) == nil)
+        .macTooltip(Tooltips.removeEmoji(enabled: model.emoji(for: topic) != nil))
         Spacer()
         Button("Cancel", role: .cancel) { dismiss() }
           .keyboardShortcut(.cancelAction)
+          .macTooltip(Tooltips.cancelEmoji)
         Button("Save", action: save)
           .keyboardShortcut(.defaultAction)
+          .macTooltip(Tooltips.saveEmoji)
       }
     }
     .padding(16)

@@ -37,7 +37,7 @@ struct MenuPanelRow: View {
         Button("Done", action: done)
           .buttonStyle(MenuDoneStyle(shown: showsDone))
           .focused($doneFocused)
-          .help("Mark as done (⌘D)")
+          .macTooltip(Tooltips.done)
           .accessibilityLabel("Done: \(row.title)")
           .padding(.trailing, 8)
           .padding(.top, 3)

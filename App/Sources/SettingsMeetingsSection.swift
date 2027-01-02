@@ -1,3 +1,4 @@
+import BasaltCore
 import AppKit
 import NtfyAppLogic
 import NtfyCore
@@ -18,14 +19,14 @@ struct SettingsMeetingsSection: View {
           Text("Off").tag(MeetingMode.off)
           Text("Hold notifications").tag(MeetingMode.pause)
         }
-        .help(settingCommandHint(.meetingMode))
+        .macTooltip(Tooltips.setting(.meetingMode))
         Toggle(
           settingLabel(.meetingUrgentBypass),
           isOn: Binding(
             get: { model.config.meeting.urgentBypass },
             set: { value in Task { await model.setMeetingUrgentBypass(value) } })
         )
-        .help(settingCommandHint(.meetingUrgentBypass))
+        .macTooltip(Tooltips.setting(.meetingUrgentBypass))
       } footer: {
         Text(
           "While a meeting is going on, banners and sounds are held back. Messages are stored, "
@@ -38,6 +39,7 @@ struct SettingsMeetingsSection: View {
         Button("Open Notification Settings") {
           if let url = NotificationSettingsLink.displaySharingPane { NSWorkspace.shared.open(url) }
         }
+        .macTooltip(Tooltips.openNotificationSettings)
       } header: {
         Text("Screen sharing")
       } footer: {

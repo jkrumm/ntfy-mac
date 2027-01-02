@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -13,7 +14,7 @@ struct SettingsReAlertSection: View {
           isOn: Binding(
             get: { model.config.reAlert }, set: { value in Task { await model.setReAlert(value) } })
         )
-        .help(settingCommandHint(.reAlert))
+        .macTooltip(Tooltips.setting(.reAlert))
         LabeledContent(settingLabel(.reAlertMinPriority)) {
           Picker(
             settingLabel(.reAlertMinPriority),
@@ -28,7 +29,7 @@ struct SettingsReAlertSection: View {
           .labelsHidden()
           .fixedSize()
         }
-        .help(settingCommandHint(.reAlertMinPriority))
+        .macTooltip(Tooltips.setting(.reAlertMinPriority))
         LabeledContent(settingLabel(.reAlertIntervalSeconds)) {
           HStack {
             Text("\(model.config.reAlertIntervalSeconds) s").monospacedDigit()
@@ -42,7 +43,7 @@ struct SettingsReAlertSection: View {
             .labelsHidden()
           }
         }
-        .help(settingCommandHint(.reAlertIntervalSeconds))
+        .macTooltip(Tooltips.setting(.reAlertIntervalSeconds))
         LabeledContent(settingLabel(.reAlertMaxRepeats)) {
           HStack {
             Text("\(model.config.reAlertMaxRepeats)").monospacedDigit()
@@ -56,7 +57,7 @@ struct SettingsReAlertSection: View {
             .labelsHidden()
           }
         }
-        .help(settingCommandHint(.reAlertMaxRepeats))
+        .macTooltip(Tooltips.setting(.reAlertMaxRepeats))
       } footer: {
         Text(model.reAlertSummary)
       }
@@ -77,7 +78,7 @@ struct SettingsQuietHoursSection: View {
             get: { model.config.quietHours.enabled },
             set: { value in Task { await model.setQuietHoursEnabled(value) } })
         )
-        .help(settingCommandHint(.quietHoursEnabled))
+        .macTooltip(Tooltips.setting(.quietHoursEnabled))
         DatePicker(
           settingLabel(.quietHoursStart),
           selection: Binding(
@@ -85,7 +86,7 @@ struct SettingsQuietHoursSection: View {
             set: { value in Task { await model.setQuietHoursStart(model.clockTime(from: value)) } }),
           displayedComponents: .hourAndMinute
         )
-        .help(settingCommandHint(.quietHoursStart))
+        .macTooltip(Tooltips.setting(.quietHoursStart))
         DatePicker(
           settingLabel(.quietHoursEnd),
           selection: Binding(
@@ -93,7 +94,7 @@ struct SettingsQuietHoursSection: View {
             set: { value in Task { await model.setQuietHoursEnd(model.clockTime(from: value)) } }),
           displayedComponents: .hourAndMinute
         )
-        .help(settingCommandHint(.quietHoursEnd))
+        .macTooltip(Tooltips.setting(.quietHoursEnd))
       } footer: {
         Text(
           "Messages that arrive inside the window are stored and not notified. The window may cross midnight."
@@ -106,7 +107,7 @@ struct SettingsQuietHoursSection: View {
             get: { model.config.quietHours.urgentBypass },
             set: { value in Task { await model.setUrgentBypass(value) } })
         )
-        .help(settingCommandHint(.quietHoursUrgentBypass))
+        .macTooltip(Tooltips.setting(.quietHoursUrgentBypass))
         Text("Urgent (priority 5) messages notify even inside the window.")
           .font(.callout).foregroundStyle(.secondary)
         Toggle(
@@ -115,7 +116,7 @@ struct SettingsQuietHoursSection: View {
             get: { model.config.quietHours.digest },
             set: { value in Task { await model.setDigest(value) } })
         )
-        .help(settingCommandHint(.quietHoursDigest))
+        .macTooltip(Tooltips.setting(.quietHoursDigest))
         Text(
           "When the window ends, what was held shows as one summary instead of one by one. "
             + "Recent messages that need an acknowledgement still show on their own."

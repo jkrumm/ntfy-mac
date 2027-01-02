@@ -15,7 +15,7 @@ struct SettingsSummarySection: View {
             get: { model.config.summary.enabled },
             set: { value in Task { await model.setSummaryEnabled(value) } })
         )
-        .help(settingCommandHint(.summaryEnabled))
+        .macTooltip(Tooltips.setting(.summaryEnabled))
       } footer: {
         Text(
           "When you come back, one notification appears only if something open is new. "
@@ -34,7 +34,7 @@ struct SettingsSummarySection: View {
           Text("Endpoint").tag(SummaryEngine.endpoint)
           Text("None").tag(SummaryEngine.counts)
         }
-        .help(settingCommandHint(.summaryEngine))
+        .macTooltip(Tooltips.setting(.summaryEngine))
       } footer: {
         Text(
           "One line about the routine messages, marked ✦, when three or more kinds came. "
@@ -52,7 +52,7 @@ struct SettingsSummarySection: View {
             set: { value in Task { await model.setSummaryMinAwayMinutes(value) } }),
           in: 0...600, step: 5
         )
-        .help(settingCommandHint(.summaryMinAwayMinutes))
+        .macTooltip(Tooltips.setting(.summaryMinAwayMinutes))
       }
     }
     .formStyle(.grouped)
@@ -74,21 +74,21 @@ struct SettingsSummarySection: View {
       ) {
         ForEach(SummaryProvider.allCases, id: \.self) { Text($0.title).tag($0) }
       }
-      .help(settingCommandHint(.summaryProvider))
+      .macTooltip(Tooltips.setting(.summaryProvider))
       TextField(
         settingLabel(.summaryEndpoint), text: $model.summaryEndpointText,
         prompt: Text(provider.presetEndpoint ?? "https://example.com/v1")
       )
       .autocorrectionDisabled()
       .onSubmit { Task { await model.commitSummaryEndpoint() } }
-      .help(settingCommandHint(.summaryEndpoint))
+      .macTooltip(Tooltips.setting(.summaryEndpoint))
       if provider.takesKey {
         SecureField(
           settingLabel(.summaryKey), text: $model.summaryKeyText,
           prompt: Text(keyPrompt)
         )
         .onSubmit { Task { await model.saveSummaryKey() } }
-        .help(settingCommandHint(.summaryKey))
+        .macTooltip(Tooltips.setting(.summaryKey))
       }
       TextField(
         settingLabel(.summaryModel), text: $model.summaryModelText,
@@ -96,7 +96,7 @@ struct SettingsSummarySection: View {
       )
       .autocorrectionDisabled()
       .onSubmit { Task { await model.commitSummaryModel() } }
-      .help(settingCommandHint(.summaryModel))
+      .macTooltip(Tooltips.setting(.summaryModel))
       HStack {
         Button("Save") {
           Task {
@@ -105,12 +105,15 @@ struct SettingsSummarySection: View {
             await model.saveSummaryKey()
           }
         }
+        .macTooltip(Tooltips.saveSummary())
         if provider.takesKey {
           Button("Remove key") { Task { await model.clearSummaryKey() } }
             .disabled(!model.hasSummaryKey)
+            .macTooltip(Tooltips.removeSummaryKey(enabled: model.hasSummaryKey))
         }
         Button("Test") { Task { await model.testSummary() } }
           .disabled(model.summaryTest.isTesting)
+          .macTooltip(Tooltips.testSummary(enabled: !model.summaryTest.isTesting))
         SummaryTestView(state: model.summaryTest)
       }
       if provider.takesKey {

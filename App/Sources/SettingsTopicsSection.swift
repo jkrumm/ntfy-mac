@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -34,17 +35,18 @@ struct SettingsTopicsSection: View {
           }
         }
         .labelsHidden()
-        .help(settingCommandHint(row.settings.mute ? .topicMute : .topicMinPriority))
+        .macTooltip(Tooltips.setting(row.settings.mute ? .topicMute : .topicMinPriority))
       }
       .width(150)
       TableColumn("In All") { row in
         Toggle("In All messages", isOn: inAll(row))
           .labelsHidden()
           .disabled(row.settings.mute)
-          .help(
-            row.settings.mute
-              ? "A topic that notifies about nothing stays out of All messages."
-              : settingCommandHint(.topicHideFromAll))
+          .macTooltip(
+            Tooltips.setting(
+              .topicHideFromAll,
+              disabledBecause: row.settings.mute
+                ? "A topic that notifies about nothing stays out of All messages." : nil))
       }
       .width(40)
       TableColumn("Emoji") { row in
@@ -60,7 +62,7 @@ struct SettingsTopicsSection: View {
               .labelStyle(.iconOnly)
           }
           .buttonStyle(.borderless)
-          .help(settingCommandHint(.topicUnsubscribe))
+          .macTooltip(Tooltips.setting(.topicUnsubscribe))
         }
       }
       .width(20)
@@ -85,7 +87,7 @@ struct SettingsTopicsSection: View {
         Button("Add") { Task { await model.addTypedTopic() } }
           .disabled(model.newTopicText.isEmpty)
       }
-      .help(settingCommandHint(.topicSubscribe))
+      .macTooltip(Tooltips.setting(.topicSubscribe))
       Text(
         "Topics from your ntfy account are managed in the ntfy web app. "
           + "Muted topics are still stored in the history but stay out of All messages. A topic "
@@ -143,7 +145,7 @@ private struct EmojiField: View {
       .onChange(of: row.settings.emoji) { emoji = row.settings.emoji ?? "" }
       // A table reuses its cells: the field follows the row it now shows.
       .onChange(of: row.name) { emoji = row.settings.emoji ?? "" }
-      .help(settingCommandHint(.topicEmoji))
+      .macTooltip(Tooltips.setting(.topicEmoji))
   }
 
   private func commit() {

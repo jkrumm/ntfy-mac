@@ -35,6 +35,9 @@ public enum PopoverScenario: String, Sendable, CaseIterable {
   case busy
   /// A question of this Mac, chosen by key: its buttons carry their numbers.
   case question
+  /// The open panel with the tooltip of Done All, placed by hand: a picture drawn offscreen cannot
+  /// show the tooltip's own window.
+  case tooltip
 }
 
 /// The states of the welcome window that are reviewed.

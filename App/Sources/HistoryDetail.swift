@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import SwiftUI
 
@@ -89,6 +90,7 @@ struct HistoryDetail: View {
     .foregroundStyle(shown ? .primary : .secondary)
     .accessibilityLabel(spoken.map { "\($0), \(label)" } ?? label)
     .accessibilityAddTraits(shown ? .isSelected : [])
+    .macTooltip(Tooltips.groupTimes)
   }
 
   /// The shown message's time, and behind it every message of the group, to pick one. The menu
@@ -113,7 +115,7 @@ struct HistoryDetail: View {
     .menuStyle(.borderlessButton)
     .fixedSize()
     .foregroundStyle(.primary)
-    .help("Show another message of this group")
+    .macTooltip(Tooltips.groupTimes)
     .accessibilityLabel("Shown message, \(clock(times.shown.time))")
   }
 
@@ -209,19 +211,6 @@ struct HistoryDetail: View {
     .buttonStyle(.bordered)
     .controlSize(.small)
     .disabled(!action.canRun || state == .running)
-    .help(help(for: action))
-  }
-
-  private func help(for action: MessageDetail.Action) -> String {
-    switch (action.kind, action.canRun) {
-    case ("view", true): "Open the link"
-    case ("view", false): "This link cannot be opened."
-    case ("http", true): "Send the sender's request"
-    case ("http", false): "This request has no target."
-    case ("copy", true): "Copy the sender's text"
-    case ("copy", false): "There is nothing to copy."
-    case ("answer", true): "Answer the question"
-    default: "Not available on a Mac."
-    }
+    .macTooltip(Tooltips.senderAction(action, running: state == .running))
   }
 }

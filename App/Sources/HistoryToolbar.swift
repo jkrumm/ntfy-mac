@@ -1,3 +1,4 @@
+import BasaltCore
 import NtfyAppLogic
 import NtfyCore
 import SwiftUI
@@ -17,7 +18,7 @@ struct HistoryToolbar: ToolbarContent {
         Label("Done All", systemImage: "checkmark.circle")
       }
       .disabled(!model.canClear(model.scope))
-      .help("Done All: acknowledge what is open in this view and mark it read")
+      .macTooltip(Tooltips.doneAll(enabled: model.canClear(model.scope)))
 
       Button {
         Task { await model.readAll(model.scope) }
@@ -25,7 +26,7 @@ struct HistoryToolbar: ToolbarContent {
         Label("Read All", systemImage: "envelope.open")
       }
       .disabled(!model.canRead(model.scope))
-      .help("Read All: mark this view read; what is open stays open")
+      .macTooltip(Tooltips.readAll(enabled: model.canRead(model.scope)))
 
       Menu {
         Picker("Priority", selection: $model.minPriority) {
@@ -47,7 +48,7 @@ struct HistoryToolbar: ToolbarContent {
       } primaryAction: {
         model.unreadOnly.toggle()
       }
-      .help("Show only unread messages; the menu filters by priority and date")
+      .macTooltip(Tooltips.filter)
 
       Button {
         model.openComposer()
@@ -55,7 +56,7 @@ struct HistoryToolbar: ToolbarContent {
       } label: {
         Label("New Message…", systemImage: "square.and.pencil")
       }
-      .help("Send a new message")
+      .macTooltip(Tooltips.newMessage)
       .popover(isPresented: $state.composing, arrowEdge: .bottom) {
         HistoryNewMessage(model: model) { state.composing = false }
       }

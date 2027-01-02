@@ -48,7 +48,7 @@ struct SettingsServerSection: View {
           Text("Public topics, no account").tag(ServerSignIn.publicTopics)
         }
         .pickerStyle(.segmented)
-        .help(settingCommandHint(.anonymous))
+        .macTooltip(Tooltips.setting(.anonymous))
         switch model.signIn {
         case .token: tokenFields
         case .publicTopics: publicFields
@@ -56,6 +56,7 @@ struct SettingsServerSection: View {
         HStack {
           Button("Test and save") { Task { await model.testAndSave() } }
             .disabled(model.serverTest.isTesting || address.isEmpty)
+            .macTooltip(Tooltips.testAndSave(enabled: !address.isEmpty))
           ServerTestResultView(state: model.serverTest)
         }
         Text(note)
@@ -69,7 +70,7 @@ struct SettingsServerSection: View {
             get: { model.config.allowInsecure },
             set: { value in Task { await model.setAllowInsecure(value) } })
         )
-        .help(settingCommandHint(.allowInsecure))
+        .macTooltip(Tooltips.setting(.allowInsecure))
         StatusLabel(
           .warn,
           "Without https the token is sent unencrypted and anyone on the network path can read it. "
@@ -83,7 +84,7 @@ struct SettingsServerSection: View {
             get: { model.config.allowPrivateNetworkActions },
             set: { value in Task { await model.setAllowPrivateNetworkActions(value) } })
         )
-        .help(settingCommandHint(.allowPrivateNetworkActions))
+        .macTooltip(Tooltips.setting(.allowPrivateNetworkActions))
       } header: {
         Text("Message buttons")
       } footer: {
@@ -104,20 +105,20 @@ struct SettingsServerSection: View {
   @ViewBuilder private var tokenFields: some View {
     TextField(settingLabel(.serverURL), text: $model.urlText, prompt: Text("ntfy.example.com"))
       .autocorrectionDisabled()
-      .help(settingCommandHint(.serverURL))
+      .macTooltip(Tooltips.setting(.serverURL))
     SecureField(
       settingLabel(.token), text: $model.tokenText, prompt: Text(model.maskedTokenPlaceholder)
     )
-    .help(settingCommandHint(.token))
+    .macTooltip(Tooltips.setting(.token))
   }
 
   @ViewBuilder private var publicFields: some View {
     TextField(settingLabel(.serverURL), text: $model.publicURLText, prompt: Text("ntfy.sh"))
       .autocorrectionDisabled()
-      .help(settingCommandHint(.anonymous))
+      .macTooltip(Tooltips.setting(.anonymous))
     TextField("Topic", text: $model.publicTopicText, prompt: Text("topic name"))
       .autocorrectionDisabled()
-      .help(settingCommandHint(.topicSubscribe))
+      .macTooltip(Tooltips.setting(.topicSubscribe))
   }
 
   private var address: String {
