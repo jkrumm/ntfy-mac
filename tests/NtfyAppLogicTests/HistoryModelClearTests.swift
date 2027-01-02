@@ -69,6 +69,25 @@ import Testing
     rig.model.stop()
   }
 
+  @Test func aMalformedConfigAcknowledgesNothing() async {
+    let rig = await rig()
+    await rig.pipeline.config.breakFile()
+    await rig.model.clear(.all)
+    #expect(Set(await waiting(rig)) == ["a1", "a2", "h1"])
+    #expect(rig.model.actionFailure != nil)
+    rig.model.stop()
+  }
+
+  @Test func doneInTheOpenViewAcknowledgesNothingWhenTheConfigIsMalformed() async {
+    let rig = await rig()
+    rig.model.show(.open)
+    await rig.model.refresh()
+    await rig.pipeline.config.breakFile()
+    await rig.model.done(MessageKey(topic: "alerts", id: "a1"))
+    #expect(Set(await waiting(rig)) == ["a1", "a2", "h1"])
+    rig.model.stop()
+  }
+
   @Test func anOpenMessageBelowTheConfiguredMinimumIsClearedToo() async {
     let rig = HistoryModelRig(pipeline: PipelineFixture(config: Config(reAlertMinPriority: 5)))
     await rig.add("four", priority: .high)

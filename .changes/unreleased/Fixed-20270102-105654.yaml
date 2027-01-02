@@ -1,0 +1,3 @@
+kind: Fixed
+body: Clear and Done no longer acknowledge any message while the config file is unreadable.
+time: 2027-01-02T10:56:54.101495+01:00
